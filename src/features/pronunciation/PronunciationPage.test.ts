@@ -12,8 +12,14 @@ import type { PracticeSession, PracticeState, StorageView } from './session';
 /**
  * The Pronunciation screen with a session under the test's control (ENG-V3-02 stage A,
  * ENG-V3-R1B): what each state shows, what each control does, and what the screen never says.
+ *
+ * ENG-V3-02A-R2 added: the microphone's name and the choice of one, the input level while
+ * recording, and the four results of a recording, each in its own words.
  */
-const BASE: PracticeState = { phase: 'checking', installed: false, installation: null, storage: null, fileProblems: null, working: null, askingPersistence: false, downloadOffered: true, downloadBytes: 46_792_602, progress: null, notice: null, outcome: null };
+const BASE: PracticeState = { phase: 'checking', installed: false, installation: null, storage: null, fileProblems: null, working: null, askingPersistence: false, downloadOffered: true, downloadBytes: 46_792_602, progress: null, notice: null, outcome: null, microphones: [], chosenMicrophone: null, activeMicrophone: null };
+const BUILT_IN = { deviceId: 'built-in', label: 'Built-in microphone' };
+const HEADSET = { deviceId: 'headset', label: 'Headset microphone' };
+const TIMING = { recordedSeconds: 6.62, processedSeconds: 2.04, elapsedMs: 310 };
 
 /** The browser's answers for a site that uses 1.2 MB of 2 GB: room for the model and the reserve. */
 const ROOM: StorageView = { ...factsFor({ known: true, usage: 1_200_000, quota: 2_000_000_000 }), answer: null };
@@ -28,6 +34,8 @@ function fakeSession(initial: Partial<PracticeState> = {}) {
   const listeners = new Set<(state: PracticeState) => void>();
   const calls: string[] = [];
   const note = (name: string) => async (): Promise<void> => void calls.push(name);
+  /** What the fake recorder hears now. */
+  let level = 0;
   const session: PracticeSession = {
     subscribe(run) {
       listeners.add(run);
@@ -48,11 +56,17 @@ function fakeSession(initial: Partial<PracticeState> = {}) {
     clearOutcome: () => void calls.push('clearOutcome'),
     pageHidden: () => void calls.push('pageHidden'),
     recordedSeconds: () => 2.4,
+    inputLevel: () => level,
+    chooseMicrophone: (deviceId) => void calls.push(`chooseMicrophone ${deviceId}`),
+    refreshMicrophones: note('refreshMicrophones'),
     dispose: () => void calls.push('dispose')
   };
   return {
     session,
     calls,
+    hear(next: number): void {
+      level = next;
+    },
     set(next: Partial<PracticeState>): void {
       state = { ...state, ...next };
       for (const listener of listeners) listener(state);
@@ -571,15 +585,183 @@ describeExperimental('Pronunciation screen', () => {
     expect(fake.calls).toContain('cancel');
   });
 
-  it('shows what the recognizer heard, with the two cautions, and offers to record again', () => {
-    open({ phase: 'ready', installed: true, outcome: { kind: 'heard', text: 'Let me explain.', audioSeconds: 2.04, elapsedMs: 310 } });
+  it('shows what the recognizer heard, with the three times and the two cautions, and offers to record again', () => {
+    open({ phase: 'ready', installed: true, outcome: { kind: 'heard', text: 'Let me explain.', ...TIMING } });
     const outcome = root.querySelector('[data-outcome]')!;
     expect(outcome.getAttribute('data-outcome')).toBe('heard');
-    expect(text(outcome)).toBe('The recognizer heard: Let me explain. 2.0 s recorded, recognized in 0.3 s. A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.');
+    expect(text(outcome)).toBe('The recognizer heard: Let me explain. 6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s. A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.');
+    // The length of the recording, the length of what the recognizer got, and how long it took: three numbers.
+    expect(text(root.querySelector('[data-timing]'))).toBe('6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s.');
     expect(text(action('record'))).toBe('Record again');
+  });
 
-    fake.set({ outcome: { kind: 'heard', text: '', audioSeconds: 2, elapsedMs: 100 } });
-    expect(text(root.querySelector('[data-heard-text]'))).toBe('(no words)');
+  it('R2: a recognition without words says that it is a limit of the recognizer, not a result about the speaker', () => {
+    open({ phase: 'ready', installed: true, outcome: { kind: 'empty', ...TIMING } });
+    const outcome = root.querySelector('[data-outcome]')!;
+    expect(outcome.getAttribute('data-outcome')).toBe('empty');
+    expect(text(outcome)).toBe('The recognizer gave no words: (no words) The recognition ran to its end and returned nothing. That is a limit of the recognizer. It is not a result about your pronunciation, and it says nothing about how you said the phrase. Record again. 6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s.');
+    // It is not shown as a warning or as an error, and not with the cautions of a text.
+    expect(outcome.querySelector('.notice')).toBeNull();
+    expect(text(outcome)).not.toContain('mishear');
+    expect(text(action('record'))).toBe('Record again');
+  });
+
+  it('R2: a recording without speech says so, with the reason and its length, and that the recognizer was not asked', () => {
+    const message = 'No speech was found in this recording. It holds silence or a steady sound, such as a hum or a fan, from beginning to end. Check which microphone is recording, then record again.';
+    open({ phase: 'ready', installed: true, outcome: { kind: 'no-activity', reason: 'steady', message, recordedSeconds: 7.96 } });
+    const outcome = root.querySelector('[data-outcome]')!;
+    expect(outcome.getAttribute('data-outcome')).toBe('no-activity');
+    expect(text(outcome)).toBe(`No speech was found in the recording ${message} 8.0 s recorded. The recognizer was not asked.`);
+    expect(outcome.querySelector('.notice--warning')).not.toBeNull();
+    expect(root.querySelector('[data-heard-text]')).toBeNull();
+  });
+
+  it('R2: a technical failure is shown as one, apart from the other results', () => {
+    open({ phase: 'ready', installed: true, outcome: { kind: 'failed', message: 'The recording could not be prepared for the recognizer: The recording is empty.' } });
+    const outcome = root.querySelector('[data-outcome]')!;
+    expect(outcome.getAttribute('data-outcome')).toBe('failed');
+    expect(text(outcome)).toBe('The recognition did not work The recording could not be prepared for the recognizer: The recording is empty. This is a technical problem. It is not a result about your speech.');
+    expect(outcome.querySelector('.notice--error')).not.toBeNull();
+    expect(root.querySelector('[data-heard-text]')).toBeNull();
+  });
+
+  it('R2: the four results look different: each has its own heading and its own mark', () => {
+    open({ phase: 'ready', installed: true });
+    const seen = new Set<string>();
+    const outcomes: PracticeState['outcome'][] = [
+      { kind: 'heard', text: 'Let me explain.', ...TIMING },
+      { kind: 'empty', ...TIMING },
+      { kind: 'no-activity', reason: 'brief', message: 'No speech was found in this recording.', recordedSeconds: 3 },
+      { kind: 'failed', message: 'The recognizer stopped working.' },
+      { kind: 'unable', message: 'The recording is shorter than one second. Record the whole phrase.' }
+    ];
+    for (const outcome of outcomes) {
+      fake.set({ outcome });
+      const shown = root.querySelector('[data-outcome]')!;
+      expect(shown.getAttribute('data-outcome')).toBe(outcome!.kind);
+      seen.add(text(shown.querySelector('.heard__label, .notice__title')));
+    }
+    expect(seen.size).toBe(outcomes.length);
+  });
+
+  it('R2: before the first recording the browser chooses the microphone, and the screen says so', () => {
+    // A browser lists the devices without their names until the microphone was allowed once.
+    open({ phase: 'ready', installed: true, microphones: [{ deviceId: 'a', label: '' }] });
+    expect(text(root.querySelector('[data-microphone-hint]'))).toBe('The browser chooses the microphone. After the first recording you can choose one here.');
+    expect(root.querySelector('[data-control="microphone"]')).toBeNull();
+    expect(root.querySelector('[data-active-microphone]')).toBeNull();
+  });
+
+  it('R2: names the microphone that is recorded, by the label of its track', () => {
+    vi.useFakeTimers();
+    open({ phase: 'recording', installed: true, microphones: [BUILT_IN, HEADSET], activeMicrophone: { label: 'Headset microphone', deviceId: 'headset' } });
+    expect(text(root.querySelector('[data-active-microphone]'))).toBe('Recording from: Headset microphone');
+    fake.set({ phase: 'ready' });
+    expect(text(root.querySelector('[data-active-microphone]'))).toBe('The last recording came from: Headset microphone');
+    fake.set({ activeMicrophone: { label: '', deviceId: null } });
+    expect(text(root.querySelector('[data-active-microphone]'))).toBe('The last recording came from: a microphone that the browser does not name');
+  });
+
+  it('R2: offers the listed microphones, and a choice goes to the session as it is', () => {
+    open({ phase: 'ready', installed: true, microphones: [BUILT_IN, HEADSET] });
+    const select = root.querySelector<HTMLSelectElement>('[data-control="microphone"]')!;
+    expect([...select.options].map((option) => [option.value, option.textContent])).toEqual([
+      ['', 'The browser\'s choice'],
+      ['built-in', 'Built-in microphone'],
+      ['headset', 'Headset microphone']
+    ]);
+    expect(select.value).toBe('');
+    expect(root.querySelector('[data-microphone-hint]')).toBeNull();
+
+    select.value = 'headset';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(fake.calls).toContain('chooseMicrophone headset');
+    fake.set({ chosenMicrophone: 'headset' });
+    expect(select.value).toBe('headset');
+
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(last(fake.calls)).toBe('chooseMicrophone null');
+
+    // Not while a recording runs or is recognized.
+    for (const phase of ['starting', 'recording', 'recognizing'] as const) {
+      fake.set({ phase });
+      expect(root.querySelector<HTMLSelectElement>('[data-control="microphone"]')!.disabled).toBe(true);
+    }
+  });
+
+  it('R2: a chosen microphone that is gone stays the choice, and the screen says that no other one is used', () => {
+    open({ phase: 'ready', installed: true, microphones: [BUILT_IN], chosenMicrophone: 'headset' });
+    const select = root.querySelector<HTMLSelectElement>('[data-control="microphone"]')!;
+    expect(select.value).toBe('headset');
+    expect(text(select.selectedOptions[0])).toBe('The microphone that you chose (not connected)');
+    expect(text(root.querySelector('[data-microphone-missing]'))).toBe('The microphone that you chose is not connected. A recording will not use another one in its place. Connect it, or choose another microphone.');
+    // The screen itself changes nothing.
+    expect(fake.calls.filter((call) => call.startsWith('chooseMicrophone'))).toEqual([]);
+
+    fake.set({ microphones: [BUILT_IN, HEADSET] });
+    expect(root.querySelector('[data-microphone-missing]')).toBeNull();
+    expect(select.value).toBe('headset');
+  });
+
+  it('R2: while recording, shows the input level as sound activity and says what it is not', () => {
+    vi.useFakeTimers();
+    open({ phase: 'ready', installed: true });
+    expect(root.querySelector('[data-input-level]')).toBeNull();
+
+    fake.set({ phase: 'recording' });
+    vi.advanceTimersByTime(100);
+    flushSync();
+    const shown = (): HTMLElement => root.querySelector<HTMLElement>('[data-input-level]')!;
+    const meter = (): HTMLMeterElement => root.querySelector<HTMLMeterElement>('meter#input-level')!;
+    expect(shown().dataset.inputState).toBe('waiting');
+    expect(text(root.querySelector('[data-input-text]'))).toBe('Listening for sound.');
+    expect(meter().value).toBe(0);
+    expect(text(root.querySelector('label[for="input-level"]'))).toBe('Input level');
+    expect(text(shown())).toContain('The level shows that the microphone hears something. It says nothing about how you speak.');
+
+    // Sound: the bar is in decibels, from -60 to 0. A peak of 0.1 is -20 dB, two thirds of the bar.
+    fake.hear(0.1);
+    vi.advanceTimersByTime(100);
+    flushSync();
+    expect(shown().dataset.inputState).toBe('sound');
+    expect(shown().dataset.inputLevel).toBe('0.100');
+    expect(meter().value).toBeCloseTo(2 / 3, 5);
+    expect(text(root.querySelector('[data-input-text]'))).toBe('Sound is arriving.');
+
+    // A pause between words is not "no sound".
+    fake.hear(0);
+    vi.advanceTimersByTime(1500);
+    flushSync();
+    expect(shown().dataset.inputState).toBe('sound');
+    expect(meter().value).toBe(0);
+    // Two seconds without any sound are.
+    vi.advanceTimersByTime(600);
+    flushSync();
+    expect(shown().dataset.inputState).toBe('quiet');
+    expect(text(root.querySelector('[data-input-text]'))).toBe('No sound is arriving from the microphone. Check that it is the right one and that it is not muted.');
+
+    fake.hear(1);
+    vi.advanceTimersByTime(100);
+    flushSync();
+    expect(shown().dataset.inputState).toBe('sound');
+    expect(meter().value).toBe(1);
+
+    // The elapsed time is announced as before, and the moving bar is not inside the announced region.
+    expect(text(root.querySelector('[data-record-status]'))).toBe('Recording: 2.4 s. Say the phrase, then choose Stop.');
+    expect(root.querySelector('[data-record-status] meter')).toBeNull();
+
+    // After the recording there is no level, and the next one begins without the last one's state.
+    fake.set({ phase: 'recognizing' });
+    expect(root.querySelector('[data-input-level]')).toBeNull();
+    fake.hear(0);
+    vi.advanceTimersByTime(100);
+    fake.set({ phase: 'recording' });
+    vi.advanceTimersByTime(100);
+    flushSync();
+    expect(shown().dataset.inputState).toBe('waiting');
   });
 
   it('says why a recording has no result, without blaming the speaker', () => {
@@ -608,9 +790,16 @@ describeExperimental('Pronunciation screen', () => {
       { outcome: null, storage: ROOM, installation: INSTALLED },
       { outcome: null, storage: { ...ROOM, persistence: 'persistent', answer: 'granted' }, installation: INSTALLED, fileProblems: [] },
       { storage: null, installation: null, fileProblems: null },
-      { outcome: { kind: 'heard', text: 'Let me explain.', audioSeconds: 2, elapsedMs: 310 } },
-      { outcome: { kind: 'heard', text: '', audioSeconds: 2, elapsedMs: 310 } },
+      { outcome: { kind: 'heard', text: 'Let me explain.', ...TIMING } },
+      { outcome: { kind: 'empty', ...TIMING } },
+      { outcome: { kind: 'no-activity', reason: 'quiet', message: 'Nothing was heard. Check that the microphone is on and not muted, then record again.', recordedSeconds: 3 } },
+      { outcome: { kind: 'no-activity', reason: 'steady', message: 'No speech was found in this recording. It holds silence or a steady sound, such as a hum or a fan, from beginning to end. Check which microphone is recording, then record again.', recordedSeconds: 3 } },
+      { outcome: { kind: 'no-activity', reason: 'brief', message: 'No speech was found in this recording. It holds only very short sounds, such as a click. Check which microphone is recording, then record again.', recordedSeconds: 3 } },
+      { outcome: { kind: 'failed', message: 'The recording could not be prepared for the recognizer: The recording is empty.' } },
       { outcome: { kind: 'unable', message: 'The recording is shorter than one second. Record the whole phrase.' } },
+      { outcome: { kind: 'unable', message: 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.' } },
+      { outcome: null, microphones: [BUILT_IN, HEADSET], chosenMicrophone: 'headset', activeMicrophone: { label: 'Headset microphone', deviceId: 'headset' } },
+      { outcome: null, microphones: [BUILT_IN], chosenMicrophone: 'headset' },
       { phase: 'recording', outcome: null },
       { phase: 'recognizing' }
     ];
@@ -619,8 +808,11 @@ describeExperimental('Pronunciation screen', () => {
       expect(shown()).not.toMatch(verdict);
       // No colour scale either: the result carries no class that depends on the text.
       expect(root.querySelector('.heard')?.className ?? 'heard').toMatch(/^heard(?: svelte-\w+)?$/);
+      // The one bar of the screen is the input level, and it exists only while a recording runs: no result has a bar.
+      const bars = [...root.querySelectorAll('meter, [role="meter"], [role="progressbar"]')];
+      expect(bars.map((bar) => bar.id)).toEqual(state.phase === 'recording' ? ['input-level'] : []);
+      expect(root.querySelector('[data-outcome] meter')).toBeNull();
     }
-    expect(root.querySelectorAll('meter, [role="meter"], [role="progressbar"]')).toHaveLength(0);
   });
 
   it('a hidden page tells the session, and leaving the screen disposes of it', () => {

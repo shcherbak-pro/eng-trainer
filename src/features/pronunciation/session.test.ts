@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { describeExperimental } from '../../test/product';
-import { fakeModelStorage, last } from './testing';
-import { CaptureError, type Capture, type CaptureOptions, type Recorder } from './capture/capture';
+import { fakeModelStorage, last, speechLike } from './testing';
+import { CaptureError, type Capture, type CaptureOptions, type MicrophoneInfo, type Recorder } from './capture/capture';
 import { LEVEL_MESSAGES, MAX_SECONDS, SAMPLE_RATE } from './capture/levels';
 import { InstallError } from './models/install';
 import type { Installation } from './models/store';
@@ -12,8 +12,16 @@ import { createPracticeSession, type PracticeSession, type PracticeState } from 
 /**
  * The practice session with a fake recognizer and a fake recorder (ENG-V3-02, stage A):
  * the order of things, retry, cancellation, and that late results are dropped.
+ *
+ * ENG-V3-02A-R2 added: a recording is prepared before the recognizer gets it, four results
+ * are kept apart, and the session knows which microphone is recorded and which one the
+ * learner chose.
  */
-const speech = (seconds: number, level = 0.2): Float32Array => Float32Array.from({ length: Math.round(seconds * SAMPLE_RATE) }, (_, index) => Math.sin(index / 5) * level);
+const speech = (seconds: number, level = 0.2): Float32Array => speechLike(seconds, { level });
+/** A plain tone from beginning to end: sound, but nothing that begins or ends. */
+const hum = (seconds: number): Float32Array => Float32Array.from({ length: Math.round(seconds * SAMPLE_RATE) }, (_, index) => Math.sin(index / 20) * 0.1);
+const BUILT_IN: MicrophoneInfo = { deviceId: 'built-in', label: 'Built-in microphone' };
+const HEADSET: MicrophoneInfo = { deviceId: 'headset', label: 'Headset microphone' };
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const ABSENT: Installation = { state: 'absent', bytes: 0, otherBytes: 0 };
 const INSTALLED: Installation = { state: 'installed', bytes: 46_792_602, otherBytes: 0 };
@@ -37,6 +45,10 @@ function fakes() {
   const captures: { options: CaptureOptions; samples: Float32Array; stopped: boolean; cancelled: boolean }[] = [];
   let startCapture: (() => Promise<void>) | null = null;
   let recorderPrepare: () => Promise<void> = async () => undefined;
+  /** What the browser lists, and who listens for a change of it. */
+  let devices: MicrophoneInfo[] = [BUILT_IN, HEADSET];
+  const deviceListeners = new Set<() => void>();
+  let level = 0;
 
   const recognizer: SpeechRecognizer = {
     descriptor: { provider: 'local-ml', model: 'test', revision: 'abc', runtime: 'test' },
@@ -90,8 +102,12 @@ function fakes() {
       if (startCapture) await startCapture();
       const record = { options, samples: speech(2), stopped: false, cancelled: false };
       captures.push(record);
+      // As a browser does: the chosen device, or its own first one.
+      const device = devices.find((entry) => entry.deviceId === options.deviceId) ?? devices[0] ?? { deviceId: '', label: '' };
       const capture: Capture = {
         track: {} as MediaStreamTrack,
+        microphone: { label: device.label, deviceId: device.deviceId || null },
+        level: () => level,
         stop: async () => {
           record.stopped = true;
           log.push('capture.stop');
@@ -105,11 +121,22 @@ function fakes() {
       };
       return capture;
     },
-    close: () => void log.push('recorder.close')
+    close: () => void log.push('recorder.close'),
+    microphones: async () => devices.map((entry) => ({ ...entry })),
+    onMicrophonesChanged: (listener) => {
+      deviceListeners.add(listener);
+      return () => void deviceListeners.delete(listener);
+    }
   };
 
   return {
     recognizer, recorder, log, runs, captures,
+    setDevices: (next: MicrophoneInfo[]) => {
+      devices = next;
+      for (const listener of [...deviceListeners]) listener();
+    },
+    deviceListeners: () => deviceListeners.size,
+    setLevel: (next: number) => { level = next; },
     setState: (next: RecognizerState) => { recognizerState = next; },
     status: (): RecognizerState['status'] => recognizerState.status,
     setInstall: (next: typeof install) => { install = next; },
@@ -267,13 +294,15 @@ describeExperimental('practice session', () => {
     const stopping = session.stop();
     await tick();
     expect(state.phase).toBe('recognizing');
-    expect(fake.runs[0].samples).toBe(fake.captures[0].samples);
+    // Speech that fills the recording is handed over whole: the same length, the same samples.
+    expect(fake.runs[0].samples).toHaveLength(fake.captures[0].samples.length);
+    expect(Math.max(...Array.from(fake.runs[0].samples!, (value, index) => Math.abs(value - fake.captures[0].samples[index])))).toBeLessThan(0.001);
     fake.runs[0].resolve({ text: '  Let me explain. ', uncertainty: null, audioSeconds: 2, elapsedMs: 310 });
     await stopping;
 
     expect(fake.log).toEqual(['recorder.start', 'recognizer.begin', 'capture.stop', 'recognizer.finish']);
     expect(history).toEqual(['starting', 'recording', 'recognizing', 'ready']);
-    expect(state.outcome).toEqual({ kind: 'heard', text: 'Let me explain.', audioSeconds: 2, elapsedMs: 310 });
+    expect(state.outcome).toEqual({ kind: 'heard', text: 'Let me explain.', recordedSeconds: 2, processedSeconds: 2, elapsedMs: 310 });
     expect(session.recordedSeconds()).toBe(0);
   });
 
@@ -292,15 +321,14 @@ describeExperimental('practice session', () => {
     expect(fake.captures).toHaveLength(2);
   });
 
-  it('an empty text is a result too: the recognizer heard no words', async () => {
+  it('a recognition without words is its own result: it is not a text, and not a failure', async () => {
     await ready();
     await recordAndHear('   ');
-    expect(state.outcome).toEqual({ kind: 'heard', text: '', audioSeconds: 2, elapsedMs: 310 });
+    expect(state.outcome).toEqual({ kind: 'empty', recordedSeconds: 2, processedSeconds: 2, elapsedMs: 310 });
   });
 
   it('does not ask the recognizer about a recording that fails the level checks', async () => {
     for (const [samples, problem] of [
-      [new Float32Array(2 * SAMPLE_RATE), 'silence'],
       [speech(0.5), 'too-short'],
       [speech(2, 3).map((value) => Math.max(-1, Math.min(1, value))), 'clipped']
     ] as const) {
@@ -314,6 +342,143 @@ describeExperimental('practice session', () => {
       expect(fake.log).not.toContain('recognizer.finish');
       expect(fake.runs[0].cancelled).toBe(true);
     }
+  });
+
+  it('R2: a recording without usable sound activity is its own result, and the recognizer is not asked', async () => {
+    const click = new Float32Array(2 * SAMPLE_RATE);
+    for (let index = 16000; index < 16040; index += 1) click[index] = 0.5;
+    for (const [samples, reason, words] of [
+      [new Float32Array(2 * SAMPLE_RATE), 'quiet', LEVEL_MESSAGES.silence],
+      [hum(2), 'steady', 'a steady sound, such as a hum or a fan'],
+      [click, 'brief', 'only very short sounds, such as a click']
+    ] as const) {
+      fake = fakes();
+      create();
+      await ready();
+      await session.record();
+      fake.captures[0].samples = samples as Float32Array;
+      await session.stop();
+      expect(state).toMatchObject({ phase: 'ready', outcome: { kind: 'no-activity', reason, recordedSeconds: 2 } });
+      expect(state.outcome).toMatchObject({ message: expect.stringContaining(words) });
+      // Not a word about the speaker.
+      expect(JSON.stringify(state.outcome)).not.toMatch(/wrong|incorrect|mistake|score|pronunciation/i);
+      expect(fake.log).not.toContain('recognizer.finish');
+      expect(fake.runs[0].samples).toBeNull();
+      expect(fake.runs[0].cancelled).toBe(true);
+    }
+  });
+
+  it('R2: the silence before and after the speech does not reach the recognizer, and the times say so', async () => {
+    await ready();
+    await session.record();
+    // Three seconds of silence, 1.6 s of speech, two seconds of silence.
+    fake.captures[0].samples = speechLike(6.6, { lead: 3, tail: 2 });
+    const stopping = session.stop();
+    await tick();
+    const given = fake.runs[0].samples!;
+    // 0.3 s is kept on each side of the speech.
+    expect(given.length / SAMPLE_RATE).toBeGreaterThan(2.15);
+    expect(given.length / SAMPLE_RATE).toBeLessThan(2.25);
+    fake.runs[0].resolve({ text: 'Let me explain.', uncertainty: null, audioSeconds: given.length / SAMPLE_RATE, elapsedMs: 250 });
+    await stopping;
+    expect(state.outcome).toMatchObject({ kind: 'heard', text: 'Let me explain.', recordedSeconds: 6.6, elapsedMs: 250 });
+    expect(state.outcome).toMatchObject({ processedSeconds: given.length / SAMPLE_RATE });
+  });
+
+  it('R2: a constant offset is removed before the recognizer gets the recording', async () => {
+    await ready();
+    await session.record();
+    fake.captures[0].samples = speech(2).map((value) => value + 0.1);
+    const stopping = session.stop();
+    await tick();
+    const given = fake.runs[0].samples!;
+    expect(Math.abs(given.reduce((sum, value) => sum + value, 0) / given.length)).toBeLessThan(0.0001);
+    last(fake.runs).resolve({ text: 'ok', uncertainty: null, audioSeconds: 2, elapsedMs: 1 });
+    await stopping;
+    expect(state.outcome).toMatchObject({ kind: 'heard', text: 'ok' });
+  });
+
+  it('R2: a recording that cannot be prepared is a technical failure, and the recognizer is not asked', async () => {
+    await ready();
+    await session.record();
+    const broken = speech(2);
+    broken[100] = Number.NaN;
+    fake.captures[0].samples = broken;
+    await session.stop();
+    expect(state).toMatchObject({ phase: 'ready', outcome: { kind: 'failed', message: 'The recording could not be prepared for the recognizer: The recording holds a value that is not a number.' } });
+    expect(fake.log).not.toContain('recognizer.finish');
+    expect(fake.runs[0].cancelled).toBe(true);
+  });
+
+  it('R2: lists the microphones without asking for one, and follows a device that comes or goes', async () => {
+    await session.init();
+    await tick();
+    expect(state).toMatchObject({ microphones: [BUILT_IN, HEADSET], chosenMicrophone: null, activeMicrophone: null });
+    expect(fake.log).toEqual([]);
+
+    fake.setDevices([BUILT_IN]);
+    await tick();
+    expect(state.microphones).toEqual([BUILT_IN]);
+    await session.refreshMicrophones();
+    expect(state.microphones).toEqual([BUILT_IN]);
+
+    expect(fake.deviceListeners()).toBe(1);
+    session.dispose();
+    expect(fake.deviceListeners()).toBe(0);
+  });
+
+  it('R2: names the microphone that is recorded, and keeps the name after the recording', async () => {
+    await ready();
+    expect(state.activeMicrophone).toBeNull();
+    await session.record();
+    expect(fake.captures[0].options.deviceId).toBeNull();
+    expect(state.activeMicrophone).toEqual({ label: 'Built-in microphone', deviceId: 'built-in' });
+    session.cancel();
+    expect(state.activeMicrophone).toEqual({ label: 'Built-in microphone', deviceId: 'built-in' });
+  });
+
+  it('R2: records from the chosen microphone, and the choice is the learner\'s alone', async () => {
+    await ready();
+    session.chooseMicrophone('headset');
+    expect(state.chosenMicrophone).toBe('headset');
+    await session.record();
+    expect(fake.captures[0].options.deviceId).toBe('headset');
+    expect(state.activeMicrophone).toEqual({ label: 'Headset microphone', deviceId: 'headset' });
+
+    // Not while a recording runs: the recording would be from another microphone than the screen says.
+    session.chooseMicrophone('built-in');
+    expect(state.chosenMicrophone).toBe('headset');
+    session.cancel();
+
+    session.chooseMicrophone(null);
+    expect(state.chosenMicrophone).toBeNull();
+    await session.record();
+    expect(fake.captures[1].options.deviceId).toBeNull();
+  });
+
+  it('R2: a chosen microphone that is gone fails the recording, and the choice is not changed', async () => {
+    await ready();
+    session.chooseMicrophone('headset');
+    fake.setDevices([BUILT_IN]);
+    await tick();
+    expect(state).toMatchObject({ microphones: [BUILT_IN], chosenMicrophone: 'headset' });
+
+    const refusal = 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.';
+    fake.setStartCapture(async () => { throw new CaptureError(refusal); });
+    await session.record();
+    expect(state).toMatchObject({ phase: 'ready', chosenMicrophone: 'headset', activeMicrophone: null, outcome: { kind: 'unable', message: refusal } });
+    expect(fake.captures).toHaveLength(0);
+    expect(fake.runs).toHaveLength(0);
+  });
+
+  it('R2: the input level is the recorder\'s while recording, and nothing otherwise', async () => {
+    await ready();
+    fake.setLevel(0.4);
+    expect(session.inputLevel()).toBe(0);
+    await session.record();
+    expect(session.inputLevel()).toBe(0.4);
+    session.cancel();
+    expect(session.inputLevel()).toBe(0);
   });
 
   it('stops by itself at the time limit and gives no result for that recording', async () => {
@@ -395,7 +560,7 @@ describeExperimental('practice session', () => {
     expect(state).toMatchObject({ phase: 'recording', outcome: null });
   });
 
-  it('a recognizer failure is reported as "no result", and the model\'s state is read again', async () => {
+  it('a recognizer failure is reported as a technical failure, and the model\'s state is read again', async () => {
     await ready();
     await session.record();
     const stopping = session.stop();
@@ -403,7 +568,7 @@ describeExperimental('practice session', () => {
     fake.setState({ status: 'installed' });
     fake.runs[0].reject(new Error('out of memory'));
     await stopping;
-    expect(state).toMatchObject({ phase: 'no-model', installed: true, outcome: { kind: 'unable', message: 'The recognizer failed: out of memory' } });
+    expect(state).toMatchObject({ phase: 'no-model', installed: true, outcome: { kind: 'failed', message: 'The recognizer failed: out of memory' } });
   });
 
   it('a hidden page ends a recording and releases the microphone, and leaves a recognition alone', async () => {

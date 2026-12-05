@@ -412,6 +412,25 @@ async function recordOnce(page, seconds, hearsTheClip = true) {
 }
 
 /**
+ * Chooses Stop, and then Cancel as soon as the screen says that the recognizer works. Gives false
+ * when the recognizer answered before Cancel could be chosen.
+ */
+const stopAndCancelWhileRecognizing = (page) => page.evaluate(() => new Promise((done) => {
+  const screen = document.querySelector('[data-experimental-feature]');
+  const observer = new MutationObserver(() => {
+    if (screen.getAttribute('data-phase') !== 'recognizing') return;
+    const cancel = screen.querySelector('[data-action="cancel"]');
+    if (!cancel) return;
+    observer.disconnect();
+    cancel.click();
+    done(true);
+  });
+  observer.observe(screen, { attributes: true, subtree: true, childList: true });
+  screen.querySelector('[data-action="stop"]').click();
+  setTimeout(() => { observer.disconnect(); done(false); }, 5000);
+}));
+
+/**
  * Saves what the recognizer was handed for a recording that gave other words: the samples as
  * 32-bit floats (little-endian, 16 kHz, mono) next to the result file, and a record that names
  * the build and the Worker file. Nothing here can make a check pass or fail.
@@ -724,26 +743,22 @@ async function partLifecycle() {
     check('D3', 'Cancel while recording: the track has ended, and there is no result', allEnded(state) && (await page.getAttribute('[data-outcome]', 'data-outcome')) === 'none', JSON.stringify(state));
 
     // Cancel while the recognizer works: the result that still arrives is dropped.
+    // Firefox's test device gives a tone. Since ENG-V3-02A-R2 a steady sound is not given to the
+    // recognizer, so in this profile of Firefox there is no recognition to cancel.
+    // In Firefox this check runs further down, in the profile that plays the clip (see D4 there).
     await startRecording();
     await page.waitForTimeout(1500);
-    const cancelled = await page.evaluate(() => new Promise((done) => {
-      const screen = document.querySelector('[data-experimental-feature]');
-      const observer = new MutationObserver(() => {
-        if (screen.getAttribute('data-phase') !== 'recognizing') return;
-        const cancel = screen.querySelector('[data-action="cancel"]');
-        if (!cancel) return;
-        observer.disconnect();
-        cancel.click();
-        done(true);
-      });
-      observer.observe(screen, { attributes: true, subtree: true, childList: true });
-      screen.querySelector('[data-action="stop"]').click();
-      setTimeout(() => { observer.disconnect(); done(false); }, 5000);
-    }));
-    await waitPhase(page, 'ready');
-    await page.waitForTimeout(2500);
-    if (cancelled) check('D4', 'Cancel while recognizing: a result that arrives later is not shown', (await page.getAttribute('[data-outcome]', 'data-outcome')) === 'none' && (await phase(page)) === 'ready', await textOf(page, '[data-outcome]'));
-    else notRun.push('D4: the recognizer answered before Cancel could be chosen. The unit tests cover the late result.');
+    if (engine === 'firefox') {
+      await page.click('[data-action="stop"]');
+      await waitPhase(page, 'ready', 60000);
+      check('D4a', 'The tone of the browser\'s test device is not given to the recognizer: the screen says that no speech was found', (await page.getAttribute('[data-outcome]', 'data-outcome')) === 'no-activity' && (await page.evaluate(() => window.__handedOver.length)) === 0, await textOf(page, '[data-outcome]'));
+    } else {
+      const cancelled = await stopAndCancelWhileRecognizing(page);
+      await waitPhase(page, 'ready');
+      await page.waitForTimeout(2500);
+      if (cancelled) check('D4', 'Cancel while recognizing: a result that arrives later is not shown', (await page.getAttribute('[data-outcome]', 'data-outcome')) === 'none' && (await phase(page)) === 'ready', await textOf(page, '[data-outcome]'));
+      else notRun.push('D4: the recognizer answered before Cancel could be chosen. The unit tests cover the late result.');
+    }
 
     await startRecording();
     await page.evaluate(() => {
@@ -913,9 +928,11 @@ async function partPendingAndFailure() {
 
   // A Worker that throws while it recognizes. The test server puts the fault after the real
   // Worker file. A new profile: one that has loaded the Worker before would use its own copy.
-  const second = await launch({ speech: false });
+  // The recording must reach the recognizer, so it is speech in both browsers: Chromium plays the
+  // clip by itself, and Firefox gets it as its microphone (ENG-V3-02A-R2: a tone is not recognized).
+  const second = await launch();
   try {
-    const { page } = await newProfile(second.browser);
+    const { page } = await newProfile(second.browser, { injectedSpeech: second.injectedSpeech });
     await openScreen(page);
     workerFault = true;
     await install(page);
@@ -932,10 +949,21 @@ async function partPendingAndFailure() {
 
     await page.click('[data-action="load-model"]');
     await waitPhase(page, 'ready', 120000);
-    // This profile was started without speech: Chromium still plays the clip, Firefox gives its test tone.
-    const again = await recordOnce(page, recordSeconds, engine === 'chromium');
-    const expected = engine === 'chromium' ? again.kind === 'heard' && words(again.text) === words(expectedWords) : again.kind === 'heard';
-    check('F11', 'Loading again starts a new Worker, and the next recording gives the recognizer\'s text', expected && page.workers().length === 1, `${again.kind}: "${again.text}" ${again.reason}; Workers ${page.workers().length}`);
+    const again = await recordOnce(page, recordSeconds);
+    check('F11', 'Loading again starts a new Worker, and the next recording gives the recognizer\'s text for the clip', again.kind === 'heard' && words(again.text) === words(expectedWords) && page.workers().length === 1, `${again.kind}: "${again.text}" ${again.reason}; Workers ${page.workers().length}`);
+
+    // Firefox: Cancel while the recognizer works. This profile plays the clip, so there is a recognition
+    // to cancel. Chromium has checked this in the profile with the browser's own test device.
+    if (engine === 'firefox') {
+      await page.click('[data-action="record"]');
+      await waitPhase(page, 'recording', 20000);
+      await page.waitForTimeout(recordSeconds * 1000);
+      const cancelled = await stopAndCancelWhileRecognizing(page);
+      await waitPhase(page, 'ready');
+      await page.waitForTimeout(2500);
+      if (cancelled) check('D4', 'Cancel while recognizing: a result that arrives later is not shown', (await page.getAttribute('[data-outcome]', 'data-outcome')) === 'none' && (await phase(page)) === 'ready', await textOf(page, '[data-outcome]'));
+      else notRun.push('D4: the recognizer answered before Cancel could be chosen. The unit tests cover the late result.');
+    }
   } finally {
     workerFault = false;
     await second.browser.close();

@@ -21,9 +21,25 @@ import { SAMPLE_RATE } from '../audio';
  * what was acquired so far right away: a microphone track is stopped, and an audio
  * context that was being prepared is closed. Whatever the browser delivers afterwards is
  * released as it arrives and is never used.
+ *
+ * Which microphone (ENG-V3-02A-R2). A recording says which microphone it really got: the
+ * label of its track. The learner may choose one. A chosen microphone is asked for
+ * exactly: when the browser cannot give it, the recording fails and says so. Another
+ * microphone is never taken in its place. While it records, a capture also reports the
+ * level of the sound that arrives. That level shows activity and nothing else.
  */
+export type MicrophoneInfo = {
+  deviceId: string;
+  /** The browser's name for it. Empty until the microphone was allowed once. */
+  label: string;
+};
+
 export type CaptureEnvironment = {
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
+  /** The audio inputs that the browser lists. It asks for no permission and opens no device. */
+  listInputs(): Promise<MicrophoneInfo[]>;
+  /** Tells when a device was connected or removed. Returns how to stop listening. */
+  onInputsChanged(listener: () => void): () => void;
   createContext(sampleRate: number): AudioContext;
   createCollector(context: AudioContext): AudioWorkletNode;
   /** Address of pcm-collector.worklet.js, a file of this application. */
@@ -32,12 +48,16 @@ export type CaptureEnvironment = {
 
 export type Capture = {
   readonly track: MediaStreamTrack;
+  /** The microphone that is recorded: the track's own label, and its device when the browser says it. */
+  readonly microphone: { label: string; deviceId: string | null };
   /** Stops recording, releases the microphone and returns the samples. */
   stop(): Promise<Float32Array>;
   /** Releases the microphone and drops the samples. */
   cancel(): void;
   /** How much has been recorded so far. */
   seconds(): number;
+  /** The level of the sound that arrives now, from 0 to 1: the recent peak. It shows activity, not quality. */
+  level(): number;
 };
 
 export type CaptureOptions = {
@@ -48,6 +68,8 @@ export type CaptureOptions = {
   onLost: () => void;
   /** Aborting it ends the start, or the recording, at once and releases the microphone. */
   signal?: AbortSignal;
+  /** The microphone that the learner chose. Left out, the browser chooses. A chosen one is never replaced by another. */
+  deviceId?: string | null;
 };
 
 export type Recorder = {
@@ -60,6 +82,10 @@ export type Recorder = {
   start(options: CaptureOptions): Promise<Capture>;
   /** Releases the microphone, and ends the audio context and its worklet, also one that is still being prepared. */
   close(): void;
+  /** The microphones that the browser lists. An empty list when it cannot say. */
+  microphones(): Promise<MicrophoneInfo[]>;
+  /** Tells when the list may have changed. Returns how to stop listening. */
+  onMicrophonesChanged(listener: () => void): () => void;
 };
 
 /** The microphone could not be used. `message` is written for the learner. */
@@ -78,10 +104,16 @@ export class CaptureCancelled extends CaptureError {
   }
 }
 
-function describeFailure(error: unknown): string {
+/** The level falls by this share with every block of the worklet (8 ms), so a peak stays visible for about a tenth of a second. */
+const LEVEL_DECAY = 0.9;
+const CHOSEN_UNAVAILABLE = 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.';
+
+function describeFailure(error: unknown, chosen: boolean): string {
   const name = error instanceof DOMException || error instanceof Error ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'The microphone was not allowed. Allow it for this page in the browser, then record again.';
+  if (chosen && (name === 'NotFoundError' || name === 'OverconstrainedError')) return CHOSEN_UNAVAILABLE;
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found.';
+  if (chosen && (name === 'NotReadableError' || name === 'AbortError')) return 'The microphone that you chose could not be started. Another program may be using it. No other microphone was used in its place.';
   if (name === 'NotReadableError' || name === 'AbortError') return 'The microphone could not be started. Another program may be using it.';
   return `The recording could not be started: ${error instanceof Error ? error.message : String(error)}`;
 }
@@ -161,6 +193,9 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
       let length = 0;
       let limitReported = false;
       const limit = options.maxSeconds * SAMPLE_RATE;
+      /** The recent peak of the sound that arrives. */
+      let held = 0;
+      const chosen = options.deviceId ?? null;
 
       const release = (): void => {
         if (released) return;
@@ -189,7 +224,8 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
       options.signal?.addEventListener('abort', release, { once: true });
 
       (async () => {
-        const granted = await environment.getUserMedia({ audio: { channelCount: 1 }, video: false });
+        // A chosen microphone is asked for exactly. Without a choice the request is the plain one, and the browser chooses.
+        const granted = await environment.getUserMedia({ audio: chosen === null ? { channelCount: 1 } : { channelCount: 1, deviceId: { exact: chosen } }, video: false });
         // Ended while the browser was asking for the microphone: it is stopped as it arrives.
         if (released) {
           for (const track of granted.getTracks()) track.stop();
@@ -199,6 +235,10 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
         stream = granted;
         const track = granted.getAudioTracks()[0];
         if (!track) throw new CaptureError('No microphone was found.');
+        // What the browser really gave. A browser that answers a choice with another device is not trusted.
+        const given = typeof track.getSettings === 'function' ? (track.getSettings().deviceId ?? null) : null;
+        if (chosen !== null && given !== null && given !== chosen) throw new CaptureError(CHOSEN_UNAVAILABLE);
+        const microphone = { label: track.label ?? '', deviceId: given ?? chosen };
 
         await audio.resume();
         // Ended while the audio device was starting: the tracks are stopped already. The
@@ -214,6 +254,12 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
           if (released) return;
           chunks.push(event.data);
           length += event.data.length;
+          let top = 0;
+          for (let index = 0; index < event.data.length; index += 1) {
+            const size = Math.abs(event.data[index]);
+            if (size > top) top = size;
+          }
+          held = Math.max(top, held * LEVEL_DECAY);
           if (length >= limit && !limitReported) {
             limitReported = true;
             options.onLimit();
@@ -229,6 +275,7 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
         answered = true;
         resolve({
           track,
+          microphone,
           async stop(): Promise<Float32Array> {
             release();
             const samples = new Float32Array(Math.min(length, limit));
@@ -248,13 +295,14 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
             chunks = [];
             length = 0;
           },
-          seconds: () => Math.min(length, limit) / SAMPLE_RATE
+          seconds: () => Math.min(length, limit) / SAMPLE_RATE,
+          level: () => (released ? 0 : Math.min(1, held))
         });
       })().catch((error: unknown) => {
         // Ended already: the caller has its answer, and nothing was left running.
         if (released) return;
         answered = true;
-        reject(error instanceof CaptureError ? error : new CaptureError(describeFailure(error)));
+        reject(error instanceof CaptureError ? error : new CaptureError(describeFailure(error, chosen !== null)));
         release();
       });
     });
@@ -267,7 +315,10 @@ export function createRecorder(environment: CaptureEnvironment): Recorder {
     context = null;
   }
 
-  return { prepare, start, close };
+  /** The list is the browser's. A browser that cannot give one has no choice to offer: an empty list. */
+  const microphones = (): Promise<MicrophoneInfo[]> => environment.listInputs().catch(() => []);
+
+  return { prepare, start, close, microphones, onMicrophonesChanged: (listener) => environment.onInputsChanged(listener) };
 }
 
 /** Whether this browser can record here at all. Asks for nothing. */
@@ -279,6 +330,18 @@ export function canRecord(): boolean {
 export function browserCaptureEnvironment(workletUrl: string): CaptureEnvironment {
   return {
     getUserMedia: (constraints) => navigator.mediaDevices.getUserMedia(constraints),
+    listInputs: async () => {
+      if (typeof navigator.mediaDevices?.enumerateDevices !== 'function') return [];
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      // "default" and "communications" are other names of devices that are in the list themselves.
+      return devices.filter((device) => device.kind === 'audioinput' && device.deviceId !== '' && device.deviceId !== 'default' && device.deviceId !== 'communications').map((device) => ({ deviceId: device.deviceId, label: device.label }));
+    },
+    onInputsChanged: (listener) => {
+      const devices = navigator.mediaDevices;
+      if (typeof devices?.addEventListener !== 'function') return () => undefined;
+      devices.addEventListener('devicechange', listener);
+      return () => devices.removeEventListener('devicechange', listener);
+    },
     createContext: (sampleRate) => new AudioContext({ sampleRate }),
     createCollector: (context) => new AudioWorkletNode(context, 'pcm-collector', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers' }),
     workletUrl

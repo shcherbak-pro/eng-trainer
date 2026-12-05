@@ -1,5 +1,6 @@
-import { CaptureCancelled, CaptureError, type Capture, type Recorder } from './capture/capture';
+import { CaptureCancelled, CaptureError, type Capture, type MicrophoneInfo, type Recorder } from './capture/capture';
 import { LEVEL_MESSAGES, MAX_SECONDS, checkLevels } from './capture/levels';
+import { InvalidAudioError, prepareForRecognition, type NoActivityReason } from './capture/preprocess';
 import { describeCapacity, type PersistenceAnswer } from './models/capacity';
 import { ModelBusyError, NoCoordinationError } from './models/exclusive';
 import { InstallError } from './models/install';
@@ -14,7 +15,7 @@ import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from
  *
  * It decides the order of things:
  *
- *   model loaded  ->  click  ->  microphone  ->  recording  ->  level checks  ->  recognizer  ->  text
+ *   model loaded  ->  click  ->  microphone  ->  recording  ->  level checks  ->  preparation  ->  recognizer  ->  text
  *
  * It keeps no recording and no result beyond the last one, marks nothing as learned and
  * compares nothing with the phrase. A result that arrives after a cancel, after a new
@@ -51,12 +52,38 @@ import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from
  *   and offers to remove it. It removes nothing by itself.
  * - The browser is asked to keep the site's data only when the learner asks for that. Its
  *   answer is shown as what it is. It is never shown as a backup.
+ *
+ * Speech input (ENG-V3-02A-R2).
+ *
+ * - **A recording is prepared before it is recognized** (capture/preprocess.ts): a constant
+ *   offset is removed, and the silence before and after the speech is cut away. The
+ *   recognizer's model answers with no words when the speech begins late.
+ * - **Four results are kept apart**: no usable sound activity (the recognizer is not asked),
+ *   a recognition that ended without words, a technical failure, and a text. None of them
+ *   is a judgement of pronunciation, and the second one least of all.
+ * - **The microphone is named.** The state holds the label of the track that is recorded,
+ *   the microphones that the browser lists, and the learner's choice. A chosen microphone
+ *   that cannot be used fails the recording. No other one is taken in its place, and the
+ *   choice is not changed behind the learner's back.
  */
 export type Outcome =
-  /** The recognizer's text. `text` may be empty: the recognizer heard no words. */
-  | { kind: 'heard'; text: string; audioSeconds: number; elapsedMs: number }
-  /** No text, with the reason in words. */
-  | { kind: 'unable'; message: string };
+  /** The recognizer's text. Never empty. */
+  | { kind: 'heard'; text: string; recordedSeconds: number; processedSeconds: number; elapsedMs: number }
+  /** The recognition ran to its end and gave no words. Not a result about the speaker. */
+  | { kind: 'empty'; recordedSeconds: number; processedSeconds: number; elapsedMs: number }
+  /** The recording holds no usable sound activity. The recognizer was not asked. */
+  | { kind: 'no-activity'; reason: NoActivityReason | 'quiet'; message: string; recordedSeconds: number }
+  /** No recording that could be used: too short, too long, distorted, or no microphone. */
+  | { kind: 'unable'; message: string }
+  /** A technical failure of the recognizer or of the preparation. */
+  | { kind: 'failed'; message: string };
+
+/** Why a recording holds nothing to recognize, in words. */
+const NO_ACTIVITY_MESSAGES: Record<NoActivityReason | 'quiet', string> = {
+  quiet: LEVEL_MESSAGES.silence,
+  steady: 'No speech was found in this recording. It holds silence or a steady sound, such as a hum or a fan, from beginning to end. Check which microphone is recording, then record again.',
+  brief: 'No speech was found in this recording. It holds only very short sounds, such as a click. Check which microphone is recording, then record again.'
+};
 
 export type Phase =
   | 'checking'
@@ -95,6 +122,12 @@ export type PracticeState = {
   /** A message about the model: why it is unsupported, or why preparing it failed. */
   notice: string | null;
   outcome: Outcome | null;
+  /** The microphones that the browser lists. Their labels are empty until the microphone was allowed once. */
+  microphones: MicrophoneInfo[];
+  /** The learner's choice: a device of the list, or null for the browser's own choice. Only the learner changes it. */
+  chosenMicrophone: string | null;
+  /** The microphone of the last recording that started: the label of its track. Null before the first one. */
+  activeMicrophone: { label: string; deviceId: string | null } | null;
 };
 
 export type PracticeSession = {
@@ -132,6 +165,12 @@ export type PracticeSession = {
   /** The page was hidden: a recording in progress ends and the microphone is released. */
   pageHidden(): void;
   recordedSeconds(): number;
+  /** The level of the sound that arrives while recording, from 0 to 1. It shows activity, not quality. */
+  inputLevel(): number;
+  /** The learner chooses a microphone, or null for the browser's choice. Refused while a recording runs. */
+  chooseMicrophone(deviceId: string | null): void;
+  /** Reads the browser's list of microphones again. */
+  refreshMicrophones(): Promise<void>;
   /** Leaves the screen: releases the microphone and the model's memory. */
   dispose(): void;
 };
@@ -156,7 +195,7 @@ const MODEL_GONE = 'The speech model is not in this browser any more. It may hav
 const NOT_CONFIRMED = 'The model was not downloaded: the download has to be confirmed first.';
 
 export function createPracticeSession(deps: PracticeDependencies): PracticeSession {
-  let state: PracticeState = { phase: 'checking', installed: false, installation: null, storage: null, fileProblems: null, working: null, askingPersistence: false, downloadOffered: deps.downloadOffered, downloadBytes: deps.modelStorage.totalBytes, progress: null, notice: null, outcome: null };
+  let state: PracticeState = { phase: 'checking', installed: false, installation: null, storage: null, fileProblems: null, working: null, askingPersistence: false, downloadOffered: deps.downloadOffered, downloadBytes: deps.modelStorage.totalBytes, progress: null, notice: null, outcome: null, microphones: [], chosenMicrophone: null, activeMicrophone: null };
   const listeners = new Set<(state: PracticeState) => void>();
   let disposed = false;
   let preparing: AbortController | null = null;
@@ -272,10 +311,19 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     if (state.phase === 'starting' || state.phase === 'recording') {
       // Nothing could recognize this recording any more: the microphone is released now.
       endAttempt();
-      set({ phase: 'ready', outcome: { kind: 'unable', message: `The recognizer failed: ${reason}` } });
+      set({ phase: 'ready', outcome: { kind: 'failed', message: `The recognizer failed: ${reason}` } });
     }
     void refresh(stoppedNotice(reason)).catch(() => undefined);
   });
+
+  /** The browser's list of microphones. It opens no device and asks for no permission. */
+  async function readMicrophones(): Promise<void> {
+    const microphones = await deps.recorder.microphones().catch((): MicrophoneInfo[] => []);
+    if (!disposed) set({ microphones });
+  }
+  // A device that is connected or removed changes the list. The learner's choice is left as it is:
+  // a chosen microphone that is gone fails the next recording, with the reason.
+  const forgetDevices = deps.recorder.onMicrophonesChanged(() => void readMicrophones());
 
   return {
     subscribe(listener) {
@@ -285,6 +333,7 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     },
 
     async init() {
+      void readMicrophones();
       try {
         await refresh();
       } catch (error) {
@@ -388,6 +437,7 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
         started = await deps.recorder.start({
           maxSeconds: MAX_SECONDS,
           signal: control.signal,
+          deviceId: state.chosenMicrophone,
           onLimit: () => {
             if (mine === attempt) void finish(true);
           },
@@ -410,6 +460,9 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
       }
 
       capture = started;
+      // The microphone that is really recorded. Its label is known from now on, and so are the labels of the list.
+      set({ activeMicrophone: started.microphone });
+      void readMicrophones();
       const samples = new Promise<Float32Array>((resolve) => {
         deliver = resolve;
       });
@@ -445,6 +498,15 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
 
     recordedSeconds: () => capture?.seconds() ?? 0,
 
+    inputLevel: () => capture?.level() ?? 0,
+
+    chooseMicrophone(deviceId) {
+      if (state.phase === 'starting' || state.phase === 'recording') return;
+      set({ chosenMicrophone: deviceId });
+    },
+
+    refreshMicrophones: () => readMicrophones(),
+
     dispose() {
       endAttempt();
       preparing?.abort();
@@ -452,6 +514,7 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
       disposed = true;
       listeners.clear();
       forgetFailures?.();
+      forgetDevices();
       deps.recorder.close();
       void deps.recognizer.release();
     }
@@ -538,16 +601,35 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     const levels = checkLevels(samples, reachedLimit);
     if (levels.problem) {
       endAttempt();
-      set({ phase: 'ready', outcome: { kind: 'unable', message: LEVEL_MESSAGES[levels.problem] } });
+      // A recording without sound is no usable activity. The other problems are recordings that cannot be used.
+      set({ phase: 'ready', outcome: levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: LEVEL_MESSAGES[levels.problem] } });
+      return;
+    }
+
+    // The preparation: the offset is removed and the silence around the speech is cut away.
+    let prepared;
+    try {
+      prepared = prepareForRecognition(samples);
+    } catch (error) {
+      endAttempt();
+      set({ phase: 'ready', outcome: { kind: 'failed', message: `The recording could not be prepared for the recognizer: ${error instanceof InvalidAudioError ? error.message : String(error)}` } });
+      return;
+    }
+    if (prepared.activity === 'none') {
+      // Nothing to recognize: the recognizer is not asked, and its run is ended.
+      endAttempt();
+      set({ phase: 'ready', outcome: { kind: 'no-activity', reason: prepared.reason ?? 'steady', message: NO_ACTIVITY_MESSAGES[prepared.reason ?? 'steady'], recordedSeconds: prepared.recordedSeconds } });
       return;
     }
 
     try {
-      hand(samples);
+      hand(prepared.samples);
       const heard = await current.finish();
       if (mine !== attempt) return;
       run = null;
-      set({ phase: 'ready', outcome: { kind: 'heard', text: heard.text.trim(), audioSeconds: heard.audioSeconds, elapsedMs: heard.elapsedMs } });
+      const text = heard.text.trim();
+      const timing = { recordedSeconds: prepared.recordedSeconds, processedSeconds: prepared.processedSeconds, elapsedMs: heard.elapsedMs };
+      set({ phase: 'ready', outcome: text ? { kind: 'heard', text, ...timing } : { kind: 'empty', ...timing } });
     } catch (error) {
       if (mine !== attempt || error instanceof RecognitionCancelled) return;
       run = null;
@@ -562,7 +644,7 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
    */
   async function recognizerFailed(error: unknown): Promise<void> {
     const reason = error instanceof Error ? error.message : String(error);
-    set({ phase: 'ready', outcome: { kind: 'unable', message: `The recognizer failed: ${reason}` } });
+    set({ phase: 'ready', outcome: { kind: 'failed', message: `The recognizer failed: ${reason}` } });
     await refresh(stoppedNotice(reason)).catch(() => undefined);
   }
 }

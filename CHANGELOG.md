@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — ENG-V3-02A-R2 (2026-12-04), corrected in RC1 (2026-12-05)
+
+Speech input of the pronunciation prototype holds up when the learner begins to speak late. Nothing changes for users: the experimental product is not published, no build contains a model, and the published site stays byte-identical to the ENG-V2-03 release.
+
+- **Why.** The recognizer's model gives no words when the speech begins later than about one second after the recording starts, and when the signal lies on a constant offset. Both were measured with synthetic speech. This does not establish why two recordings with a real voice were empty, and the open observation after a reload stays open.
+- **A recording is prepared before it is recognized** (`capture/preprocess.ts`), on the page side: the offset is removed, and the silence before and after the speech is cut away, with 0.3 s kept on each side. Pauses inside the speech stay. The model, the Worker and the decoding are unchanged, and there is no new dependency.
+  - Sound activity is found by comparing 20 ms blocks with the quiet parts of the same recording, by their level and by the level of their fast changes. There is no fixed threshold.
+  - It removes silence only. Every sound that lasts as long as the shortest word is kept, however quiet it is next to the rest and however long the pause after it. It cannot tell a word from a breath, and it does not try.
+  - When the speech does not stand out clearly, nothing is cut.
+  - A recording that holds only a steady sound or only clicks is not given to the recognizer.
+- **Measured before and after**, with 11 synthetic clips in 260 conditions, the same in Chromium 159 and Firefox 159: the clip's own words 104 times as recorded and 218 times prepared; no words 150 times and 35 times. With 2, 3 or 5 s of silence before the speech: 7 of 33 and 33 of 33. Speech that begins at once: 22 of 22 both ways. Two conditions got worse, both under noise at 3 dB below the speech.
+- **Corrected after an independent review (RC1).** The first version removed quiet words: a quiet "No." before a pause, and quiet last words. Two causes are gone. A rule passed over a faint sound that stood alone before the rest, as a breath. And the thresholds hid quiet words next to louder speech, because blocks were measured around the mean of the whole recording and against a share of its loudest part. Now each block is measured around its own mean, a block is active from twice the quiet level on, and no sound is weighed against another. In 1,989 synthetic recordings with quiet words, a whole word or phrase was not handed on in 333 before and in 4 now.
+- **The price of that correction.** A breath or another lasting sound a second or more before the speech is kept too, and the recognizer then gives no words: with a breath before the speech, the 260 conditions above had 33 of 33 right before the correction and 15 of 33 after it.
+- **The microphone has a name.** The screen shows the label of the track that is recorded. The learner can choose a microphone from the browser's list. A chosen one is asked for exactly, and a recording fails with the reason when the browser cannot give it. No other microphone is taken in its place, and the choice is not stored.
+- **An input level while recording**: the recent peak of the sound, as a bar. It shows that sound arrives and says nothing about how the learner speaks. After two seconds without sound the screen says so.
+- **Four results are told apart**: no speech found (the recognizer is not asked), a recognition without words, a technical failure, and a text. A recognition without words is described as a limit of the recognizer, not as a result about the pronunciation. The screen gives the length of the recording, the length of what the recognizer got, and the recognition time.
+- The existing browser acceptance test of the prototype follows one change of behaviour: the steady tone of Firefox's test device is no longer given to the recognizer. Where a check needs a recognition, the test plays the speech clip in Firefox too. One check of the model-storage test now waits for the list of damaged files that it reads: the screen fills that list a moment after the refusal.
+- No playback of a recording and no history of attempts.
+- **Limits**: a lasting sound long before the speech, quiet or loud, is kept and makes the recognizer start late; noise that swells to several times its level counts as sound, and nothing is cut before the speech then; a word that is hardly louder than the noise around it can be cut; speech close to the level of the noise is not helped; everything was measured with synthetic speech. See `docs/architecture/PRONUNCIATION-PROTOTYPE.md`.
+- New tests of the feature, four new source rules, and a browser acceptance test of speech input with 68 checks in Chromium and in Firefox.
+
 ## Unreleased — ENG-V3-R1B (2026-11-26, corrected 2026-11-27)
 
 Safe storage of the speech model in the experimental product: the second half of the Data Safety Gate. Nothing changes for users: the experimental product is not published, no build contains a model, and the published site stays byte-identical to the ENG-V2-03 release.

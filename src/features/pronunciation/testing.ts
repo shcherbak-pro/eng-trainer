@@ -1,4 +1,4 @@
-import type { CaptureEnvironment } from './capture/capture';
+import type { CaptureEnvironment, MicrophoneInfo } from './capture/capture';
 import { judgeCapacity, needFor, type Estimate, type Persistence, type PersistenceAnswer, type StorageManagerLike } from './models/capacity';
 import type { LockManagerLike } from './models/exclusive';
 import type { ModelStorage, StorageFacts } from './models/management';
@@ -289,7 +289,19 @@ export function gate(): Gate {
   return { promise, open };
 }
 
-export type FakeTrack = { readyState: 'live' | 'ended'; stopped: boolean; onended: (() => void) | null; stop(): void };
+export type FakeTrack = { readyState: 'live' | 'ended'; stopped: boolean; onended: (() => void) | null; label: string; getSettings(): { deviceId?: string }; stop(): void };
+
+/**
+ * A synthetic signal with the shape of speech, for tests: silence, then a tone whose level
+ * rises and falls a few times a second as syllables do, then silence. A plain tone from
+ * beginning to end is a steady sound, and the preparation finds no speech in one.
+ */
+export function speechLike(seconds: number, { level = 0.2, lead = 0.2, tail = 0.2, rate = 16000 }: { level?: number; lead?: number; tail?: number; rate?: number } = {}): Float32Array {
+  const length = Math.round(seconds * rate);
+  const from = Math.round(lead * rate);
+  const to = length - Math.round(tail * rate);
+  return Float32Array.from({ length }, (_, index) => (index < from || index >= to ? 0 : Math.sin(index / 5) * level * (0.6 + 0.4 * Math.sin((index - from) / 640))));
+}
 export type FakeContext = { state: string; sampleRate: number; closes: number };
 export type FakeCollector = { port: { onmessage: ((event: MessageEvent<Float32Array>) => void) | null }; connected: boolean };
 
@@ -304,15 +316,24 @@ export function fakeAudio() {
   const collectors: FakeCollector[] = [];
   const contexts: FakeContext[] = [];
   const waits: { permission: Gate | null; module: Gate | null; suspend: Gate | null; resume: Gate | null } = { permission: null, module: null, suspend: null, resume: null };
-  let microphone: () => Promise<MediaStream> = async () => stream();
+  let microphone: (constraints: MediaStreamConstraints) => Promise<MediaStream> = async () => stream();
+  /** What the browser lists. Labels are given as a browser gives them after the microphone was allowed. */
+  let inputs: MicrophoneInfo[] = [{ deviceId: 'built-in', label: 'Built-in microphone' }];
+  let listFails = false;
+  /** How often the list was read. It is not in the log: reading it opens no device. */
+  let lists = 0;
+  const deviceListeners = new Set<() => void>();
   let moduleFails = false;
   let sampleRate = 16000;
 
-  function stream(): MediaStream {
+  /** A stream of one track. Without arguments: the first listed microphone. */
+  function stream(device: { deviceId?: string; label: string } = inputs[0] ?? { label: '' }): MediaStream {
     const track: FakeTrack = {
       readyState: 'live',
       stopped: false,
       onended: null,
+      label: device.label,
+      getSettings: () => (device.deviceId === undefined ? {} : { deviceId: device.deviceId }),
       stop() {
         this.stopped = true;
         this.readyState = 'ended';
@@ -329,7 +350,16 @@ export function fakeAudio() {
       log.push(`getUserMedia ${JSON.stringify(constraints)}`);
       const held = waits.permission;
       if (held) await held.promise;
-      return microphone();
+      return microphone(constraints);
+    },
+    listInputs: async () => {
+      lists += 1;
+      if (listFails) throw new Error('the list is not available');
+      return inputs.map((device) => ({ ...device }));
+    },
+    onInputsChanged: (listener) => {
+      deviceListeners.add(listener);
+      return () => void deviceListeners.delete(listener);
     },
     createContext: (rate) => {
       const context = {
@@ -379,7 +409,15 @@ export function fakeAudio() {
     environment, log, tracks, collectors, contexts, waits,
     /** Delivers a block of samples, as the worklet does. */
     hear: (samples: Float32Array) => last(collectors).port.onmessage?.({ data: samples } as MessageEvent<Float32Array>),
-    setMicrophone: (next: () => Promise<MediaStream>) => { microphone = next; },
+    setMicrophone: (next: (constraints: MediaStreamConstraints) => Promise<MediaStream>) => { microphone = next; },
+    /** Replaces the browser's list, and tells the listeners as a browser does when a device comes or goes. */
+    setInputs: (next: MicrophoneInfo[], announce = true) => {
+      inputs = next;
+      if (announce) for (const listener of [...deviceListeners]) listener();
+    },
+    failList: () => { listFails = true; },
+    deviceListeners: () => deviceListeners.size,
+    lists: () => lists,
     stream,
     failModule: () => { moduleFails = true; },
     setSampleRate: (rate: number) => { sampleRate = rate; }

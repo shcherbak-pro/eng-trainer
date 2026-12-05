@@ -19,10 +19,17 @@
    * it is read. The numbers are the browser's estimate: the screen says that they are
    * approximate and that nothing is reserved.
    *
+   * Speech input (ENG-V3-02A-R2). The screen names the microphone that is recorded, by the
+   * label of its track, and lets the learner choose one where the browser lists them. While
+   * a recording runs it shows the level of the sound that arrives: that there is sound, not
+   * how good it is. After a recording it tells four things apart: no speech was found, the
+   * recognizer gave no words, the recognition did not work, and a text. It says how long
+   * the recording was, how much of it the recognizer got, and how long the recognizer took.
+   *
    * This folder is experimental-only. The single way in is the guarded dynamic import
    * in App.svelte, so the stable build contains neither this module nor a request for it.
    */
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { afterUpdate, onDestroy, onMount, tick } from 'svelte';
   import type { ContentCatalog } from '../../content/catalog';
   import { stopSectionSpeech } from '../../shared/speech/sectionSpeech';
   import Button from '../../shared/ui/Button.svelte';
@@ -72,7 +79,34 @@
   $: item = group?.items[Math.min(position, group.items.length - 1)];
 
   let seconds = 0;
+  /** The recent peak of the sound that arrives, from 0 to 1. Read while recording. */
+  let level = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
+  /** Below this the microphone delivers next to nothing. The same level as the recorder's silence limit. */
+  const QUIET_LEVEL = 0.02;
+  /** The level is read this often. */
+  const LEVEL_EVERY_MS = 100;
+  /** A pause between words is not "no sound": the screen says so only after this long without any. */
+  const QUIET_AFTER_TICKS = 20;
+  let quietTicks = 0;
+  let soundArrived = false;
+  /** What the screen says about the input: nothing arrived yet, sound arrives, or none for two seconds. */
+  $: inputState = quietTicks >= QUIET_AFTER_TICKS ? 'quiet' : soundArrived ? 'sound' : 'waiting';
+  /** The bar is in decibels, from -60 to 0, because loudness is heard that way. It is a level, not a mark. */
+  $: levelShown = level <= 0.001 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(level) + 60) / 60));
+  $: recording = state.phase === 'recording';
+  /** A choice is offered once the browser gives the microphones their names, which it does after the first permission. */
+  $: named = state.microphones.filter((device) => device.label !== '');
+  /** The chosen microphone is not in the browser's list any more. The choice stays: the learner changes it, nobody else. */
+  $: chosenMissing = state.chosenMicrophone !== null && !state.microphones.some((device) => device.deviceId === state.chosenMicrophone);
+  const oneDecimal = (value: number): string => value.toFixed(1);
+  let microphoneSelect: HTMLSelectElement | undefined;
+  // The list changes when a device comes or goes, and a browser then shows its first entry. The control must
+  // keep showing the learner's choice, so it is set again after every change of the screen.
+  afterUpdate(() => {
+    const chosen = state.chosenMicrophone ?? '';
+    if (microphoneSelect && microphoneSelect.value !== chosen) microphoneSelect.value = chosen;
+  });
   $: busy = state.phase === 'starting' || state.phase === 'recording' || state.phase === 'recognizing';
   $: modelLoaded = state.phase === 'ready' || busy;
 
@@ -162,7 +196,19 @@
   onMount(() => {
     void session.init();
     document.addEventListener('visibilitychange', onVisibility);
-    timer = setInterval(() => (seconds = session.recordedSeconds()), 200);
+    timer = setInterval(() => {
+      seconds = session.recordedSeconds();
+      level = session.inputLevel();
+      if (state.phase !== 'recording') {
+        quietTicks = 0;
+        soundArrived = false;
+      } else if (level < QUIET_LEVEL) {
+        quietTicks += 1;
+      } else {
+        quietTicks = 0;
+        soundArrived = true;
+      }
+    }, LEVEL_EVERY_MS);
   });
 
   onDestroy(() => {
@@ -381,6 +427,27 @@
         </div>
       </article>
 
+      <div class="microphone" data-microphone>
+        {#if named.length > 0 || chosenMissing}
+          <label class="group-choice">
+            <span>Microphone</span>
+            <select bind:this={microphoneSelect} value={state.chosenMicrophone ?? ''} on:change={(event) => session.chooseMicrophone(event.currentTarget.value || null)} disabled={busy} data-control="microphone">
+              <option value="">The browser's choice</option>
+              {#each state.microphones as device, index (device.deviceId)}<option value={device.deviceId}>{device.label || `Microphone ${index + 1}`}</option>{/each}
+              {#if chosenMissing}<option value={state.chosenMicrophone}>The microphone that you chose (not connected)</option>{/if}
+            </select>
+          </label>
+          {#if chosenMissing}
+            <p data-microphone-missing>The microphone that you chose is not connected. A recording will not use another one in its place. Connect it, or choose another microphone.</p>
+          {/if}
+        {:else}
+          <p class="muted" data-microphone-hint>The browser chooses the microphone. After the first recording you can choose one here.</p>
+        {/if}
+        {#if state.activeMicrophone}
+          <p data-active-microphone>{recording ? 'Recording from' : 'The last recording came from'}: <strong translate="no">{state.activeMicrophone.label || 'a microphone that the browser does not name'}</strong></p>
+        {/if}
+      </div>
+
       <div class="record-actions">
         {#if state.phase === 'ready'}
           <Button variant="primary" size="lg" onClick={record} data-action="record">{state.outcome ? 'Record again' : 'Record'}</Button>
@@ -405,20 +472,45 @@
         {/if}
       </div>
 
+      {#if recording}
+        <!-- Outside the announced region above: the bar moves all the time. Only the sentence about it is announced, when it changes. -->
+        <div class="level" data-input-level={level.toFixed(3)} data-input-state={inputState}>
+          <label for="input-level">Input level</label>
+          <meter id="input-level" min="0" max="1" value={levelShown}></meter>
+          <span role="status" data-input-text>
+            {#if inputState === 'quiet'}No sound is arriving from the microphone. Check that it is the right one and that it is not muted.{:else if inputState === 'sound'}Sound is arriving.{:else}Listening for sound.{/if}
+          </span>
+          <p class="muted">The level shows that the microphone hears something. It says nothing about how you speak.</p>
+        </div>
+      {/if}
+
       <div aria-live="polite" data-outcome={state.outcome?.kind ?? 'none'}>
         {#if state.outcome?.kind === 'heard'}
           <div class="heard">
             <p class="heard__label">The recognizer heard:</p>
-            {#if state.outcome.text}
-              <p class="heard__text" lang="en" translate="no" data-heard-text>{state.outcome.text}</p>
-            {:else}
-              <p class="heard__text heard__text--empty" data-heard-text>(no words)</p>
-            {/if}
-            <p class="muted">{state.outcome.audioSeconds.toFixed(1)} s recorded, recognized in {(state.outcome.elapsedMs / 1000).toFixed(1)} s.</p>
+            <p class="heard__text" lang="en" translate="no" data-heard-text>{state.outcome.text}</p>
+            <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
             <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
           </div>
+        {:else if state.outcome?.kind === 'empty'}
+          <div class="heard">
+            <p class="heard__label">The recognizer gave no words:</p>
+            <p class="heard__text heard__text--empty" data-heard-text>(no words)</p>
+            <p data-empty-meaning>The recognition ran to its end and returned nothing. That is a limit of the recognizer. It is not a result about your pronunciation, and it says nothing about how you said the phrase. Record again.</p>
+            <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
+          </div>
+        {:else if state.outcome?.kind === 'no-activity'}
+          <Notice tone="warning" title="No speech was found in the recording" role="none">
+            <p data-unable-reason>{state.outcome.message}</p>
+            <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded. The recognizer was not asked.</p>
+          </Notice>
         {:else if state.outcome?.kind === 'unable'}
           <Notice tone="warning" title="No result for this recording" role="none"><p data-unable-reason>{state.outcome.message}</p></Notice>
+        {:else if state.outcome?.kind === 'failed'}
+          <Notice tone="error" title="The recognition did not work" role="none">
+            <p data-unable-reason>{state.outcome.message}</p>
+            <p class="muted">This is a technical problem. It is not a result about your speech.</p>
+          </Notice>
         {/if}
       </div>
     </section>
@@ -538,6 +630,28 @@
   }
   .heard__text--empty {
     color: var(--color-text-muted);
+  }
+  .microphone {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .microphone p {
+    margin: 0;
+  }
+  .level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .level p {
+    margin: 0;
+    flex-basis: 100%;
+  }
+  .level meter {
+    width: 12rem;
+    max-width: 100%;
+    height: 1rem;
   }
   .recording-dot {
     display: inline-block;

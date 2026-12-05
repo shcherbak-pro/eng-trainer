@@ -13,7 +13,9 @@ param(
   [Parameter(Mandatory = $true)][string]$Out,
   [string]$Text = 'I would like to clarify the requirements before we start.',
   [string]$Voice = '',
-  [int]$LeadMilliseconds = 600
+  [int]$LeadMilliseconds = 600,
+  # Speaking rate of the voice, from -10 (slowest) to 10 (fastest).
+  [int]$Rate = -1
 )
 
 Add-Type -AssemblyName System.Speech
@@ -24,7 +26,7 @@ try {
   if (-not $voices) { throw 'No English text-to-speech voice is installed.' }
   $chosen = if ($Voice) { $Voice } else { @($voices)[0] }
   $synth.SelectVoice($chosen)
-  $synth.Rate = -1
+  $synth.Rate = $Rate
 
   $folder = Split-Path -Parent $Out
   if ($folder) { New-Item -ItemType Directory -Force $folder | Out-Null }
@@ -35,7 +37,7 @@ try {
   $synth.Speak($prompt)
   $synth.SetOutputToNull()
   "Voice: $chosen"
-  "Text:  $Text (after $LeadMilliseconds ms of silence)"
+  "Text:  $Text (after $LeadMilliseconds ms of silence, rate $Rate)"
   "File:  $Out ($((Get-Item $Out).Length) bytes)"
 } finally {
   $synth.Dispose()
