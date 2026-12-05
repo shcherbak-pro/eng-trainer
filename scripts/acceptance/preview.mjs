@@ -525,8 +525,11 @@ try {
     stable.title === 'English Assessment Trainer' && stable.banner === null && stable.previewLinks.length === 0 && stablePaths.every((path) => !path.startsWith(`${SITE_BASE}v3/`) && !/\.wasm$|recognizer|PronunciationPage|\/models\//.test(path)), `${JSON.stringify({ title: stable.title, links: stable.previewLinks })}; ${stablePaths.join(', ')}`);
   const beforeV1 = requests.length;
   await go(page, `${siteUrl}v1/`);
-  await page.waitForSelector('#app *, #root *, main, body > div *', { timeout: 30000 });
-  check('P28', 'the previous version (v1) opens', (await page.title()).length > 0 && (await page.evaluate(() => document.body.innerText.trim().length)) > 50, `title "${await page.title()}"`);
+  // v1 shows a short loading line first and its screens a moment later: wait for the screens.
+  await page.waitForFunction(() => document.body.innerText.trim().length > 200, null, { timeout: 30000 }).catch(() => undefined);
+  const v1 = await page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, ' ').trim(), toPreview: [...document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).filter((href) => /\/v3\//.test(href)) }));
+  check('P28', 'the previous version (v1) opens with its screens, and has no link to the preview', (await page.title()).length > 0 && v1.text.length > 200 && v1.toPreview.length === 0 && (await page.$('[data-preview-banner]')) === null,
+    `title "${await page.title()}", ${v1.text.length} characters of text, links to the preview: ${v1.toPreview.join(', ') || 'none'}`);
   await collectViolations(page);
 
   // P29, P30: the whole session.
