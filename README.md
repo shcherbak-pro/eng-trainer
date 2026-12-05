@@ -150,6 +150,8 @@ npm run prototype:serve     # http://127.0.0.1:4173/eng-trainer/v3/#pronunciatio
 
 Recognition runs on the device. Nothing is scored, stored or sent. How it works, its network boundary and what is still open are in [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md).
 
+A recording is prepared before it is recognized: a constant offset is removed, and the silence before and after the speech is cut away. The recognizer's model gives no words when the speech begins later than about a second. The screen names the microphone that is recorded, lets the learner choose one and never takes another one in its place, and shows the input level while recording. After a recording it tells apart: no speech found, no words recognized, a technical failure, and a text. None of these is a result about pronunciation. See [Speech input](docs/architecture/PRONUNCIATION-PROTOTYPE.md#speech-input-eng-v3-02a-r2).
+
 The model shares the browser's storage with the learning data of every version. The screen shows the browser's estimate of that storage and what the model cache holds.
 
 - A download starts only when that estimate shows room for the model and 64 MB of headroom for learning data, and after a confirmation that points to the Backup screen.

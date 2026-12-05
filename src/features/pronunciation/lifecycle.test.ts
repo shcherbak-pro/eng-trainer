@@ -5,7 +5,7 @@ import { SAMPLE_RATE } from './capture/levels';
 import type { Installation, ModelStore } from './models/store';
 import { createLocalMlRecognizer } from './recognition/localMl';
 import { createPracticeSession, type PracticeSession, type PracticeState } from './session';
-import { FakeRecognizerWorker, fakeAudio, fakeLocks, fakeModelStorage, gate, last, roomy } from './testing';
+import { FakeRecognizerWorker, fakeAudio, fakeLocks, fakeModelStorage, gate, last, roomy, speechLike } from './testing';
 
 /**
  * The session, the recorder and the recognizer together (ENG-V3-02A-RC1): the three
@@ -17,7 +17,7 @@ import { FakeRecognizerWorker, fakeAudio, fakeLocks, fakeModelStorage, gate, las
  * F3  A Worker that fails after loading ends the recognition, and the model can be loaded again.
  */
 const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-const speech = (seconds: number): Float32Array => Float32Array.from({ length: Math.round(seconds * SAMPLE_RATE) }, (_, index) => Math.sin(index / 5) * 0.2);
+const speech = (seconds: number): Float32Array => speechLike(seconds, { rate: SAMPLE_RATE });
 /** What the model cache holds in these tests: a complete installation. */
 const INSTALLED: Installation = { state: 'installed', bytes: 46_792_602, otherBytes: 0 };
 
@@ -262,7 +262,9 @@ describeExperimental('lifecycle: session, recorder and recognizer together', () 
     const stubborn: Recorder = {
       prepare: () => new Promise<void>((resolve) => { finish = resolve; }),
       start: () => Promise.reject(new CaptureCancelled()),
-      close: () => void closed.push('close')
+      close: () => void closed.push('close'),
+      microphones: async () => [],
+      onMicrophonesChanged: () => () => undefined
     };
     const recognizer = createLocalMlRecognizer({
       store: { isInstalled: async () => true, remove: async () => undefined } as unknown as ModelStore,
@@ -311,7 +313,7 @@ describeExperimental('lifecycle: session, recorder and recognizer together', () 
     expect(state).toMatchObject({
       phase: 'no-model',
       installed: true,
-      outcome: { kind: 'unable', message: 'The recognizer failed: The recognizer stopped working.' },
+      outcome: { kind: 'failed', message: 'The recognizer failed: The recognizer stopped working.' },
       notice: 'The recognizer stopped, so the speech model has to be loaded again. (The recognizer stopped working.)'
     });
     expect(audio.tracks[0].readyState).toBe('ended');
@@ -370,7 +372,7 @@ describeExperimental('lifecycle: session, recorder and recognizer together', () 
     expect(state).toMatchObject({
       phase: 'no-model',
       installed: true,
-      outcome: { kind: 'unable', message: 'The recognizer failed: The recognizer stopped working.' },
+      outcome: { kind: 'failed', message: 'The recognizer failed: The recognizer stopped working.' },
       notice: 'The recognizer stopped, so the speech model has to be loaded again. (The recognizer stopped working.)'
     });
     // Stop, which the learner may still choose, changes nothing more.

@@ -1,0 +1,29 @@
+{
+  "what": "Synthetic speech for the tests of speech input (ENG-V3-02A-R2): several phrases, two text-to-speech voices and three speaking rates. Made on the tester's computer by make-speech-set.ps1, into an ignored folder. None of it is a recording of a person. \"voice\" is the position of the voice among the installed English voices; \"rate\" is the synthesizer's rate from -10 to 10.",
+  "leadMilliseconds": 100,
+  "clips": [
+    { "id": "clarify", "text": "I would like to clarify the requirements before we start.", "voice": 0, "rate": -1, "why": "the sentence of the first acceptance clip" },
+    { "id": "started", "text": "Shall we get started?", "voice": 0, "rate": -1, "why": "a short question" },
+    { "id": "thanks", "text": "Thank you for your time.", "voice": 1, "rate": -1, "why": "short, begins with a quiet consonant" },
+    { "id": "yes", "text": "Yes, please.", "voice": 1, "rate": -1, "why": "two short words" },
+    { "id": "fish", "text": "She sells fresh fish and thick soft socks.", "voice": 1, "rate": -1, "why": "quiet consonants at the beginning, inside and at the end" },
+    { "id": "fifth", "text": "First, think of the fifth of March.", "voice": 0, "rate": -1, "why": "quiet consonants at the beginning and at the end, a comma" },
+    { "id": "deploy", "text": "If the tests pass, we will deploy the update.", "voice": 1, "rate": -1, "why": "a medium sentence with a comma" },
+    { "id": "hiking", "text": "Hiking helps me slow down and enjoy nature.", "voice": 0, "rate": -1, "why": "a medium sentence that begins with a breath sound" },
+    { "id": "long", "text": "Instead of relying on a golden solution, we measure baseline data, accepted findings, false positives, review effort, and cost per accepted finding.", "voice": 0, "rate": -1, "why": "a long sentence with pauses at its commas" },
+    { "id": "clarify-fast", "text": "I would like to clarify the requirements before we start.", "voice": 1, "rate": 3, "why": "the first sentence, another voice, fast" },
+    { "id": "clarify-slow", "text": "I would like to clarify the requirements before we start.", "voice": 0, "rate": -5, "why": "the first sentence, slow" }
+  ],
+  "wordsWhat": "Short words for the checks of quiet words next to louder speech (ENG-V3-02A-R2-RC1, part W of speech-input.mjs). They are made without a silence before them and are not part of the clips above: a word that stands alone is not something the recognizer is asked to get right.",
+  "wordLeadMilliseconds": 0,
+  "words": [
+    { "id": "word-no-0", "text": "No.", "voice": 0, "rate": 1, "why": "a negation of one syllable; the word of the review" },
+    { "id": "word-no-1", "text": "No.", "voice": 1, "rate": 1, "why": "the same in the other voice; the second finding of the review" },
+    { "id": "word-please-0", "text": "Please.", "voice": 0, "rate": 1, "why": "begins with a closed consonant" },
+    { "id": "word-please-1", "text": "Please.", "voice": 1, "rate": 1, "why": "the same in the other voice" },
+    { "id": "word-go-1", "text": "Go.", "voice": 1, "rate": 1, "why": "a short last word" },
+    { "id": "word-not-0", "text": "Not.", "voice": 0, "rate": 0, "why": "a negation that ends with a quiet consonant" },
+    { "id": "word-not-yet-1", "text": "Not yet.", "voice": 1, "rate": 0, "why": "two short words" },
+    { "id": "word-yes-0", "text": "Yes.", "voice": 0, "rate": 0, "why": "ends with a quiet consonant" }
+  ]
+}

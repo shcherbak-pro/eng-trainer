@@ -199,4 +199,133 @@ describeExperimental('recorder', () => {
     expect(other.contexts[0].state).toBe('closed');
     expect(other.log.some((line) => line.startsWith('getUserMedia'))).toBe(false);
   });
+
+  // ENG-V3-02A-R2: which microphone, and how much sound arrives.
+  const HEADSET = { deviceId: 'headset', label: 'Headset microphone' };
+  const BUILT_IN = { deviceId: 'built-in', label: 'Built-in microphone' };
+  const UNAVAILABLE = 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.';
+
+  it('R2: says which microphone it records: the label and the device of the track that the browser gave', async () => {
+    const recorder = createRecorder(audio.environment);
+    await recorder.prepare();
+    const capture = await recorder.start(options());
+    expect(capture.microphone).toEqual({ label: 'Built-in microphone', deviceId: 'built-in' });
+
+    // A browser that names neither: the recording works, and nothing is made up.
+    audio.setMicrophone(async () => audio.stream({ label: '' }));
+    expect((await recorder.start(options())).microphone).toEqual({ label: '', deviceId: null });
+  });
+
+  it('R2: asks for a chosen microphone exactly, and for nothing else', async () => {
+    audio.setInputs([BUILT_IN, HEADSET]);
+    audio.setMicrophone(async () => audio.stream(HEADSET));
+    const recorder = createRecorder(audio.environment);
+    await recorder.prepare();
+    audio.log.length = 0;
+    const capture = await recorder.start({ ...options(), deviceId: 'headset' });
+    expect(audio.log[0]).toBe('getUserMedia {"audio":{"channelCount":1,"deviceId":{"exact":"headset"}},"video":false}');
+    expect(audio.log.filter((line) => line.startsWith('getUserMedia'))).toHaveLength(1);
+    expect(capture.microphone).toEqual({ label: 'Headset microphone', deviceId: 'headset' });
+
+    // No choice, said in either way, is the plain request: the browser chooses.
+    for (const deviceId of [null, undefined]) {
+      audio.log.length = 0;
+      await recorder.start({ ...options(), deviceId });
+      expect(audio.log.filter((line) => line.startsWith('getUserMedia'))).toEqual(['getUserMedia {"audio":{"channelCount":1},"video":false}']);
+    }
+  });
+
+  it('R2: a chosen microphone that the browser cannot give fails the recording: no second request, no other microphone', async () => {
+    const recorder = createRecorder(audio.environment);
+    await recorder.prepare();
+    for (const [name, message] of [
+      ['OverconstrainedError', UNAVAILABLE],
+      ['NotFoundError', UNAVAILABLE],
+      ['NotReadableError', 'The microphone that you chose could not be started. Another program may be using it. No other microphone was used in its place.'],
+      ['NotAllowedError', 'The microphone was not allowed. Allow it for this page in the browser, then record again.']
+    ]) {
+      audio.log.length = 0;
+      // As a browser answers an exact request that it cannot meet. A plain request would succeed.
+      audio.setMicrophone(async (constraints) => {
+        if (typeof constraints.audio === 'object' && constraints.audio.deviceId) throw new DOMException('refused', name);
+        return audio.stream();
+      });
+      const failure = await recorder.start({ ...options(), deviceId: 'headset' }).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(CaptureError);
+      expect((failure as CaptureError).message).toBe(message);
+      expect(audio.log.filter((line) => line.startsWith('getUserMedia'))).toEqual(['getUserMedia {"audio":{"channelCount":1,"deviceId":{"exact":"headset"}},"video":false}']);
+    }
+    expect(audio.tracks).toHaveLength(0);
+    expect(audio.collectors).toHaveLength(0);
+    expect(audio.contexts[0].state).toBe('suspended');
+  });
+
+  it('R2: a browser that answers a choice with another microphone is not trusted: the track is stopped, and nothing is recorded', async () => {
+    audio.setInputs([BUILT_IN, HEADSET]);
+    // The browser ignores the exact request and hands over its own first device.
+    audio.setMicrophone(async () => audio.stream(BUILT_IN));
+    const recorder = createRecorder(audio.environment);
+    await recorder.prepare();
+    const failure = await recorder.start({ ...options(), deviceId: 'headset' }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(CaptureError);
+    expect((failure as CaptureError).message).toBe(UNAVAILABLE);
+    expect(audio.tracks).toHaveLength(1);
+    expect(audio.tracks[0].stopped).toBe(true);
+    expect(audio.collectors).toHaveLength(0);
+    expect(audio.contexts[0].state).toBe('suspended');
+  });
+
+  it('R2: reports the level of the sound that arrives: the recent peak, which falls when the sound ends', async () => {
+    const recorder = createRecorder(audio.environment);
+    await recorder.prepare();
+    const capture = await recorder.start(options());
+    expect(capture.level()).toBe(0);
+    const block = (level: number): Float32Array => new Float32Array(128).fill(level);
+
+    audio.hear(block(0.25));
+    expect(capture.level()).toBeCloseTo(0.25, 5);
+    audio.hear(block(-0.5));
+    expect(capture.level()).toBeCloseTo(0.5, 5);
+    // Silence: the level falls by a tenth with every block, 8 ms. After a tenth of a second little is left.
+    audio.hear(block(0));
+    expect(capture.level()).toBeCloseTo(0.45, 5);
+    for (let blocks = 0; blocks < 12; blocks += 1) audio.hear(block(0));
+    expect(capture.level()).toBeLessThan(0.15);
+    for (let blocks = 0; blocks < 100; blocks += 1) audio.hear(block(0));
+    expect(capture.level()).toBeLessThan(0.001);
+    // Never more than 1, whatever the browser delivers.
+    audio.hear(block(3));
+    expect(capture.level()).toBe(1);
+
+    // The level changes nothing in the recording, and there is none after the recording.
+    const samples = await capture.stop();
+    expect(samples).toHaveLength(128 * 116);
+    expect(samples[0]).toBeCloseTo(0.25, 5);
+    expect(samples[samples.length - 1]).toBe(3);
+    expect(capture.level()).toBe(0);
+  });
+
+  it('R2: lists the microphones without asking for one, and gives an empty list where the browser cannot say', async () => {
+    audio.setInputs([BUILT_IN, HEADSET]);
+    const recorder = createRecorder(audio.environment);
+    expect(await recorder.microphones()).toEqual([BUILT_IN, HEADSET]);
+    expect(audio.lists()).toBe(1);
+    // Nothing was opened: no context, no microphone.
+    expect(audio.log).toEqual([]);
+
+    audio.failList();
+    expect(await recorder.microphones()).toEqual([]);
+  });
+
+  it('R2: tells when a device comes or goes, until the listener is taken away', async () => {
+    const recorder = createRecorder(audio.environment);
+    let changes = 0;
+    const forget = recorder.onMicrophonesChanged(() => { changes += 1; });
+    audio.setInputs([BUILT_IN, HEADSET]);
+    expect(changes).toBe(1);
+    forget();
+    expect(audio.deviceListeners()).toBe(0);
+    audio.setInputs([BUILT_IN]);
+    expect(changes).toBe(1);
+  });
 });

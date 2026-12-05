@@ -35,7 +35,9 @@ const idleRecorder: Recorder = {
   start: async () => {
     throw new Error('no recording in these tests');
   },
-  close: () => undefined
+  close: () => undefined,
+  microphones: async () => [],
+  onMicrophonesChanged: () => () => undefined
 };
 
 describeExperimental('practice session: the model\'s storage', () => {

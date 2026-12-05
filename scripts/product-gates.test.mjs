@@ -348,6 +348,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'capture/capture.ts',
     'capture/levels.ts',
     'capture/pcm-collector.worklet.js',
+    'capture/preprocess.ts',
     'models/capacity.ts',
     'models/exclusive.ts',
     'models/install.ts',
@@ -407,6 +408,132 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   // No browser recognizer, so no recognition service of a browser vendor, and no host name at all.
   assert.deepEqual(filesWith(/SpeechRecognition/), []);
   assert.deepEqual(filesWith(/https?:\/\//), []);
+});
+
+// ---- Speech input (ENG-V3-02A-R2): the source-level boundary -------------------------------
+
+test('ENG-V3-02A-R2: the preparation of a recording is a pure module, used once, between the level check and the recognizer', async () => {
+  const code = new Map();
+  for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
+  const preprocess = code.get('capture/preprocess.ts');
+
+  // One import, of the sample rate. No browser interface, no clock, no chance, no log, nothing kept between calls.
+  assert.deepEqual([...preprocess.matchAll(/^import .*$/gm)].map((match) => match[0]), ["import { SAMPLE_RATE } from '../audio';"]);
+  assert.doesNotMatch(preprocess, /\b(?:navigator|window|document|globalThis|self|fetch|Worker|caches|indexedDB|localStorage|sessionStorage|console|Date|performance|setTimeout|setInterval|crypto)\b/);
+  assert.doesNotMatch(preprocess, /Math\.random|\bawait\b|\basync\b|\bPromise\b/);
+  assert.doesNotMatch(preprocess, /^(?:let|var) /m, 'no state between two calls');
+  // It judges nothing: no word of a result about the speaker.
+  assert.doesNotMatch(preprocess, /score|grade|correct|wrong|mistake/i);
+  // What the task asks for is named in it: the padding of 0.3 s, and the sample rate is the recorder's own.
+  assert.match(preprocess, /export const PADDING_SECONDS = 0\.3;/);
+  assert.match(code.get('audio.ts'), /export const SAMPLE_RATE = 16000;/);
+
+  // Whatever it hands on goes through the check of the result: both ways out that carry samples, and no third one.
+  assert.equal(preprocess.split('samples: assertRecognizerInput(').length - 1, 2);
+  assert.doesNotMatch(preprocess, /\bsamples: (?:centred|samples)\b|^\s*samples,\s*$/m, 'no samples leave without the check');
+  assert.equal(preprocess.split('samples: new Float32Array(0)').length - 1, 1, 'the one way out without samples: no activity');
+
+  // The session is the one place that prepares a recording, and what the recognizer gets is the prepared one.
+  const users = [...code.entries()].filter(([path, source]) => path !== 'capture/preprocess.ts' && /capture\/preprocess|prepareForRecognition/.test(source)).map(([path]) => path);
+  assert.deepEqual(users, ['session.ts']);
+  const session = code.get('session.ts');
+  assert.equal(session.split('prepareForRecognition(').length - 1, 1);
+  assert.deepEqual([...session.matchAll(/\bhand\(([^)]*)\)/g)].map((match) => match[1]), ['prepared.samples']);
+  assert.ok(session.includes('hand(prepared.samples);'), 'the recognizer gets the prepared samples');
+  assert.doesNotMatch(session, /\bhand\(samples\)/, 'never the recording as it was made');
+  // In this order: the level check, the preparation, the recognizer.
+  const order = ['checkLevels(samples', 'prepareForRecognition(samples)', "prepared.activity === 'none'", 'hand(prepared.samples)', 'current.finish()'].map((step) => session.indexOf(step));
+  assert.ok(order.every((at) => at > 0), `every step is there: ${order.join(', ')}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+
+  // The Worker, the model code and the recognizer's own modules know nothing of it: the inference is as it was.
+  for (const file of ['recognition/recognizer.worker.ts', 'recognition/moonshine.ts', 'recognition/tokenDecoder.ts', 'recognition/localMl.ts', 'recognition/protocol.ts', 'recognition/bootstrap.ts', 'capture/pcm-collector.worklet.js']) {
+    assert.doesNotMatch(code.get(file), /capture\/preprocess|prepareForRecognition|PADDING_SECONDS|deviceId|enumerateDevices/, file);
+  }
+});
+
+test('ENG-V3-02A-R2-RC1: the preparation removes silence only: no sound is weighed against another, and each block is measured around its own mean', async () => {
+  const preprocess = withoutComments(await sourceText('src/features/pronunciation/capture/preprocess.ts'));
+
+  // The rule that passed over a faint first sound is gone, with its two numbers. It took quiet first words away.
+  assert.doesNotMatch(preprocess, /\bFAINT\b|\bALONE_BLOCKS\b|\bopening\b/);
+  // No sound has a loudness of its own that could be compared with another sound's: a sound has a beginning and an end.
+  assert.doesNotMatch(preprocess, /pieces|\.loudest\b/);
+  // The loudest part of the recording is used for the kind of recording, and as a floor where the quiet level is
+  // digital silence: once for each of the two measures, and nowhere else as a factor.
+  assert.deepEqual([...preprocess.matchAll(/\bloudest(?:Sharp)? \* \w+/g)].map((match) => match[0]), ['loudest * BELOW_LOUDEST', 'loudestSharp * BELOW_LOUDEST']);
+  assert.match(preprocess, /const threshold = Math\.max\(quiet \* ABOVE_QUIET, loudest \* BELOW_LOUDEST\);/);
+  assert.match(preprocess, /const thresholdSharp = Math\.max\(quietSharp \* ABOVE_QUIET, loudestSharp \* BELOW_LOUDEST\);/);
+  assert.match(preprocess, /const ABOVE_QUIET = 2;/);
+  assert.match(preprocess, /const BELOW_LOUDEST = 0\.001;/);
+  // Each block around its own mean, for both measures: what is left of an offset adds nothing to a silent block.
+  assert.match(preprocess, /const value = centred\[index\] - middle;/);
+  assert.match(preprocess, /const change = changeAt\(index\) - middleChange;/);
+  // The first lasting sound begins what is kept and the last one ends it, whatever lies between them.
+  assert.match(preprocess, /if \(count < LASTING_BLOCKS\) continue;\s*if \(first < 0\) first = start;\s*last = end;/);
+});
+
+test('ENG-V3-02A-R2: one module lists and asks for microphones, a chosen one is asked for exactly, and nothing replaces it', async () => {
+  const code = new Map();
+  for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
+  const filesWith = (pattern) => [...code.entries()].filter(([, source]) => pattern.test(source)).map(([path]) => path);
+  const capture = code.get('capture/capture.ts');
+
+  // The browser's media devices: the recorder, and nothing else. Not the screen, not the session.
+  assert.deepEqual(filesWith(/mediaDevices|enumerateDevices|devicechange/), ['capture/capture.ts']);
+  assert.equal(capture.match(/\.enumerateDevices\(\)/g).length, 1, 'the list is read in one place');
+  assert.equal(capture.match(/'devicechange'/g).length, 2, 'one listener, added and removed');
+
+  // The one request for the microphone. With a choice it is exact. There is no softer wish that a browser may ignore.
+  assert.ok(capture.includes("environment.getUserMedia({ audio: chosen === null ? { channelCount: 1 } : { channelCount: 1, deviceId: { exact: chosen } }, video: false })"));
+  assert.doesNotMatch(capture, /\bideal\b|deviceId: chosen\b|deviceId: options/);
+  assert.equal(capture.match(/deviceId: \{ exact: /g).length, 1);
+  // What the browser gave is compared with the choice, and a difference fails the recording.
+  assert.ok(capture.includes('if (chosen !== null && given !== null && given !== chosen) throw new CaptureError(CHOSEN_UNAVAILABLE);'));
+  assert.match(capture, /const CHOSEN_UNAVAILABLE = '[^']*No other microphone was used in its place\.[^']*';/);
+  // No second attempt: nothing in the recorder calls its own start, and the failure path asks for no device.
+  assert.doesNotMatch(capture, /\bstart\(\{ \.\.\.options|retry|fallback/i);
+
+  // The session passes the learner's choice on as it is, and changes it in one place: the learner's own action.
+  const session = code.get('session.ts');
+  assert.ok(session.includes('deviceId: state.chosenMicrophone,'));
+  assert.deepEqual([...session.matchAll(/chosenMicrophone: (?!string)([^,}\n]+)/g)].map((match) => match[1].trim()), ['null', 'deviceId']);
+  assert.match(session, /chooseMicrophone\(deviceId\) \{\s*if \(state\.phase === 'starting' \|\| state\.phase === 'recording'\) return;\s*set\(\{ chosenMicrophone: deviceId \}\);\s*\}/);
+
+  // The screen: the choice goes to the session from the control, and from nowhere else.
+  const page = code.get('PronunciationPage.svelte');
+  assert.equal(page.split('session.chooseMicrophone(').length - 1, 1);
+  assert.match(page, /on:change=\{\(event\) => session\.chooseMicrophone\(event\.currentTarget\.value \|\| null\)\}/);
+});
+
+test('ENG-V3-02A-R2: the input level is a level, results are told apart, and nothing plays or keeps a recording', async () => {
+  const page = await sourceText('src/features/pronunciation/PronunciationPage.svelte');
+  const session = withoutComments(await sourceText('src/features/pronunciation/session.ts'));
+
+  // One bar on the screen: the input level, shown while recording, with the sentence that says what it is not.
+  assert.equal(page.split('<meter').length - 1, 1);
+  assert.match(page, /\{#if recording\}[\s\S]{0,400}<meter id="input-level"/);
+  assert.ok(page.includes('The level shows that the microphone hears something. It says nothing about how you speak.'));
+  // The part of the screen that shows a result has no bar of any kind: a result is words and three times.
+  const result = page.slice(page.indexOf('data-outcome={state.outcome?.kind'), page.indexOf('</section>', page.indexOf('data-outcome={state.outcome?.kind')));
+  assert.ok(result.includes("state.outcome?.kind === 'failed'"), 'the whole result block was read');
+  assert.doesNotMatch(result, /<meter\b|<progress\b|role="(?:meter|progressbar)"|%/);
+
+  // Five kinds of result, each named: a text, no words, no activity, no usable recording, a technical failure.
+  for (const kind of ['heard', 'empty', 'no-activity', 'unable', 'failed']) {
+    assert.ok(session.includes(`kind: '${kind}'`), `the session gives "${kind}"`);
+    assert.ok(page.includes(`state.outcome?.kind === '${kind}'`), `the screen shows "${kind}"`);
+  }
+  // A recognition without words is never shown as a text, and never as a result about the speaker.
+  assert.ok(session.includes("outcome: text ? { kind: 'heard', text, ...timing } : { kind: 'empty', ...timing }"));
+  assert.ok(page.includes('It is not a result about your pronunciation, and it says nothing about how you said the phrase.'));
+  // Three times, told apart: the recording, what the recognizer got, and how long it took.
+  assert.equal(page.split('s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in').length - 1, 2);
+
+  // No playback and no history of attempts: no audio element, no player, no list of recordings, no stored result.
+  assert.doesNotMatch(withoutComments(page), /<audio\b|new Audio\(|\.play\(\)|createObjectURL|MediaRecorder|download=/);
+  assert.doesNotMatch(session, /attempts|history|recordings\b|\.push\(\{ kind/);
+  assert.doesNotMatch(withoutComments(page), /attempts|history/i);
 });
 
 // ---- Model storage (ENG-V3-R1B): the source-level boundary --------------------------------

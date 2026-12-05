@@ -978,6 +978,9 @@ try {
       flipped === PINNED_BYTES['model/onnx/decoder_model_merged_quantized.onnx'] && state.installation === 'installed' && (await phase(page)) === 'no-model' && (await has(page, 'load-model')), state);
     await page.click('[data-action="load-model"]');
     const said = await refusal(page);
+    // The screen shows the refusal first and then looks at the files one by one, which takes a moment for
+    // 32 MB. The list is read when it is there (ENG-V3-02A-R2: read at once, it was empty in one run).
+    await page.waitForSelector('[data-file-problems] li', { timeout: 30000 }).catch(() => undefined);
     const problems = await page.evaluate(() => [...document.querySelectorAll('[data-file-problems] li')].map((item) => item.textContent.trim()));
     check('H5', 'the recognizer\'s Worker checks the file when it reads it and refuses: nothing is ready, no recording is offered, and the screen names the file',
       said.includes('The installed files of the speech model are incomplete or damaged, so they were not used.') && same(problems, ['model/onnx/decoder_model_merged_quantized.onnx: does not have the pinned SHA-256']) &&
