@@ -187,7 +187,7 @@ describeExperimental('experimental-v3: the Pronunciation screen', () => {
     await waitFor(() => settled(app), 'the Pronunciation screen');
     expect(heading(app)).toBe('Pronunciation');
     expect(placeholder(app)!.getAttribute('data-experimental-feature')).toBe('pronunciation-prototype');
-    expect(text(placeholder(app)!)).toContain('Prototype: use a disposable browser profile');
+    expect(text(placeholder(app)!)).toContain('Experimental v3: a test preview');
     expect(text(placeholder(app)!)).toContain('It is not a score of your pronunciation.');
     expect(navLink(app, 'pronunciation')!.getAttribute('aria-current')).toBe('page');
     // The test environment has no microphone, no Worker and no Cache Storage. The screen says

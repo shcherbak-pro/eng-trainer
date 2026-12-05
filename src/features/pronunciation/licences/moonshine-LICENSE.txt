@@ -1,0 +1,40 @@
+Moonshine Tiny (English) speech recognition model
+
+This site serves five files of the ONNX conversion "onnx-community/moonshine-tiny-ONNX"
+at revision a6da1241cd305dcd64eab1edbd615f2bb9aabb95, unchanged:
+
+  config.json
+  preprocessor_config.json
+  tokenizer.json
+  onnx/encoder_model_quantized.onnx
+  onnx/decoder_model_merged_quantized.onnx
+
+Base model: UsefulSensors/moonshine-tiny, by Useful Sensors, Inc. (dba Moonshine AI).
+
+Licence: MIT. The model card of the conversion states it at that revision, and the
+licence file of the Moonshine repository states it for the English Tiny model. The MIT
+text of that licence file follows.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

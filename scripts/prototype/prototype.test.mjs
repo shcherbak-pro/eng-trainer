@@ -253,16 +253,20 @@ test('the server names what is missing before it starts, and checks the local mo
   assert.deepEqual(verifyLocalModel(root), []);
 });
 
-test('the model folder is ignored by Git, and no script puts a model into a build', async () => {
+test('the model folder is ignored by Git, no script puts a model into a build, and the workflow runs the download alone', async () => {
   const ignore = await readFile(join(repoRoot, '.gitignore'), 'utf8');
   assert.match(ignore, /^\.local\/$/m);
   const pkg = JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['prototype:model'], 'node scripts/prototype/fetch-model.mjs');
   assert.equal(pkg.scripts['prototype:serve'], 'node scripts/prototype/server.mjs');
-  // The build, the assembly and the checks never run the model tools.
+  // The build, the assembly and the checks never run the model tools: they read the local folder,
+  // prove each file, and refuse when one is missing (scripts/model-assets.mjs).
   for (const [name, command] of Object.entries(pkg.scripts)) {
     if (!name.startsWith('prototype:')) assert.doesNotMatch(command, /prototype:|prototype\/(?:fetch-model|server)\.mjs/, name);
   }
   const workflow = await readFile(join(repoRoot, '.github', 'workflows', 'deploy.yml'), 'utf8');
-  assert.doesNotMatch(workflow, /prototype|huggingface|\.local/);
+  // Since ENG-V3-PREVIEW-01 the workflow downloads the pinned model for the published preview: one
+  // step, the script of this repository. It starts no server, and it names no hub and no folder itself.
+  assert.deepEqual(workflow.match(/prototype\S*/g), ['prototype:model']);
+  assert.doesNotMatch(workflow, /huggingface|hf\.co|\.local/);
 });

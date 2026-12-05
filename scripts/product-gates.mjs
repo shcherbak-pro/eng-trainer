@@ -8,9 +8,15 @@
 // The released-site lock is the list of files that ENG-V2-03 released. Work on the
 // experimental product must pass it unchanged. It is never updated to make such work
 // pass: a real change of the stable product is a separate, approved stable release.
+//
+// A published experimental route (ENG-V3-PREVIEW-01) adds two things below its own path,
+// and the gates know both exactly: the files of the experimental build, and the declared
+// model-assets directory (scripts/model-assets.mjs). Everything outside that path is
+// still compared with the lock, file by file.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MODEL_ASSETS_FOLDER, declaredModelAssets } from './model-assets.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { readPinned } from './prototype/model-files.mjs';
 import { listFiles } from './site-assembly.mjs';
@@ -52,6 +58,17 @@ export const REMOTE_HOST_TOKENS = ['huggingface', 'jsdelivr', 'unpkg', 'cdnjs', 
  * WebAssembly runtime. A new host fails the gate until it has been looked at.
  */
 export const KNOWN_TEXT_HOSTS = ['www.w3.org', 'svelte.dev', 'web.dev'];
+
+/**
+ * The one address of another site that the experimental build links to (ENG-V3-PREVIEW-01):
+ * where a tester reports a problem. It is a link that a person follows. The page policy
+ * still allows requests to this origin only. The gate accepts exactly this address, and
+ * only in the file of the Pronunciation screen, which holds the first-use guidance.
+ */
+export const REPORT_ADDRESS = 'https://github.com/shcherbak-pro/eng-trainer/issues';
+
+/** The marker of the banner that the entry page of the experimental build shows above the application. */
+export const PREVIEW_BANNER = 'data-preview-banner';
 
 /** The build's own files of the speech feature, by the names the bundler gives them. */
 const WORKER_FILE = /^assets\/recognizer\.worker-[\w-]+\.js$/;
@@ -178,8 +195,13 @@ function scanTokens(dir, files, tokens) {
   return hits;
 }
 
-/** Gate 1. The assembled site is exactly the released site, plus only what a published route adds. */
-function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, siteLock }) {
+/**
+ * Gate 1. The assembled site is exactly the released site, plus only what a published
+ * experimental route adds below its own path: the files of its build, and the declared
+ * model assets (the pinned model files and their licence notice, each by path, size and
+ * SHA-256). A model file that is missing, changed, extra or placed anywhere else fails.
+ */
+export function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, siteLock, modelAssets }) {
   const problems = [];
   const stable = routeOf(site, STABLE_PRODUCT);
   const legacy = routeOf(site, LEGACY_PRODUCT);
@@ -191,11 +213,15 @@ function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, siteLoc
   let locked = siteFiles;
   const experimental = site.routes.find((route) => route.product === EXPERIMENTAL_PRODUCT);
   if (experimental?.publish) {
-    // A published experimental route may add its own build under its path, and nothing else.
+    // A published experimental route may add its own build and its declared model assets
+    // under its path, and nothing else. Both lists are exact.
     const added = siteFiles.filter((file) => file.path.startsWith(experimental.path));
     locked = siteFiles.filter((file) => !file.path.startsWith(experimental.path));
-    const expected = experimentalFiles.map((file) => ({ ...file, path: `${experimental.path}${file.path}` }));
-    problems.push(...compareInventory(added, expected).map((problem) => `${EXPERIMENTAL_PRODUCT}: ${problem}`));
+    const below = (file) => ({ ...file, path: `${experimental.path}${file.path}` });
+    const modelFolder = `${experimental.path}${MODEL_ASSETS_FOLDER}/`;
+    const isModelPath = (file) => file.path.startsWith(modelFolder);
+    problems.push(...compareInventory(added.filter((file) => !isModelPath(file)), experimentalFiles.map(below)).map((problem) => `${EXPERIMENTAL_PRODUCT}: ${problem}`));
+    problems.push(...compareInventory(added.filter(isModelPath), modelAssets.map(below)).map((problem) => `${EXPERIMENTAL_PRODUCT} model assets: ${problem}`));
   }
   problems.push(...compareInventory(locked, siteLock.files, siteDir));
   return problems;
@@ -248,6 +274,8 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
   const html = readFileSync(indexPath, 'utf8');
   if (!html.includes('<meta name="robots" content="noindex, nofollow">')) problems.push('index.html has no noindex marker');
   if (!html.includes(`<meta name="eng-trainer-product" content="${EXPERIMENTAL_PRODUCT}">`)) problems.push('index.html does not name its product');
+  // The entry page itself says that this is the experimental version, before the application starts.
+  if (!html.includes(`<p class="preview-banner" ${PREVIEW_BANNER}><strong>Experimental v3.</strong>`)) problems.push('index.html has no "Experimental v3" banner above the application');
 
   const prefix = `${routeUrl(site, routeOf(site, EXPERIMENTAL_PRODUCT))}assets/`;
   const entryUrls = entryAssetUrls(html);
@@ -293,15 +321,21 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
   }
 
   // No other host: no model hub, no public script host, and no host name that has not been looked at.
+  // The address for reporting a problem is accepted as that whole address, in the Pronunciation screen's file.
   problems.push(...scanTokens(experimentalDir, experimentalFiles, REMOTE_HOST_TOKENS));
   for (const file of code) {
-    for (const match of text(file).matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) {
-      if (!KNOWN_TEXT_HOSTS.includes(match[1])) problems.push(`${file.path} names the host "${match[1]}"`);
+    const source = text(file);
+    for (const match of source.matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) {
+      if (KNOWN_TEXT_HOSTS.includes(match[1])) continue;
+      const isReportAddress = source.startsWith(REPORT_ADDRESS, match.index) && !/[\w/.?#%:@-]/.test(source.charAt(match.index + REPORT_ADDRESS.length));
+      if (isReportAddress && source.includes(SPEECH_SCREEN)) continue;
+      problems.push(`${file.path} names the host "${match[1]}"`);
     }
   }
 
   // The WebAssembly runtime is the pinned file, once. No model file is part of a build:
-  // the model exists only on the local prototype server (scripts/prototype/).
+  // the model is added by the production assembly, in the declared model-assets directory
+  // of a published route (scripts/model-assets.mjs), and by the local prototype server.
   const binaries = experimentalFiles.filter((file) => file.path.endsWith('.wasm'));
   const runtime = pinned.runtime.file;
   if (binaries.length !== 1) problems.push(`expected exactly one WebAssembly file, found ${binaries.length}`);
@@ -489,14 +523,15 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
   const siteFiles = await inventory(sitePath);
   const experimentalFiles = await inventory(experimentalPath);
   const stableRoute = routeOf(site, STABLE_PRODUCT);
+  const publishedExperimental = site.routes.find((route) => route.product === EXPERIMENTAL_PRODUCT && route.publish);
   const stableDir = join(sitePath, stableRoute.path);
   const stableFiles = productFiles(site, siteFiles, STABLE_PRODUCT).map((file) => ({ ...file, path: file.path.slice(stableRoute.path.length) }));
 
   return [
     {
       id: 'released-site-lock',
-      title: `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone} (${siteLock.release.commit.slice(0, 7)}), exact paths, sizes and SHA-256`,
-      problems: gateReleasedSite({ site, siteFiles, siteDir: sitePath, experimentalFiles, siteLock })
+      title: `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone} (${siteLock.release.commit.slice(0, 7)}), exact paths, sizes and SHA-256${publishedExperimental ? `; below ${publishedExperimental.path} exactly the experimental build and its ${declaredModelAssets(pinned).length} declared model files` : ''}`,
+      problems: gateReleasedSite({ site, siteFiles, siteDir: sitePath, experimentalFiles, siteLock, modelAssets: declaredModelAssets(pinned) })
     },
     { id: 'unpublished-routes', title: 'No file at the path of an unpublished route', problems: gateUnpublished({ site, siteFiles }) },
     { id: 'stable-chunks', title: 'Stable product: exactly one script and one stylesheet, no lazy chunk', problems: gateStableChunks({ stableDir, stableFiles }) },
@@ -513,7 +548,7 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
     },
     {
       id: 'experimental-build',
-      title: 'Experimental product: own database and base path, noindex, page policy, lazy speech feature, pinned runtime, no model file, no other host',
+      title: 'Experimental product: own database and base path, noindex, "Experimental v3" banner, page policy, lazy speech feature, pinned runtime, no model file in the build, no other host but the one report link',
       problems: gateExperimentalBuild({ site, experimentalDir: experimentalPath, experimentalFiles, pinned })
     },
     {

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { sha256 } from './content-build.mjs';
-import { BACKUP_SCREEN, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, inventory, readLocks, runProductGates } from './product-gates.mjs';
+import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, inventory, readLocks, runProductGates } from './product-gates.mjs';
 import { PRODUCTION_SITE_DIR, TEST_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot } from './site-config.mjs';
 
@@ -100,25 +100,33 @@ test('a file that differs only by carriage returns still fails, and says why', a
 
 test('the production assembly copies published routes only and starts from an empty folder', async (t) => {
   const root = await syntheticBuilds(t);
-  await write(root, { 'site-dist/stale.txt': 'old', 'site-dist/.stale': 'old', 'site-dist/v3/index.html': 'old beta' });
+  await write(root, { 'site-dist/stale.txt': 'old', 'site-dist/.stale': 'old', 'site-dist/v3/index.html': 'old beta', 'site-dist/v3/old.txt': 'old' });
 
+  // The experimental route is published since ENG-V3-PREVIEW-01, so its build is copied too.
+  // Its model files are the assembly's second step: scripts/model-assets.test.mjs.
   const assembled = await assembleRoutes({ site, routes: publishedRoutes(site), target: PRODUCTION_SITE_DIR, root });
-  assert.deepEqual(assembled.map((route) => route.product), [STABLE_PRODUCT, LEGACY_PRODUCT]);
-  assert.deepEqual(await listFiles(join(root, PRODUCTION_SITE_DIR)), ['assets/app.js', 'index.html', 'v1/index.html']);
+  assert.deepEqual(assembled.map((route) => route.product), [STABLE_PRODUCT, LEGACY_PRODUCT, EXPERIMENTAL_PRODUCT]);
+  assert.deepEqual(await listFiles(join(root, PRODUCTION_SITE_DIR)), ['assets/app.js', 'index.html', 'v1/index.html', 'v3/assets/app.js', 'v3/index.html']);
   assert.equal(await readFile(join(root, PRODUCTION_SITE_DIR, 'index.html'), 'utf8'), 'stable');
+  assert.equal(await readFile(join(root, PRODUCTION_SITE_DIR, 'v3', 'index.html'), 'utf8'), 'experimental');
+
+  // A route that is not published is never copied, whatever lies in its build folder.
+  const withoutPreview = site.routes.filter((route) => route.product !== EXPERIMENTAL_PRODUCT);
+  await assembleRoutes({ site, routes: withoutPreview, target: PRODUCTION_SITE_DIR, root });
+  assert.deepEqual(await listFiles(join(root, PRODUCTION_SITE_DIR)), ['assets/app.js', 'index.html', 'v1/index.html']);
   // The build folders are only read.
   assert.deepEqual(await listFiles(join(root, 'dist')), ['assets/app.js', 'index.html']);
   assert.equal(existsSync(join(root, TEST_SITE_DIR)), false);
 });
 
-test('the test assembly adds only the experimental subtree, in its own folder', async (t) => {
+test('the test assembly holds every route, in its own folder', async (t) => {
   const root = await syntheticBuilds(t);
   await assembleRoutes({ site, routes: publishedRoutes(site), target: PRODUCTION_SITE_DIR, root });
   const production = await listFiles(join(root, PRODUCTION_SITE_DIR));
 
   await assembleRoutes({ site, routes: site.routes, target: TEST_SITE_DIR, root });
   const all = await listFiles(join(root, TEST_SITE_DIR));
-  assert.deepEqual(all.filter((path) => !path.startsWith('v3/')), production);
+  assert.deepEqual(all.filter((path) => !path.startsWith('v3/')), production.filter((path) => !path.startsWith('v3/')));
   assert.deepEqual(all.filter((path) => path.startsWith('v3/')), ['v3/assets/app.js', 'v3/index.html']);
   assert.equal(await readFile(join(root, TEST_SITE_DIR, 'v3', 'index.html'), 'utf8'), 'experimental');
   // The production assembly is unchanged by the test assembly.
@@ -134,7 +142,7 @@ test('the assembly refuses collisions, missing builds and routes outside the con
     assert.deepEqual(await readdir(join(root, PRODUCTION_SITE_DIR)), ['keep.txt']);
   };
 
-  // A stable build with a folder named like a route: also the route of an unpublished product.
+  // A stable build with a folder named like a route.
   await refused({ 'dist/v3/index.html': 'leak' }, publishedRoutes(site), /The build of "stable-v2" contains "v3"\. That path belongs to the route "v3\/" of "experimental-v3"/);
   await refused({ 'dist/v1/index.html': 'leak' }, publishedRoutes(site), /contains "v1"/);
   await refused({ 'dist/v3': 'a file, not a folder' }, publishedRoutes(site), /contains "v3"/);
@@ -349,6 +357,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'capture/levels.ts',
     'capture/pcm-collector.worklet.js',
     'capture/preprocess.ts',
+    'downloadLocation.ts',
     'models/capacity.ts',
     'models/exclusive.ts',
     'models/install.ts',
@@ -357,7 +366,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'models/store.ts',
     'models/verify.ts',
     'practiceItems.ts',
-    'prototypeHost.ts',
+    'previewGuide.ts',
     'recognition/assets.ts',
     'recognition/bootstrap.ts',
     'recognition/localMl.ts',
@@ -405,9 +414,21 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/model-cache/), ['recognition/localMl.ts']);
   assert.doesNotMatch(code.get('models/store.ts'), /BASE_URL|location/);
 
-  // No browser recognizer, so no recognition service of a browser vendor, and no host name at all.
+  // No browser recognizer, so no recognition service of a browser vendor. One address of another
+  // site in the whole feature (ENG-V3-PREVIEW-01): where a tester reports a problem. It is the
+  // target of one link on the screen, which leaves the site, and nothing requests it.
   assert.deepEqual(filesWith(/SpeechRecognition/), []);
-  assert.deepEqual(filesWith(/https?:\/\//), []);
+  // Read with the comments: a comment may not hold an address either.
+  const addresses = new Map();
+  for (const path of featureSources) addresses.set(path.slice('src/features/pronunciation/'.length), (await sourceText(path)).match(/https?:\/\/[^'"\s]+/g) ?? []);
+  assert.deepEqual([...addresses.entries()].filter(([, found]) => found.length), [['previewGuide.ts', [REPORT_ADDRESS]]]);
+  assert.equal(REPORT_ADDRESS, 'https://github.com/shcherbak-pro/eng-trainer/issues');
+  assert.deepEqual(filesWith(/\bREPORT_ADDRESS\b/), ['PronunciationPage.svelte', 'previewGuide.ts']);
+  const screen = code.get('PronunciationPage.svelte');
+  assert.equal(screen.match(/\bREPORT_ADDRESS\b/g).length, 2, 'the import, and the one link');
+  assert.match(screen, /<a href=\{REPORT_ADDRESS\} target="_blank" rel="noopener noreferrer" data-guide-link="report">/);
+  // The host of the approved deployment is written without a scheme, so it is no address that could be requested.
+  assert.deepEqual(filesWith(/github\.io/), ['downloadLocation.ts']);
 });
 
 // ---- Speech input (ENG-V3-02A-R2): the source-level boundary -------------------------------

@@ -116,17 +116,50 @@ describeExperimental('Pronunciation screen', () => {
     vi.useRealTimers();
   });
 
-  it('opens as a prototype for disposable profiles, reads the model state, and says what the result is not', () => {
+  it('opens as the experimental test preview, reads the model state, and says what the result is not', () => {
     open();
     const page = root.querySelector('[data-experimental-feature]')!;
     expect(page.getAttribute('data-experimental-feature')).toBe('pronunciation-prototype');
     expect(page.getAttribute('data-phase')).toBe('checking');
     expect(fake.calls).toEqual(['init']);
-    expect(text()).toContain('Prototype: use a disposable browser profile');
-    expect(text()).toContain('Use it only in a browser profile made for testing, with made-up learning data.');
+    expect(text()).toContain('Experimental v3: a test preview');
+    // The address is public, and the screen says so. It never calls the page private.
+    expect(text(root.querySelector('[data-preview-notice]'))).toBe('This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.');
+    expect(text()).not.toMatch(/\bprivate\b|\bunlisted\b|\bhidden\b|\bsecret\b/i);
     expect(text()).toContain('Your speech is recognized on this device. The recording is not stored and is not sent anywhere.');
-    expect(text()).toContain('It is not a score of your pronunciation.');
+    expect(text(root.querySelector('[data-result-limits]'))).toBe('The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.');
     expect(actions()).toEqual([]);
+  });
+
+  it('gives the first-use guidance before anything is downloaded: profile and backup, download size, microphone, browsers, limits, reports', () => {
+    open();
+    const guide = (id: string): string => text(root.querySelector(`[data-first-use] [data-guide="${id}"]`));
+    expect([...root.querySelectorAll('[data-first-use] [data-guide]')].map((item) => item.getAttribute('data-guide'))).toEqual(['profile', 'model', 'microphone', 'browsers', 'limits', 'report']);
+    expect(guide('profile')).toContain('For the first tests, use a separate browser profile.');
+    expect(guide('profile')).toContain('If the profile holds learning data that you value, save a backup file first and keep it outside the browser.');
+    expect(root.querySelector('[data-guide-link="backup"]')!.getAttribute('href')).toBe('#backup');
+    // The size is the pinned total: the model files and the runtime.
+    expect(guide('model')).toContain('Recording needs one download of 46.8 MB from this site.');
+    expect(guide('model')).toContain('It starts only after you confirm it');
+    expect(guide('microphone')).toContain('names the microphone that is recorded and lets you choose another one');
+    expect(guide('browsers')).toBe('Tested browsers. Chromium 159 and Firefox 159 on a Windows 11 desktop, with synthetic speech. Safari and phones have not been tested.');
+    expect(guide('limits')).toContain('The recognizer sometimes gives no words, or other words than you said.');
+    expect(guide('limits')).toContain('A breath, a movement or changing background noise before you speak makes an empty result more likely.');
+    const report = root.querySelector<HTMLAnchorElement>('[data-guide-link="report"]')!;
+    expect(report.getAttribute('href')).toBe('https://github.com/shcherbak-pro/eng-trainer/issues');
+    expect(report.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(guide('report')).toContain('Leave out personal data.');
+  });
+
+  it('links to the licence notices of the model and of the runtime, as files of this application', () => {
+    open();
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-model-fact="licences"] a')];
+    expect(links.map((link) => link.dataset.licence)).toEqual(['model', 'runtime', 'runtime-third-party']);
+    expect(links.map((link) => link.textContent)).toEqual(['Moonshine model: MIT licence', 'ONNX Runtime: MIT licence', 'ONNX Runtime: third-party notices']);
+    for (const link of links) {
+      expect(link.getAttribute('href')).toMatch(/licences\/(?:moonshine-LICENSE|onnxruntime-LICENSE|onnxruntime-ThirdPartyNotices)[\w.-]*\.txt/);
+      expect(link.getAttribute('href')).not.toMatch(/^[a-z]+:/);
+    }
   });
 
   it('names the pinned model and runtime, the product and its database, and the other versions', () => {
@@ -773,7 +806,7 @@ describeExperimental('Pronunciation screen', () => {
   });
 
   it('never shows a score, a percentage, a grade or a verdict', () => {
-    const cautions = ['It is not a score of your pronunciation.', 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.'];
+    const cautions = ['It is not a score of your pronunciation.', 'It can be empty or wrong, also when you spoke clearly.', 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.'];
     const verdict = /score|grade|percent|%|accura|correct|wrong|mistake|well done|good job|try harder|\bpass(?:ed)?\b|\bfail(?:ed)?\b/i;
     open({ phase: 'ready', installed: true });
     // The page text without the phrase to say, which is study material.

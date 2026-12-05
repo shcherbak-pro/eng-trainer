@@ -18,7 +18,7 @@ This document describes what ENG-V3-R1A implemented in the experimental product:
 | Copying the stable section into the experimental product | Not implemented. That is a migration, not a recovery |
 | Pronunciation records in a backup | Not implemented. No database schema has them yet, see [Pronunciation records](#pronunciation-records) |
 
-The feature exists in the experimental product only. That product is not published.
+The feature exists in the experimental product only. Since ENG-V3-PREVIEW-01 that product is published as a test preview at `/eng-trainer/v3/`.
 
 ## Where the code is
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — ENG-V3-PREVIEW-01 (2026-12-05)
+
+The experimental product is published as a test preview at `/eng-trainer/v3/`, with the owner's approval. The stable product and v1 are unchanged: outside `v3/` the published site stays byte-identical to the ENG-V2-03 release, all 33 files.
+
+- **The route is published.** `site.config.json` has `"publish": true` for `v3/`. The address is public. The entry page keeps `noindex`, and v2 and v1 get no link to it: neither makes the page private.
+- **The speech model is served by the site itself**, from `/eng-trainer/v3/models/<model id>/`. The workflow downloads the five pinned files from the model hub at the pinned commit and keeps a file only when its size and SHA-256 are the pinned ones. The assembly copies them, with the model's licence notice, and refuses to start when one is missing or wrong. The files are not in Git and not in a build. Model, runtime and recognition are unchanged.
+- **The gates know the new files exactly.** Outside `v3/` the site must be the 33 released files, as before, and the lock is unchanged. Below `v3/` it must hold exactly the experimental build and the six declared model files, each by path, size and SHA-256. A missing, changed or extra file, another model, and a model file anywhere else all stop the upload. A build still must not contain a model file.
+- **A download is offered on the approved deployment and on a loopback address**, and nowhere else: the approved deployment is named by its scheme, host and path (`downloadLocation.ts`). The confirmation, the capacity rule, the lock, the check of every file, cancellation and removal are unchanged. The files are asked from the page's own origin, and the page policy is unchanged.
+- **Licence notices.** Moonshine Tiny (English) and ONNX Runtime are under the MIT licence. Their notices and the runtime's third-party notices are committed, published with the build and linked from the screen. The model's notice is also published next to the model files.
+- **The screen says what it is.** An "Experimental v3" banner on every screen of the preview, an "Experimental v3" notice on the Pronunciation screen, and first-use guidance: a separate browser profile for the first tests, a backup file first where learning data matters, the size of the download, the microphone, the tested browsers, the known limits, and where to report a problem. A result can be empty or wrong, and it is not a pronunciation score.
+- **Not resolved by this**: the open observation after a reload (C15), the cause of the owner's two empty recordings, and the accepted limits of speech input. Safari and phones are not tested.
+- `npm run build:site` now builds v3 too, and `npm run assemble` needs the model files (`npm run prototype:model`). 18 more negative cases (101 in all), and a new test file for the model files, the gate and the approved deployment.
+
 ## Unreleased — ENG-V3-02A-R2 (2026-12-04), corrected in RC1 (2026-12-05)
 
 Speech input of the pronunciation prototype holds up when the learner begins to speak late. Nothing changes for users: the experimental product is not published, no build contains a model, and the published site stays byte-identical to the ENG-V2-03 release.

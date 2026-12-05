@@ -4,7 +4,7 @@ The speech model of the [pronunciation prototype](PRONUNCIATION-PROTOTYPE.md) is
 
 This is the second part of the Data Safety Gate. The first part is [Backup and recovery](BACKUP-AND-RECOVERY.md).
 
-**Status.** The download is still offered on a loopback address only, for disposable browser profiles with made-up data. The experimental product is not published, and no build contains a model file. This milestone does not open a way to install a model in an ordinary profile. What that would need is an owner decision: see [Backup, installation and eviction](#backup-installation-and-eviction).
+**Status.** This milestone did not open a way to install a model in an ordinary profile: the download was offered on a loopback address only, and the product was not published. Since ENG-V3-PREVIEW-01 the owner has approved a published test preview, and the download is also offered on that one deployment ([The published test preview](PRONUNCIATION-PROTOTYPE.md#the-published-test-preview)). Every rule of this document applies there unchanged. No build contains a model file. What a browser cannot guarantee is unchanged too: see [Backup, installation and eviction](#backup-installation-and-eviction).
 
 **Corrected after review (ENG-V3-R1B-RC1).** An independent review of the first candidate found four defects. This document describes the corrected design:
 
@@ -195,7 +195,9 @@ The backup file of ENG-V3-R1A is the only independent copy of the learning data.
 
 The capacity rule refuses a download when the browser's estimate shows too little room. It does not keep room free, and it does not protect against eviction. Only a backup file protects the learning data, and the application cannot verify one.
 
-**Therefore** no way to install a model in an ordinary profile is introduced here. The three controls of stage A stay: the product is not published, no build contains a model, and the download is offered on a loopback address only. The loopback restriction is a restriction of the host. It does not detect whether a profile is disposable: that stays a rule for the person who tests.
+**Therefore** no way to install a model in an ordinary profile was introduced here. The three controls of stage A stayed: the product was not published, no build contained a model, and the download was offered on a loopback address only.
+
+**Since ENG-V3-PREVIEW-01** the owner has approved one published deployment as a test preview, and the download is offered there too. A restriction of the host does not detect whether a profile holds learning data: that is still a decision of the person who tests. The risk above is not removed by the publication. The screen states it before a download, recommends a separate browser profile for the first tests, and points to the Backup screen. The questions below stay open for anything beyond a test preview.
 
 **Owner decision before an ordinary profile may install a model.** At least these questions are open:
 

@@ -3,35 +3,59 @@ import { defineConfig, normalizePath, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { assertBuildDestinations } from './scripts/generated-dirs.mjs';
 import { inlineScriptHashes, pagePolicy } from './scripts/pronunciation-policy.mjs';
-import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, productBuild } from './scripts/site-config.mjs';
+import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, productBuild, versionLinks } from './scripts/site-config.mjs';
 
 // One source tree builds two products (ENG-V3-01). The product is chosen at build time:
 //
 //   stable-v2        the released v2 application, published at the site root (the default)
-//   experimental-v3  the experimental build, not published
+//   experimental-v3  the experimental build, published under /eng-trainer/v3/ as a test preview
 //
 // site.config.json names each product's database, folders and route; scripts/site-config.mjs
 // validates it. Without ENG_PRODUCT the build is the stable one, exactly as before.
 // The preserved v1 application in ./v1 is a separate project with its own config and is
 // published under /eng-trainer/v1/.
-const product = productBuild(loadSiteConfig(), process.env.ENG_PRODUCT ?? STABLE_PRODUCT);
+const site = loadSiteConfig();
+const product = productBuild(site, process.env.ENG_PRODUCT ?? STABLE_PRODUCT);
 
 /**
  * Marks the entry page of the experimental product. The stable build never loads this
  * plugin, so its index.html stays byte-identical. "noindex" only asks search engines
  * not to list the page: it does not make a published path private.
+ *
+ * The page also gets a banner above the application (ENG-V3-PREVIEW-01). It is static
+ * text of the entry page, so it is there on every screen, after a reload and before the
+ * application has started: whoever opens the address sees that this is the experimental
+ * version, where the first-use guidance is, and where the stable version is. The link to
+ * the stable version follows the route list. The stable product gets no link to this one.
  */
 function experimentalEntryPage(): Plugin {
   const title = '<title>English Assessment Trainer</title>';
+  const root = '<div id="app"></div>';
+  const stable = versionLinks(site, product.id).find((link) => link.product === STABLE_PRODUCT);
+  const banner = [
+    '<p class="preview-banner" data-preview-banner>',
+    '<strong>Experimental v3.</strong> A public test preview, not the stable trainer. ',
+    '<a href="#pronunciation">Speech practice and first-use notes</a>',
+    stable ? ` · <a href="${stable.href}">Stable version</a>` : '',
+    '</p>'
+  ].join('');
+  const style = [
+    '.preview-banner{margin:0;padding:0.4rem 1rem;font:0.875rem/1.4 system-ui,sans-serif;text-align:center;',
+    'color:var(--color-text,#16181d);background:var(--color-surface,#fff);border-bottom:1px solid var(--color-divider,#c9ced8)}',
+    '.preview-banner a{color:inherit}'
+  ].join('');
   return {
     name: 'eng-trainer:experimental-entry-page',
     transformIndexHtml(html) {
       if (!html.includes(title)) throw new Error('index.html: the title element was not found');
+      if (!html.includes(root)) throw new Error('index.html: the root element of the application was not found');
       return {
-        html: html.replace(title, '<title>English Assessment Trainer (experimental v3)</title>'),
+        html: html.replace(title, '<title>English Assessment Trainer (experimental v3)</title>').replace(root, `${banner}
+    ${root}`),
         tags: [
           { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'eng-trainer-product', content: product.id }, injectTo: 'head' }
+          { tag: 'meta', attrs: { name: 'eng-trainer-product', content: product.id }, injectTo: 'head' },
+          { tag: 'style', children: style, injectTo: 'head' }
         ]
       };
     }

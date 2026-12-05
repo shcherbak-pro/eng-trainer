@@ -115,7 +115,7 @@ export type PracticeState = {
   working: 'files' | 'removal' | null;
   /** The browser was asked to keep this site's data and has not answered yet. It may be waiting for the learner. */
   askingPersistence: boolean;
-  /** Whether this page may download the model (prototypeHost.ts). */
+  /** Whether this page may download the model (downloadLocation.ts). */
   downloadOffered: boolean;
   downloadBytes: number;
   progress: { loaded: number; total: number } | null;
