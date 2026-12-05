@@ -44,7 +44,7 @@ export type LocalMlDependencies = {
   startWorker: () => RecognizerWorker;
   /** Names the entries of the model cache for the Worker. */
   keyBase: string;
-  /** Whether this page may download a model at all (see prototypeHost.ts). */
+  /** Whether this page may download a model at all (see downloadLocation.ts). */
   mayDownload: () => boolean;
   /** The browser's estimate of this site's storage. The installer asks before the first file and before each further one. */
   readEstimate: () => Promise<Estimate>;

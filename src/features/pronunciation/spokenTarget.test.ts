@@ -4,7 +4,7 @@ import { realMaterials } from '../../test/content';
 import { describeExperimental } from '../../test/product';
 import { last } from './testing';
 import { KIND_LABELS, VERBS_GROUP_ID, practiceGroups } from './practiceItems';
-import { isLoopbackHost } from './prototypeHost';
+import { APPROVED_DEPLOYMENT, isApprovedDeployment, isLoopbackHost, mayOfferDownload } from './downloadLocation';
 import { MAX_IMPORTED_LENGTH, TARGET_CONTRACT, isPlainText, normalizeTargetText, phraseTargets, selectedExample, targetRevision, verbTargets, wordTargets, type PhraseEntry, type SpokenTarget } from './spokenTarget.js';
 
 /**
@@ -209,9 +209,77 @@ describeExperimental('spoken targets: the released catalog', () => {
   });
 });
 
-describeExperimental('prototype host', () => {
-  it('offers a model download on this computer\'s own loopback address only', () => {
+describeExperimental('where a model download is offered', () => {
+  /** The parts of an address as a browser gives them in window.location. */
+  const at = (address: string) => {
+    const url = new URL(address);
+    return { protocol: url.protocol, hostname: url.hostname, port: url.port, pathname: url.pathname };
+  };
+
+  it('knows this computer\'s own loopback address', () => {
     for (const host of ['localhost', '127.0.0.1', '[::1]']) expect(isLoopbackHost(host)).toBe(true);
     for (const host of ['shcherbak-pro.github.io', 'example.com', '127.0.0.1.example.com', 'localhost.example.com', '192.168.1.10', '0.0.0.0', '']) expect(isLoopbackHost(host)).toBe(false);
+  });
+
+  it('names one approved deployment: its scheme, its host and its path', () => {
+    expect(APPROVED_DEPLOYMENT).toEqual({ protocol: 'https:', hostname: 'shcherbak-pro.github.io', path: '/eng-trainer/v3/' });
+    expect(Object.isFrozen(APPROVED_DEPLOYMENT)).toBe(true);
+    for (const address of [
+      'https://shcherbak-pro.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/#pronunciation',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/index.html',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/?x=1#backup',
+      'https://SHCHERBAK-PRO.github.io/eng-trainer/v3/',
+      // The same page written differently: the default port, and a user name, which a browser drops.
+      'https://shcherbak-pro.github.io:443/eng-trainer/v3/',
+      'https://someone@shcherbak-pro.github.io/eng-trainer/v3/'
+    ]) {
+      expect(isApprovedDeployment(at(address)), address).toBe(true);
+      expect(mayOfferDownload(at(address)), address).toBe(true);
+    }
+  });
+
+  it('offers nothing on any other host, path, scheme or port', () => {
+    for (const address of [
+      // The stable version and the previous version on the same host, and the site's other paths.
+      'https://shcherbak-pro.github.io/eng-trainer/',
+      'https://shcherbak-pro.github.io/eng-trainer/v1/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3',
+      'https://shcherbak-pro.github.io/eng-trainer/v30/',
+      'https://shcherbak-pro.github.io/eng-trainer/V3/',
+      'https://shcherbak-pro.github.io/other/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io/v3/',
+      'https://shcherbak-pro.github.io/',
+      // Paths that only pass through the preview, or spell it another way.
+      'https://shcherbak-pro.github.io/eng-trainer/v3/../',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/../v1/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/%2e%2e/',
+      'https://shcherbak-pro.github.io/eng-trainer/%76%33/',
+      'https://shcherbak-pro.github.io/eng-trainer//v3/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3%2F',
+      // The host with a closing dot is another origin for a browser.
+      'https://shcherbak-pro.github.io./eng-trainer/v3/',
+      // The same path elsewhere: another account, a look-alike, a sub-domain, a mirror.
+      'https://example.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io.example.com/eng-trainer/v3/',
+      'https://www.shcherbak-pro.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.com/eng-trainer/v3/',
+      'https://example.com/eng-trainer/v3/',
+      'https://192.168.1.10/eng-trainer/v3/',
+      // Plain HTTP, and another port.
+      'http://shcherbak-pro.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io:8443/eng-trainer/v3/',
+      'http://shcherbak-pro.github.io:443/eng-trainer/v3/'
+    ]) {
+      expect(isApprovedDeployment(at(address)), address).toBe(false);
+      expect(mayOfferDownload(at(address)), address).toBe(false);
+    }
+  });
+
+  it('still offers the download on the loopback address, whatever the path and the port', () => {
+    for (const address of ['http://127.0.0.1:4173/eng-trainer/v3/#pronunciation', 'http://localhost:5173/', 'http://[::1]:4173/eng-trainer/v3/']) {
+      expect(isApprovedDeployment(at(address)), address).toBe(false);
+      expect(mayOfferDownload(at(address)), address).toBe(true);
+    }
   });
 });

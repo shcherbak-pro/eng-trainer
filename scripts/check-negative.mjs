@@ -1,9 +1,10 @@
-// Controlled negative tests of the product gates (ENG-V3-01; ENG-V3-02, stage A; ENG-V3-R1A; ENG-V3-R1A-RC1).
+// Controlled negative tests of the product gates (ENG-V3-01; ENG-V3-02, stage A; ENG-V3-R1A; ENG-V3-R1A-RC1;
+// ENG-V3-R1B; ENG-V3-PREVIEW-01).
 //
 // Each case breaks a disposable copy on purpose and passes only when the gate that
 // should notice does fail. A gate that cannot fail protects nothing.
 //
-//   npm run build:site && npm run build:v3 && npm run check:negative
+//   npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run assemble && npm run check:negative
 //
 // Nothing here touches the real builds, the real site or a tracked file. The copies
 // and the deliberately wrong stable builds live in .local/negative/, which Git
@@ -13,9 +14,11 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { NEGATIVE_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
-import { PRODUCTION_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
-import { readLocks, runProductGates } from './product-gates.mjs';
-import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, validateSiteConfig } from './site-config.mjs';
+import { MODEL_LICENCE_NAME, modelAssetsDir } from './model-assets.mjs';
+import { readPinned } from './prototype/model-files.mjs';
+import { PRODUCTION_SITE_DIR, assemblePublishedSite, assembleRoutes, listFiles } from './site-assembly.mjs';
+import { REPORT_ADDRESS, readLocks, runProductGates } from './product-gates.mjs';
+import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, routeOf, validateSiteConfig } from './site-config.mjs';
 
 // Svelte derives scoped class names from file paths relative to the working directory.
 process.chdir(realpathSync.native(repoRoot));
@@ -32,14 +35,14 @@ const record = (name, ok, detail) => {
 };
 
 /** Runs the gates on a site folder and reports which gates failed, with their first messages. */
-async function failingGates(siteDir, experimental = experimentalDir) {
-  const gates = await runProductGates({ site, siteDir, experimentalDir: experimental, locks });
+async function failingGates(siteDir, experimental = experimentalDir, config = site) {
+  const gates = await runProductGates({ site: config, siteDir, experimentalDir: experimental, locks });
   return new Map(gates.filter((gate) => gate.problems.length).map((gate) => [gate.id, gate.problems]));
 }
 
 /** A case passes when every expected gate failed and one of its messages matches. */
-async function expectGateFailures(name, siteDir, expected, experimental = experimentalDir) {
-  const failed = await failingGates(siteDir, experimental);
+async function expectGateFailures(name, siteDir, expected, experimental = experimentalDir, config = site) {
+  const failed = await failingGates(siteDir, experimental, config);
   const missing = Object.entries(expected).filter(([id, pattern]) => !failed.get(id)?.some((problem) => pattern.test(problem)));
   const seen = [...failed.entries()].map(([id, problems]) => `${id}: ${problems[0]}`).join(' | ') || 'no gate failed';
   record(name, missing.length === 0, missing.length ? `expected ${missing.map(([id]) => id).join(', ')} to fail; ${seen}` : seen);
@@ -122,7 +125,8 @@ async function leakingStableBuild(name, mutate, { withoutExclusion = false } = {
   if (!applied) throw new Error(`${name}: the changed source was not used by the build`);
   if (withoutExclusion && !exclusionOff) throw new Error(`${name}: the exclusion plugin was not found, so this case would prove nothing`);
   const siteDir = `${WORK}/${name}/site`;
-  await assembleRoutes({ site, routes: publishedRoutes(site), target: siteDir, buildDirs: { [STABLE_PRODUCT]: outDir } });
+  // Like the real site: the published routes, with the model files of the published experimental route.
+  await assemblePublishedSite({ site, target: siteDir, buildDirs: { [STABLE_PRODUCT]: outDir } });
   return siteDir;
 }
 
@@ -187,13 +191,78 @@ await mkdir(join(repoRoot, WORK), { recursive: true });
   await expectGateFailures('one changed byte in a released content pack', dir, { 'stable-content': /^changed file: data\/packs\//, 'released-site-lock': /^changed file: data\/packs\// });
 }
 
+// Publication is the committed flag of a route (ENG-V3-PREVIEW-01). The experimental route is
+// published now, so the cases below show both directions: with the flag taken back, nothing
+// of the product may be in the site, and with the flag set, exactly its build and its
+// declared model files may be below its path.
+const experimentalRoute = routeOf(site, EXPERIMENTAL_PRODUCT);
+if (!experimentalRoute.publish) throw new Error('These cases are written for a published experimental route. Rewrite them together with site.config.json.');
+const unpublished = validateSiteConfig((() => {
+  const raw = structuredClone(site);
+  raw.routes.find((route) => route.product === EXPERIMENTAL_PRODUCT).publish = false;
+  return raw;
+})());
+{
+  // The site as it is without the flag: the released files and nothing else.
+  const dir = await copyOfSite('unpublished-control');
+  await removeGeneratedDir(repoRoot, `${dir}/v3`, ['work']);
+  const failed = await failingGates(dir, experimentalDir, unpublished);
+  record('control: with the route taken back to "publish": false, the released site alone passes every gate', failed.size === 0, failed.size ? [...failed.keys()].join(', ') : 'all gates pass');
+}
 {
   const dir = await copyOfSite('unpublished-product');
-  await cp(join(repoRoot, experimentalDir), join(repoRoot, dir, 'v3'), { recursive: true });
-  await expectGateFailures('the unpublished experimental product copied into the site', dir, {
+  await expectGateFailures('with the route taken back to "publish": false, the experimental product and its model files in the site are refused', dir, {
     'unpublished-routes': /is not published, but the site has \d+ file\(s\) at v3\//,
     'released-site-lock': /^extra file: v3\/index\.html/
-  });
+  }, experimentalDir, unpublished);
+  const failed = await failingGates(dir, experimentalDir, unpublished);
+  record('  the model files are refused with it', Boolean(failed.get('released-site-lock')?.some((problem) => /^extra file: v3\/models\/.+\.onnx$/.test(problem))), 'extra file: v3/models/…');
+}
+
+// The published experimental route: its build and its declared model files, exactly.
+{
+  const pinned = readPinned();
+  const modelDir = `v3/${modelAssetsDir(pinned)}`;
+  const weights = pinned.model.files.find((file) => file.path.endsWith('.onnx')).path;
+  const LOCK = 'released-site-lock';
+  const publishedCase = async (name, title, pattern, fault) => {
+    const dir = await copyOfSite(name);
+    await fault(join(repoRoot, dir), dir);
+    await expectGateFailures(title, dir, { [LOCK]: pattern });
+  };
+  await publishedCase('published-model-changed', 'one changed byte in a published model file', /^experimental-v3 model assets: changed file: v3\/models\/[\w.-]+\/onnx\//,
+    async (dir) => {
+      const path = join(dir, modelDir, weights);
+      const bytes = readFileSync(path);
+      bytes[bytes.length - 5] ^= 1;
+      await writeFile(path, bytes);
+    });
+  await publishedCase('published-model-missing', 'a published model file is missing', /^experimental-v3 model assets: missing file: v3\/models\/[\w.-]+\/config\.json/,
+    (dir) => rm(join(dir, modelDir, 'config.json')));
+  await publishedCase('published-model-truncated', 'a published model file that was cut short', /^experimental-v3 model assets: changed file: v3\/models\/[\w.-]+\/tokenizer\.json/,
+    async (dir) => {
+      const path = join(dir, modelDir, 'tokenizer.json');
+      await writeFile(path, readFileSync(path).subarray(0, 1000));
+    });
+  await publishedCase('published-licence-missing', 'the licence notice of the published model is missing', /^experimental-v3 model assets: missing file: v3\/models\/[\w.-]+\/LICENSE\.txt/,
+    (dir) => rm(join(dir, modelDir, MODEL_LICENCE_NAME)));
+  await publishedCase('published-model-extra', 'a further file in the model-assets directory', /^experimental-v3 model assets: extra file: v3\/models\/[\w.-]+\/onnx\/decoder_model\.onnx/,
+    (dir) => writeFile(join(dir, modelDir, 'onnx', 'decoder_model.onnx'), 'not a pinned file'));
+  await publishedCase('published-other-model', 'another model next to the declared one', /^experimental-v3 model assets: extra file: v3\/models\/other-model\/config\.json/,
+    async (dir) => {
+      await mkdir(join(dir, 'v3', 'models', 'other-model'), { recursive: true });
+      await writeFile(join(dir, 'v3', 'models', 'other-model', 'config.json'), '{}');
+    });
+  await publishedCase('published-model-at-root', 'model files outside the experimental route', /^extra file: models\/[\w.-]+\/config\.json/,
+    (dir) => cp(join(dir, 'v3', 'models'), join(dir, 'models'), { recursive: true }));
+  await publishedCase('published-build-changed', 'one changed byte in the published experimental entry page', /^experimental-v3: changed file: v3\/index\.html/,
+    async (dir) => writeFile(join(dir, 'v3', 'index.html'), `${await readFile(join(dir, 'v3', 'index.html'), 'utf8')}\n`));
+  await publishedCase('published-extra-file', 'a file below the experimental route that its build does not have', /^experimental-v3: extra file: v3\/notes\.txt/,
+    (dir) => writeFile(join(dir, 'v3', 'notes.txt'), 'extra\n'));
+  await publishedCase('published-build-file-missing', 'a file of the experimental build is missing from the site', /^experimental-v3: missing file: v3\/favicon\.svg/,
+    (dir) => rm(join(dir, 'v3', 'favicon.svg')));
+  await publishedCase('published-site-without-model', 'the published experimental route without any model file', /^experimental-v3 model assets: missing file: v3\/models\//,
+    (_, work) => removeGeneratedDir(repoRoot, `${work}/v3/models`, ['work']));
 }
 
 // Colliding routes: refused by the configuration reader, and by the assembly.
@@ -206,6 +275,8 @@ await expectThrow('configuration: two products at one route', /is used twice/, (
   validateSiteConfig(withRoutes((routes) => { routes.find((route) => route.product === EXPERIMENTAL_PRODUCT).path = ''; })));
 await expectThrow('configuration: a route named like a build folder', /collides with a folder/, () =>
   validateSiteConfig(withRoutes((routes) => { routes.find((route) => route.product === EXPERIMENTAL_PRODUCT).path = 'assets/'; })));
+await expectThrow('configuration: a route named like the model-assets folder', /collides with a folder/, () =>
+  validateSiteConfig(withRoutes((routes) => { routes.find((route) => route.product === EXPERIMENTAL_PRODUCT).path = 'models/'; })));
 {
   const outDir = `${WORK}/colliding-build/dist`;
   await cp(join(repoRoot, site.products[STABLE_PRODUCT].outDir), join(repoRoot, outDir), { recursive: true });
@@ -356,6 +427,14 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
     (dir) => writeFile(join(repoRoot, dir, 'assets', 'other.wasm'), 'not a runtime'));
   await experimentalCase('other-host', 'a script of the experimental build that names another host', /names the host "cdn\.example\.net"/,
     async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="https://cdn.example.net/model.onnx";`));
+  await experimentalCase('report-address-elsewhere', 'the address for reporting a problem in another file than the Pronunciation screen', /assets\/index-[\w-]+\.js names the host "github\.com"/,
+    async (dir) => rewrite(dir, await fileOf(dir, /^assets\/index-[\w-]+\.js$/), (code) => `${code}\nconst report="${REPORT_ADDRESS}";`));
+  await experimentalCase('other-address-same-host', 'another address on the host of the report link, in the Pronunciation screen', /assets\/PronunciationPage-[\w-]+\.js names the host "github\.com"/,
+    async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="https://github.com/example/models/releases";`));
+  await experimentalCase('report-address-longer', 'an address that only begins like the report link', /assets\/PronunciationPage-[\w-]+\.js names the host "github\.com"/,
+    async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="${REPORT_ADDRESS}-mirror/x.onnx";`));
+  await experimentalCase('banner-removed', 'an experimental entry page without its "Experimental v3" banner', /has no "Experimental v3" banner/,
+    (dir) => rewrite(dir, 'index.html', (html) => html.replace(/\s*<p class="preview-banner"[^\n]*<\/p>/, '')));
   await experimentalCase('model-hub', 'a script of the experimental build that names a model hub', /contains "huggingface"/,
     async (dir) => rewrite(dir, await fileOf(dir, /^assets\/recognizer\.worker-[\w-]+\.js$/), (code) => `${code}\nconst hub="huggingface";`));
   await experimentalCase('service-worker', 'a script of the experimental build that names a service worker', /names a service worker/,

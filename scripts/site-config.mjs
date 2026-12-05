@@ -56,8 +56,12 @@ const FROZEN_KEYS = ['outDir'];
 const FOLDER_KEYS = ['outDir', 'publicDir'];
 const ROUTE_KEYS = ['path', 'product', 'publish'];
 
-/** Top-level names every application build writes. A route with such a name would collide with them. */
-export const RESERVED_ROUTE_SEGMENTS = ['assets', 'data', 'fonts'];
+/**
+ * Top-level names every application build writes, and the folder that the production
+ * assembly adds below a published experimental route for its speech model
+ * (scripts/model-assets.mjs). A route with such a name would collide with them.
+ */
+export const RESERVED_ROUTE_SEGMENTS = ['assets', 'data', 'fonts', 'models'];
 
 const fail = (message) => {
   throw new Error(`${SITE_CONFIG_FILE}: ${message}`);
@@ -134,7 +138,7 @@ export function validateSiteConfig(raw) {
       fail(`${where}.path ${JSON.stringify(route.path)} must be "" or one lower-case segment with a trailing "/"`);
     }
     if (RESERVED_ROUTE_SEGMENTS.includes(route.path.slice(0, -1))) {
-      fail(`${where}.path "${route.path}" collides with a folder that every application build writes`);
+      fail(`${where}.path "${route.path}" collides with a folder that every application build writes or that the assembly adds`);
     }
     if (paths.has(route.path)) fail(`the route path ${JSON.stringify(route.path)} is used twice`);
     paths.add(route.path);
@@ -238,8 +242,11 @@ export function publishedRoutes(site) {
  * They come from the route list, so a route change updates them without a source edit.
  */
 export function versionLinks(site, productId) {
+  // The experimental product below its own route is a test preview (ENG-V3-PREVIEW-01): it is
+  // published, but no other product links to it. Promoted to the site root it is linked like any other.
+  const isPreview = (route) => route.product === EXPERIMENTAL_PRODUCT && route.path !== '';
   return site.routes
-    .filter((route) => route.product !== productId && route.publish)
+    .filter((route) => route.product !== productId && route.publish && !isPreview(route))
     .map((route) => ({ product: route.product, href: routeUrl(site, route) }));
 }
 

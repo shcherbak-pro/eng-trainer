@@ -368,7 +368,17 @@ test('the staged folder is created when it does not exist yet, and the assembly 
   const before = await sources();
   await assembleRoutes({ site, routes: site.routes.filter((route) => route.publish), target: 'site-dist', root });
   await assembleRoutes({ site, routes: site.routes, target: '.site-test', root });
+  // Since ENG-V3-PREVIEW-01 the experimental route is published, so both sites hold the three products.
+  // The stale files are gone from both. (The model files of the published route are added by
+  // assemblePublishedSite, which model-assets.test.mjs covers.)
+  const three = ['assets/app.js', 'index.html', 'v1/index.html', 'v3/index.html'];
+  assert.deepEqual(filesOf(await snapshot(join(root, 'site-dist'))).map((file) => file.path), three);
+  assert.deepEqual(filesOf(await snapshot(join(root, '.site-test'))).map((file) => file.path), three);
+  // Without the flag the production site has no file of the experimental product.
+  const unpublished = structuredClone(committed);
+  unpublished.routes.find((route) => route.path === 'v3/').publish = false;
+  const held = validateSiteConfig(unpublished);
+  await assembleRoutes({ site: held, routes: held.routes.filter((route) => route.publish), target: 'site-dist', root });
   assert.deepEqual(filesOf(await snapshot(join(root, 'site-dist'))).map((file) => file.path), ['assets/app.js', 'index.html', 'v1/index.html']);
-  assert.deepEqual(filesOf(await snapshot(join(root, '.site-test'))).map((file) => file.path), ['assets/app.js', 'index.html', 'v1/index.html', 'v3/index.html']);
   assert.deepEqual(difference(before, await sources()), []);
 });

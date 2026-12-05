@@ -2,7 +2,7 @@
 
 The experimental product has a first Pronunciation screen: the learner picks a phrase, records it, and reads what a speech recognizer heard. The recognizer is a downloaded model that runs in the browser.
 
-This is a prototype for **disposable browser profiles with made-up learning data**. It is not published, no build contains a speech model, and the stable product is unchanged. How products, routes and the released-site gates work is in [Products and routes](PRODUCTS-AND-ROUTES.md). How the model's place in the browser's storage is managed (ENG-V3-R1B) is in [Model storage safety](MODEL-STORAGE-SAFETY.md).
+This is a prototype. Since ENG-V3-PREVIEW-01 it is published as a **test preview** at `/eng-trainer/v3/`: see [The published test preview](#the-published-test-preview). No build contains a speech model, and the stable product is unchanged. How products, routes and the released-site gates work is in [Products and routes](PRODUCTS-AND-ROUTES.md). How the model's place in the browser's storage is managed (ENG-V3-R1B) is in [Model storage safety](MODEL-STORAGE-SAFETY.md).
 
 ## What it does, and what it does not
 
@@ -47,13 +47,38 @@ Browser storage of one origin shares one quota and one eviction exposure. A mode
 - Since ENG-V3-R1A a backup file can be made, and each product can be recovered from it ([Backup and recovery](BACKUP-AND-RECOVERY.md)).
 - Since ENG-V3-R1B a download starts only when the browser's estimate shows room for the model and headroom for learning data, and after a confirmation ([Model storage safety](MODEL-STORAGE-SAFETY.md)). The estimate is approximate and nothing is reserved, so a later save can still be refused for lack of room.
 
-Neither stops a browser from removing a site's data, and the application cannot see whether a backup file exists. So a model may still be cached only where no real data lives, until the owner decides otherwise. Three things keep it that way:
+Neither stops a browser from removing a site's data, and the application cannot see whether a backup file exists. Until ENG-V3-PREVIEW-01 three controls kept every model away from profiles with real data: the product was not published, no build contained a model, and a download was offered on a loopback address only. The owner then approved a published test preview. What holds now:
 
-1. **The product is not published.** Its route has `"publish": false`, and the gates refuse a site that contains it.
-2. **No build contains a model file.** A gate fails on one. Only the local prototype server adds the model, below `/eng-trainer/v3/models/`.
-3. **The download is offered on a loopback address only** (`localhost`, `127.0.0.1`, `[::1]`). On any other host the screen says that no download is offered.
+1. **The product is published as a test preview**, at one address. Its route has `"publish": true`. Taking it down is one reviewed change: revert the commit that published it. That restores `"publish": false` together with the checks that were written for an unpublished route, and the gates then refuse a site that holds any file below `v3/`. Changing the flag alone is not enough: the tests and the negative checks are written for the committed value and stop the workflow until they are changed with it.
+2. **No build contains a model file.** A gate fails on one. The model is added in one declared directory, `/eng-trainer/v3/models/<model id>/`: by the production assembly for the published site, and by the local prototype server.
+3. **A download is offered in two places only**: on a loopback address (`localhost`, `127.0.0.1`, `[::1]`), and on the approved deployment, named by its scheme, host and path. On any other host or path the screen says that no download is offered.
 
-The application cannot tell a disposable profile from a personal one. Using a disposable profile is the tester's part, and the screen says so.
+The application cannot tell a browser profile made for testing from a personal one. So the choice is the tester's, and the screen asks for it before anything is downloaded: a separate profile for the first tests, and a backup file first where a profile holds learning data that matters.
+
+## The published test preview
+
+ENG-V3-PREVIEW-01 publishes the experimental product at `https://shcherbak-pro.github.io/eng-trainer/v3/`, so that testers can try the screen without a local setup. It does not change the model, the runtime, the Worker or the recognition.
+
+**The address is public.** The entry page asks search engines not to list it, and the stable product and v1 do not link to it. Neither is access control. The screen says that the address is public.
+
+**Where the model comes from.**
+
+- [`scripts/prototype/fetch-model.mjs`](../../scripts/prototype/fetch-model.mjs) downloads the five pinned files from the model hub, at the pinned commit, to `.local/models/`. It follows a redirect only to the hub's own storage hosts, and keeps a file only when its size and SHA-256 are the pinned ones. The workflow runs it before the assembly.
+- [`scripts/model-assets.mjs`](../../scripts/model-assets.mjs) proves each file again and copies it to `site-dist/v3/models/<model id>/`, with the model's licence notice as `LICENSE.txt`. A missing or wrong file refuses the assembly before anything is deleted.
+- The gate on the released site then compares that directory with the same list: six files, each by path, size and SHA-256. Anything missing, changed or extra below `v3/` stops the upload, and so does a model file anywhere else ([Products and routes](PRODUCTS-AND-ROUTES.md#gates-on-the-released-site)).
+- The files are not in Git and not in a build. A browser asks for them on the site's own origin. It never contacts the model hub, and the page policy is unchanged: `connect-src 'self'`.
+
+**Where a download is offered.** [`downloadLocation.ts`](../../src/features/pronunciation/downloadLocation.ts) names the approved deployment: `https:`, the host `shcherbak-pro.github.io` on its default port, and a path below `/eng-trainer/v3/`. The comparison is exact. A copy of the build on another host, on another path of that host, or over plain HTTP offers no download. A product that is promoted to another route offers none either, until a new deployment is approved. The loopback address keeps working for development.
+
+What a download needs is unchanged and does not depend on the place: the learner's confirmation, room by the browser's estimate, the lock of the model cache, and the size and SHA-256 of every file ([Model storage safety](MODEL-STORAGE-SAFETY.md)).
+
+**Licences.** The model card of `onnx-community/moonshine-tiny-ONNX` at the pinned commit states the MIT licence, and the licence file of the Moonshine repository states it for the English Tiny model. `onnxruntime-web` is under the MIT licence too. The notices are in [`src/features/pronunciation/licences/`](../../src/features/pronunciation/licences/): the model's, the runtime's, and the runtime's third-party notices as its release 1.31.1 publishes them. The build publishes all three, and the screen links to them.
+
+**What the tester is told.** The entry page of the experimental build shows an "Experimental v3" banner above the application, on every screen. The Pronunciation screen opens with a notice (experimental, public address, recognized on the device, a result can be empty or wrong and is not a score) and with first-use guidance: the browser profile and the backup file, the size of the download, the microphone, the tested browsers, the known limits, and the address for reporting a problem. That address is the only address of another site in the feature. It is a link that the tester follows, and nothing requests it.
+
+**What was tested, and what was not.** The first-use flow in Chromium 159 and Firefox 159 on a Windows 11 desktop, in new browser profiles and with synthetic speech. Not Safari, not a phone or a tablet, and not a real voice.
+
+**What stays open.** Publishing the preview resolves none of the open questions: the [observation after a reload](MODEL-STORAGE-SAFETY.md#open-observation-a-recording-after-a-reload) (C15), the cause of the owner's two empty recordings with a real voice, and the accepted limits of [speech input](#speech-input). A model in an ordinary profile is now possible on the approved deployment. Its risk is the one that [Model storage safety](MODEL-STORAGE-SAFETY.md#backup-installation-and-eviction) describes, and the screen states it before a download.
 
 ## Parts
 

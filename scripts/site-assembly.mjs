@@ -5,11 +5,15 @@
 //
 //   scripts/assemble-site.mjs        published routes only -> site-dist/   (the Pages artifact)
 //   scripts/assemble-test-site.mjs   every route           -> .site-test/  (local checks, never uploaded)
+//
+// A published experimental route gets one more thing, and only in the production
+// arrangement: its declared model-assets directory (ENG-V3-PREVIEW-01, scripts/model-assets.mjs).
 import { cp, mkdir, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PRODUCTION_SITE_DIR, TEST_SITE_DIR, removeGeneratedDir } from './generated-dirs.mjs';
-import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, repoRoot } from './site-config.mjs';
+import { MODEL_ASSETS_FOLDER, readModelAssets, writeModelAssets } from './model-assets.mjs';
+import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, publishedRoutes, repoRoot } from './site-config.mjs';
 
 // `site-dist` is uploaded to GitHub Pages, and only the production assembly writes it.
 // `.site-test` is the local three-product assembly for browser checks.
@@ -84,9 +88,37 @@ export async function assembleRoutes({ site, routes, target, buildDirs = {}, roo
   return plan.map(({ route }) => route);
 }
 
+/**
+ * The production arrangement: the published routes, and for a published experimental
+ * route its model-assets directory (ENG-V3-PREVIEW-01).
+ *
+ * The model files are read and proved first (size and SHA-256 of every pinned file), so a
+ * missing or wrong file refuses the assembly before `target` is emptied. `sourceRoot` is
+ * where the pinned list, the licence notice and the downloaded model files are read from:
+ * the checked-out sources.
+ *
+ * Returns the assembled routes and the inventory of the model files that were added
+ * (empty when the experimental route is not published).
+ */
+export async function assemblePublishedSite({ site, target, buildDirs = {}, root = repoRoot, sourceRoot = repoRoot }) {
+  const withModel = site.routes.some((route) => route.product === EXPERIMENTAL_PRODUCT && route.publish);
+  const model = withModel ? readModelAssets(sourceRoot) : null;
+  if (model) {
+    // The folder of the model files belongs to the assembly. A build that brings one is refused here, before anything is deleted.
+    const build = join(root, buildDirs[EXPERIMENTAL_PRODUCT] ?? site.products[EXPERIMENTAL_PRODUCT].outDir);
+    if (existsSync(join(build, MODEL_ASSETS_FOLDER))) {
+      throw new Error(`The build of "${EXPERIMENTAL_PRODUCT}" contains "${MODEL_ASSETS_FOLDER}". A build holds no model file: that folder is written by the assembly alone.`);
+    }
+  }
+  const assembled = await assembleRoutes({ site, routes: publishedRoutes(site), target, buildDirs, root });
+  const modelAssets = model ? await writeModelAssets({ site, target, assets: model.assets, root }) : [];
+  return { assembled, modelAssets };
+}
+
 /** A one-line description of what an assembly contains and what it left out. */
-export function describeAssembly(site, target, assembled) {
+export function describeAssembly(site, target, assembled, modelAssets = []) {
   const copied = assembled.map((route) => `${route.product} at "${target}/${route.path}"`).join(', ');
   const left = site.routes.filter((route) => !assembled.includes(route)).map((route) => `${route.product} ("${route.path}")`);
-  return `Assembled ${copied}.${left.length ? ` Not included: ${left.join(', ')}.` : ''}`;
+  const model = modelAssets.length ? ` Added ${modelAssets.length} declared model files (${modelAssets.reduce((sum, file) => sum + file.bytes, 0).toLocaleString('en-US')} bytes, each proved by size and SHA-256).` : '';
+  return `Assembled ${copied}.${model}${left.length ? ` Not included: ${left.join(', ')}.` : ''}`;
 }

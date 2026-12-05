@@ -46,7 +46,7 @@ test('stable defaults are explicit: the released database, folders and no pronun
 
 test('without ENG_PRODUCT the build is the stable product; the experimental one must be asked for by name', () => {
   const config = read('vite.config.ts');
-  assert.match(config, /productBuild\(loadSiteConfig\(\), process\.env\.ENG_PRODUCT \?\? STABLE_PRODUCT\)/);
+  assert.match(config, /const site = loadSiteConfig\(\);\nconst product = productBuild\(site, process\.env\.ENG_PRODUCT \?\? STABLE_PRODUCT\);/);
   // ENG_PRODUCT is the only environment variable the build configuration reads.
   assert.deepEqual([...config.matchAll(/process\.env\.(\w+)/g)].map((match) => match[1]), ['ENG_PRODUCT']);
   assert.throws(() => productBuild(site, 'experimental-v4'), /unknown product "experimental-v4"/);
@@ -70,12 +70,18 @@ test('the experimental product has its own database, folders and base path, and 
   ]);
 });
 
-test('ENG-V3-01: the experimental route is committed as unpublished, and only published routes are assembled', () => {
-  // Publishing /v3/ needs a new, owner-approved change of site.config.json and of this test.
-  assert.equal(routeOf(site, EXPERIMENTAL_PRODUCT).publish, false);
-  assert.deepEqual(publishedRoutes(site).map((route) => route.product), [STABLE_PRODUCT, LEGACY_PRODUCT]);
-  // The stable product never links to an unpublished product.
+test('ENG-V3-PREVIEW-01: the experimental route is committed as published, as a test preview that no other product links to', () => {
+  // The owner approved the publication of /v3/ as a test preview. Taking it down again, or
+  // publishing another route, is a new, owner-approved change of site.config.json and of this test.
+  assert.equal(routeOf(site, EXPERIMENTAL_PRODUCT).publish, true);
+  assert.deepEqual(publishedRoutes(site).map((route) => route.product), [STABLE_PRODUCT, LEGACY_PRODUCT, EXPERIMENTAL_PRODUCT]);
+  // Published is not linked: the preview stays out of the other products' navigation.
   assert.deepEqual(versionLinks(site, STABLE_PRODUCT), [{ product: LEGACY_PRODUCT, href: '/eng-trainer/v1/' }]);
+  assert.deepEqual(versionLinks(site, LEGACY_PRODUCT), [{ product: STABLE_PRODUCT, href: '/eng-trainer/' }]);
+  // Without the flag nothing changes for them, and the product is not assembled.
+  const taken = validateSiteConfig(changed((raw) => { routeFor(raw, EXPERIMENTAL_PRODUCT).publish = false; }));
+  assert.deepEqual(publishedRoutes(taken).map((route) => route.product), [STABLE_PRODUCT, LEGACY_PRODUCT]);
+  assert.deepEqual(versionLinks(taken, STABLE_PRODUCT), [{ product: LEGACY_PRODUCT, href: '/eng-trainer/v1/' }]);
 });
 
 test('product identity survives a route swap: only addresses change', () => {
@@ -229,7 +235,7 @@ test('the publish flag has one source: the committed file. No argument, environm
   assert.ok(gate > steps.indexOf('Assemble the site'));
   assert.deepEqual(steps.slice(gate + 1, gate + 3), ['Configure GitHub Pages', 'Upload the assembled site']);
   const commands = [...workflow.matchAll(/^\s+run: (.+)$/gm)].map((match) => match[1]);
-  for (const command of ['npm run test:v3', 'npm run build:v3', 'npm run check:negative', 'npm run rehearse:promotion', 'npm run check:products']) {
+  for (const command of ['npm run test:v3', 'npm run build:v3', 'npm run prototype:model', 'npm run check:negative', 'npm run rehearse:promotion', 'npm run check:products']) {
     assert.ok(commands.includes(command), command);
   }
   // One job tests, builds and checks, so the suites never run in parallel.

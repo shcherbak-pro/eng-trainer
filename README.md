@@ -86,7 +86,7 @@ The theme is saved in IndexedDB like the other preferences, so it is applied onc
 
 The two versions are separate applications. They do not share code, data files, or progress. v2 starts with empty progress and does not read v1 data. v2 links to v1 from the side navigation on wide screens, from **More** on phones, and from **Settings**.
 
-An experimental third version, v3, is built from the same source tree as v2. It is **not published**. It has its own database (`eng-trainer-v3`) and one feature of its own: a prototype of pronunciation practice, for local testing in disposable browser profiles. See [Products and routes](#products-and-routes).
+An experimental third version, v3, is built from the same source tree as v2. It is published as a **test preview** at https://shcherbak-pro.github.io/eng-trainer/v3/. The address is public, and neither v2 nor v1 links to it. It has its own database (`eng-trainer-v3`) and two screens of its own: a prototype of pronunciation practice, and backup and recovery. See [Test preview of v3](#test-preview-of-v3) and [Products and routes](#products-and-routes).
 
 ## Fonts and icons
 
@@ -109,11 +109,15 @@ npm run check         # svelte-check for v2        (v1: npm run check:v1)
 npm test              # vitest for v2              (v1: npm run test:v1)
 
 npm run build         # v2 -> dist/
+npm run build:v3      # v3 -> dist-v3/
 npm run build:v1      # v1 -> v1/dist/
-npm run assemble      # dist/ + v1/dist/ -> site-dist/ and site-dist/v1/
+npm run prototype:model  # once: the pinned speech model (31.9 MB) -> .local/models/, from the Hugging Face Hub
+npm run assemble      # the three builds and the model files -> site-dist/, site-dist/v1/, site-dist/v3/
 npm run check:site    # structural check of site-dist/
-npm run build:site    # all four steps above in order
+npm run build:site    # the three builds, the assembly and its check, in order (the model must be there)
 ```
+
+`npm run assemble` refuses to start when a pinned model file is missing from `.local/models/` or is not the pinned file.
 
 To look at the assembled site locally: `npx vite preview --outDir site-dist`, then open `http://localhost:4173/eng-trainer/`.
 
@@ -126,7 +130,7 @@ The source tree in the repository root builds two products. The product is chose
 | Product | Published at | Database | Notes |
 |---|---|---|---|
 | `stable-v2` | `/eng-trainer/` | `eng-trainer-v2` | The released v2. Every command above builds and tests this product. |
-| `experimental-v3` | not published (`/eng-trainer/v3/` in local test builds) | `eng-trainer-v3` | Same code and content, its own database, and two screens of its own. **Pronunciation** is a prototype: it records a phrase and shows what a speech recognizer in the browser heard. No scoring. No build contains a speech model. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
+| `experimental-v3` | `/eng-trainer/v3/`, as a test preview | `eng-trainer-v3` | Same code and content, its own database, and two screens of its own. **Pronunciation** is a prototype: it records a phrase and shows what a speech recognizer in the browser heard. No scoring. No build contains a speech model: the assembly adds the pinned files below `v3/models/`. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
 | `legacy-v1` | `/eng-trainer/v1/` | `localStorage` | The frozen project in `v1/`. |
 
 ```bash
@@ -134,19 +138,33 @@ npm run dev:v3              # experimental dev server: http://localhost:5173/eng
 npm run test:v3             # the shared suite as the experimental product
 npm run build:v3            # experimental-v3 -> dist-v3/
 
-npm run check:products      # the released-site lock and the product gates (after build:site and build:v3)
+npm run check:products      # the released-site lock and the product gates (after build:site)
 npm run check:negative      # proves that those gates fail on deliberate faults
 npm run assemble:test       # all three products -> .site-test/, for local checks only
 npm run rehearse:promotion  # local rehearsal of a route swap and of its rollback
 ```
 
-The pronunciation prototype runs from a local server, in a new and empty browser profile with made-up data only:
+For development, the pronunciation prototype also runs from a local server. Use a new and empty browser profile with made-up data:
 
 ```bash
 npm run prototype:build     # all three products -> .site-test/
 npm run prototype:model     # once: the pinned speech model (31.9 MB) -> .local/models/, from the Hugging Face Hub
 npm run prototype:serve     # http://127.0.0.1:4173/eng-trainer/v3/#pronunciation, for this computer only
 ```
+
+### Test preview of v3
+
+The experimental product is published at https://shcherbak-pro.github.io/eng-trainer/v3/ so that testers can try speech practice without a local setup. It is experimental: it can change, fail or be taken down.
+
+- **The address is public.** The page asks search engines not to list it (`noindex`), and v2 and v1 do not link to it. Neither makes it private.
+- **The model is served by the site itself**, from `/eng-trainer/v3/models/<model id>/`. The workflow downloads the five pinned files of `onnx-community/moonshine-tiny-ONNX` at the pinned commit, keeps a file only when its size and SHA-256 are the pinned ones, and the assembly copies them next to the model's licence notice. The files are not in Git and not in a build. A browser never contacts the model hub: the page policy allows requests to the site's own origin only.
+- **A download is offered in two places only**: on the approved deployment (that host, over HTTPS, below `/eng-trainer/v3/`) and on a loopback address. A copy of the build anywhere else offers none. Everything else about a download is unchanged: the confirmation, the room that the browser must report, the lock, and the check of every file.
+- **Licences.** Moonshine Tiny (English) and ONNX Runtime are under the MIT licence. Their notices, and the third-party notices of the runtime, are in `src/features/pronunciation/licences/`, are published with the build, and are linked from the Pronunciation screen.
+- **First use.** The screen opens with an "Experimental v3" notice and with guidance: use a separate browser profile for the first tests, save a backup file first where a profile holds learning data that matters, the size of the download (46.8 MB with the runtime), the microphone, the tested browsers, the known limits, and where to report a problem ([issues](https://github.com/shcherbak-pro/eng-trainer/issues)).
+- **Tested**: the first-use flow in Chromium 159 and Firefox 159 on a Windows 11 desktop, in new browser profiles and with synthetic speech. Safari and phones are not tested.
+- **Not a pronunciation score.** A result is what the recognizer heard. It can be empty or wrong for correct speech. The accepted limits of speech input and the open observation after a reload are unchanged: see [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md) and [Model storage safety](docs/architecture/MODEL-STORAGE-SAFETY.md#open-observation-a-recording-after-a-reload).
+- **Taking it down.** Taking it down is one reviewed change: revert the commit that published it. That restores `"publish": false` together with the checks that were written for an unpublished route, and the gates then refuse a site that holds any file below `v3/`. Changing the flag alone is not enough: the tests and the negative checks are written for the committed value and stop the workflow until they are changed with it.
+- **Every deployment needs the model hub.** The workflow downloads the model before it assembles the site, also for a change of the stable version only. A failed request is tried again a few times; when the hub cannot be reached, or a file is not the pinned one, nothing is published and the site stays as it was.
 
 Recognition runs on the device. Nothing is scored, stored or sent. How it works, its network boundary and what is still open are in [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md).
 

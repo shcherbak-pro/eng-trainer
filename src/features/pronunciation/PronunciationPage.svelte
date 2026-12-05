@@ -1,7 +1,12 @@
 <script lang="ts">
   /**
-   * The Pronunciation screen of the experimental product (ENG-V3-02, stage A): a
-   * prototype for disposable browser profiles with made-up learning data.
+   * The Pronunciation screen of the experimental product (ENG-V3-02, stage A). Since
+   * ENG-V3-PREVIEW-01 it is published as a test preview, at a public address.
+   *
+   * The screen opens with what a tester must know first: that this is an experimental
+   * version, what a result is and is not, and the first-use guidance (browser profile and
+   * backup, the size of the download, the microphone, the tested browsers, the known
+   * limits, and where to report a problem).
    *
    * The learner picks a phrase, records it and reads what the recognizer heard. The
    * recognizer is a downloaded model that runs on this device. Nothing is scored,
@@ -39,7 +44,8 @@
   import { MAX_SECONDS } from './capture/levels';
   import { MODEL, RUNTIME, TOTAL_BYTES } from './models/pinned';
   import { KIND_LABELS, practiceGroups } from './practiceItems';
-  import { isLoopbackHost } from './prototypeHost';
+  import { mayOfferDownload } from './downloadLocation';
+  import { LICENCE_NOTICES, REPORT_ADDRESS, TESTED_BROWSERS } from './previewGuide';
   import { runtimeWasmUrl, workerModuleUrl, workletModuleUrl } from './recognition/assets';
   import { createBrowserModelStorage, createBrowserRecognizer } from './recognition/localMl';
   import { createPracticeSession, type PracticeSession, type PracticeState } from './session';
@@ -55,7 +61,8 @@
   };
 
   function browserSession(): PracticeSession {
-    const downloadOffered = isLoopbackHost(window.location.hostname);
+    // Offered on this computer's loopback address and on the approved deployment, nowhere else.
+    const downloadOffered = mayOfferDownload(window.location);
     return createPracticeSession({
       recognizer: createBrowserRecognizer({ runtimeWasmUrl, workerModuleUrl, mayDownload: () => downloadOffered }),
       modelStorage: createBrowserModelStorage(),
@@ -221,10 +228,23 @@
 </script>
 
 <div class="page-stack" data-experimental-feature="pronunciation-prototype" data-phase={state.phase}>
-  <Notice tone="info" title="Prototype: use a disposable browser profile" role="none">
-    <p>This screen is a first test of recording and speech recognition. Use it only in a browser profile made for testing, with made-up learning data.</p>
-    <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere. The result shows what the recognizer heard. It is not a score of your pronunciation.</p>
+  <Notice tone="info" title="Experimental v3: a test preview" role="none">
+    <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
+    <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere.</p>
+    <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
   </Notice>
+
+  <section class="panel" aria-labelledby="first-use" data-first-use>
+    <h2 id="first-use" class="panel__title">Before you start</h2>
+    <ul class="guide">
+      <li data-guide="profile"><strong>Browser profile.</strong> For the first tests, use a separate browser profile. This version shares the browser's storage for this site with the stable version and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
+      <li data-guide="model"><strong>Speech model.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time.</li>
+      <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
+      <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
+      <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. Record again: it is not a result about you.</li>
+      <li data-guide="report"><strong>Report a problem.</strong> <a href={REPORT_ADDRESS} target="_blank" rel="noopener noreferrer" data-guide-link="report">Open an issue on GitHub</a> (the link leaves this site). Name the browser and its version, the device and the microphone, the phrase, and what this screen showed. Leave out personal data.</li>
+    </ul>
+  </section>
 
   <section class="panel" aria-labelledby="speech-model">
     <h2 id="speech-model" class="panel__title">Speech model</h2>
@@ -321,6 +341,10 @@
       <dd data-model-fact="model">{MODEL.name} ({MODEL.repository}, revision {MODEL.revision.slice(0, 12)}, {MODEL.licence})</dd>
       <dt>Runtime</dt>
       <dd data-model-fact="runtime">{RUNTIME.package} {RUNTIME.version}, WebAssembly, one thread ({RUNTIME.licence})</dd>
+      <dt>Licences</dt>
+      <dd data-model-fact="licences">
+        {#each LICENCE_NOTICES as notice, index (notice.id)}{index > 0 ? ' · ' : ''}<a href={notice.href} target="_blank" rel="noopener" data-licence={notice.id}>{notice.label}</a>{/each}
+      </dd>
     </dl>
   </section>
 
@@ -520,7 +544,7 @@
 
   <section class="panel" aria-labelledby="experimental-build">
     <h2 id="experimental-build" class="panel__title">About this build</h2>
-    <p>This is the experimental version of the trainer. It keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
+    <p>This is the experimental version of the trainer, published as a test preview. It keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
     <dl class="facts">
       <dt>Product</dt>
       <dd data-build-fact="product">{__ENG_PRODUCT__}</dd>
@@ -586,6 +610,12 @@
   }
   .facts dd {
     margin: 0;
+  }
+  .guide {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: 1.25rem;
   }
   .acknowledge {
     display: grid;

@@ -1,25 +1,29 @@
 // Local rehearsal of route promotion and of its rollback (ENG-V3-01). Test only.
 //
-//   npm run build:site && npm run build:v3 && npm run rehearse:promotion
+//   npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run rehearse:promotion
 //
 // Promotion is a change of the route list, not of the sources:
 //
-//   committed:  stable-v2 at ""    legacy-v1 at "v1/"   experimental-v3 at "v3/" (not published)
+//   committed:  stable-v2 at ""    legacy-v1 at "v1/"   experimental-v3 at "v3/" (a published test preview)
 //   promoted:   experimental-v3 at ""   legacy-v1 at "v1/"   stable-v2 at "v2/"
+//
+// The promoted arrangement is checked for addresses and identities only. It gets no model
+// files: a download is offered on the approved deployment under "v3/" and nowhere else
+// (src/features/pronunciation/downloadLocation.ts), so a promotion needs its own approval.
 //
 // The promoted route list exists only in memory. site.config.json is not edited, no
 // source file moves, nothing is published and no live route is replaced. Both
 // arrangements are built into .rehearsal/, which Git ignores:
 //
 //   .rehearsal/promotion/site/   the promoted site, for the checks below and for browser checks
-//   .rehearsal/rollback/site/    the committed arrangement rebuilt: it must be the released site again
+//   .rehearsal/rollback/site/    the committed arrangement rebuilt: outside "v3/" it must be the released site again
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { REHEARSAL_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
-import { assembleRoutes } from './site-assembly.mjs';
+import { assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
 import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, SPEECH_SCREEN, compareInventory, inventory, readLocks, reportGates, runProductGates } from './product-gates.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
@@ -164,7 +168,13 @@ const catalog = [
   check(backupFiles.length === 1 && containing(backupFiles, 'eng-trainer-v2').length === 1, 'experimental-v3 at the root: the Backup screen is still a lazily loaded file, and still reads the stable database by its name');
   check(compareInventory(files.filter((file) => file.path.startsWith('data/')), catalog).length === 0, 'experimental-v3 at the root: the released manifest and all 14 packs');
   check(containing(code, `"${v1Url}"`).length > 0, `experimental-v3 at the root: links to v1 at ${v1Url}`);
-  check(containing(code, `${siteBase}#index`).length > 0 && containing(code, `${siteBase}v3/`).length === 0, `experimental-v3 at the root: the brand link is ${siteBase}#index and nothing points to ${siteBase}v3/`);
+  // One statement names the old address on purpose (ENG-V3-PREVIEW-01): the approved deployment, the only
+  // published place where a model download is offered (downloadLocation.ts). It is a comparison, not a link,
+  // so a promoted product offers no download until a new deployment is approved. Nothing else names v3/.
+  const oldAddress = `${siteBase}v3/`;
+  const namingOldAddress = code.filter((file) => file.text.includes(oldAddress));
+  const onlyTheApprovedDeployment = namingOldAddress.every((file) => file.text.includes(SPEECH_SCREEN) && file.text.split(oldAddress).length === 2 && file.text.includes(`path:"${oldAddress}"`));
+  check(containing(code, `${siteBase}#index`).length > 0 && namingOldAddress.length === 1 && onlyTheApprovedDeployment, `experimental-v3 at the root: the brand link is ${siteBase}#index, and nothing points to ${oldAddress}: it is named once, as the approved deployment for model downloads`);
   const stableLink = `href:"${siteBase}v2/"`;
   check(lazy.some((file) => file.text.includes(stableLink)), `experimental-v3 at the root: its link to the stable version follows the route list (${siteBase}v2/)`);
   const entryCode = code.filter((file) => entryScripts.includes(file.path));
@@ -190,10 +200,12 @@ report.promoted.siteFiles = promotedFiles.length;
 console.log('\nRollback: the committed route list again, rebuilt from the same sources');
 const rollbackBuilds = await buildArrangement(committed, 'rollback');
 const rollbackSite = `${WORK}/rollback/site`;
-await assembleRoutes({ site: committed, routes: publishedRoutes(committed), target: rollbackSite, buildDirs: rollbackBuilds });
+// The committed arrangement as the production assembly makes it: the published routes, and
+// the declared model files of the published experimental route.
+await assemblePublishedSite({ site: committed, target: rollbackSite, buildDirs: rollbackBuilds });
 const gates = await runProductGates({ site: committed, siteDir: rollbackSite, experimentalDir: rollbackBuilds[EXPERIMENTAL_PRODUCT], locks });
 const gatesPass = reportGates(gates, (line) => console.log(`      ${line}`));
-check(gatesPass, `rollback: the rebuilt site is the released site again (${locks.siteLock.files.length} files, exact) and passes every product gate`);
+check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${locks.siteLock.files.length} released files exactly${publishedRoutes(committed).some((route) => route.product === EXPERIMENTAL_PRODUCT) ? ', and below v3/ the experimental build with its declared model files' : ''}`);
 {
   const rebuilt = await inventory(join(repoRoot, rollbackBuilds[EXPERIMENTAL_PRODUCT]));
   const normal = await inventory(join(repoRoot, committed.products[EXPERIMENTAL_PRODUCT].outDir));

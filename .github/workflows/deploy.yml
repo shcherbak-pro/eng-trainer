@@ -12,8 +12,17 @@ name: Build and deploy to GitHub Pages
 # site.config.json alone. This workflow has no inputs and passes no product or
 # publication setting. The experimental product is always tested and built, so it
 # cannot damage the stable one unnoticed, but it is copied into the site only when its
-# route is committed as published. The product gates run before the upload: a site
-# that is not exactly the released one stops the job there.
+# route is committed as published.
+#
+# The experimental route is published as a test preview under /eng-trainer/v3/. Its
+# speech model is not in Git and not in a build: one step downloads the pinned files from
+# the model hub at the pinned commit and keeps a file only when its size and SHA-256 are
+# the pinned ones. The assembly copies them into the one declared directory below the
+# route and refuses to start without them.
+#
+# The product gates run before the upload. Outside the experimental route the site must
+# be exactly the released one, file by file. Below it the site must hold exactly the
+# experimental build and the declared model files. Anything else stops the job there.
 #
 # All steps run one after another in one job. The test suites must not share a machine
 # at the same time.
@@ -67,7 +76,7 @@ jobs:
       - name: Test v2
         run: npm test
 
-      - name: Test v3 (experimental, not published)
+      - name: Test v3 (experimental preview)
         run: npm run test:v3
 
       - name: Check v1
@@ -81,12 +90,18 @@ jobs:
       - name: Build v2
         run: npm run build
 
-      - name: Build v3 (experimental, not published)
+      - name: Build v3 (experimental preview)
         run: npm run build:v3
 
       - name: Build v1
         run: npm run build
         working-directory: v1
+
+      # The only step that contacts another host for site content. Each file is compared with
+      # the pinned size and SHA-256 (src/features/pronunciation/models/pinned-files.json)
+      # before it is written. The assembly and the gates compare them again.
+      - name: Download the pinned speech model (verified by size and SHA-256)
+        run: npm run prototype:model
 
       - name: Assemble the site
         run: npm run assemble
@@ -101,7 +116,8 @@ jobs:
         run: npm run rehearse:promotion
 
       # The last step before the upload. It fails unless site-dist/ is exactly the released
-      # site (path, size and SHA-256 of every file) and holds nothing of an unpublished product.
+      # site (path, size and SHA-256 of every file) outside the experimental route, exactly the
+      # experimental build and its declared model files below it, and nothing else.
       - name: Check the products and the released-site lock
         run: npm run check:products
 
