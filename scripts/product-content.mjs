@@ -4,17 +4,30 @@
 //   experimental-v3  the same released baseline + content/v3/  -> its own staged public folder
 //
 // The released sources are the baseline of every product and are never edited for the
-// experimental one. Its changes belong to content/v3/overlay.json. In ENG-V3-01 that
-// overlay must be empty, so the experimental catalog equals the released one byte for
-// byte; the entry ledger that applies changes is a later milestone.
+// experimental one. Reviewed field corrections belong to content/v3/overlay.json.
+// They cannot add/remove entries, rename identifiers or change spoken learning text.
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildContent, jsonText, sha256 } from './content-build.mjs';
+import { assembleContent, buildContent, jsonText, sha256 } from './content-build.mjs';
+import { applyContentCorrections } from './content-corrections.mjs';
+import { validateContentMirrors } from './content-mirrors.mjs';
 import { EXPERIMENTAL_PUBLIC_DIR, removeGeneratedDir } from './generated-dirs.mjs';
 import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, isAppProduct, repoRoot } from './site-config.mjs';
 
 export const OVERLAY_FILE = 'overlay.json';
+export const CONTENT_NOTICES = ['CMUDICT-LICENSE.txt', 'CC-BY-SA-4.0.txt', 'ATTRIBUTION.md', 'pronunciation-review.json', 'index.html'];
+
+/** Validate the actual published local notice targets, including the inventory. */
+export async function validateContentNoticeLinks(folder) {
+  const html = await readFile(join(folder, 'index.html'), 'utf8');
+  const links = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
+  const targets = links.filter(link => !['../../#settings', '../../#pronunciation'].includes(link)).sort();
+  const expected = CONTENT_NOTICES.filter(name => name !== 'index.html').sort();
+  if (JSON.stringify(targets) !== JSON.stringify(expected)) throw new Error('Invalid content notice links: expected the attribution, inventory and both licence notices');
+  for (const name of targets) if (!(await readFile(join(folder, name))).length) throw new Error(`Empty content notice: ${name}`);
+  return targets;
+}
 
 /**
  * The staged public folder of each product that has one. These are constants of the code
@@ -31,15 +44,15 @@ const sameKeys = (value, expected) => {
 };
 
 /**
- * Reads a product's overlay folder strictly. Unknown files, unknown keys and any
- * content change are errors: nothing here is applied silently or skipped.
+ * Reads a product's overlay folder strictly. Unknown files/keys are rejected; every
+ * correction must match its exact old value before any generated content is written.
  */
 export async function readOverlay(overlayDir, productId) {
   const where = `content overlay of ${productId}`;
   if (!existsSync(join(overlayDir, OVERLAY_FILE))) throw new Error(`${where}: ${OVERLAY_FILE} is missing`);
   const unexpected = (await readdir(overlayDir)).filter((name) => name !== OVERLAY_FILE);
   if (unexpected.length) {
-    throw new Error(`${where}: unexpected ${unexpected.join(', ')}. ENG-V3-01 supports only an empty ${OVERLAY_FILE}; new packs and entry changes need the entry ledger.`);
+    throw new Error(`${where}: unexpected ${unexpected.join(', ')}. Only ${OVERLAY_FILE} belongs in this folder.`);
   }
 
   const overlay = JSON.parse(await readFile(join(overlayDir, OVERLAY_FILE), 'utf8'));
@@ -56,8 +69,8 @@ export async function readOverlay(overlayDir, productId) {
   if (!/^[0-9a-f]{64}$/.test(String(baseline.manifestSha256))) throw new Error(`${where}: baseline.manifestSha256 must be a SHA-256`);
   for (const key of ['blocks', 'changes']) {
     if (!Array.isArray(overlay[key])) throw new Error(`${where}: ${key} must be a list`);
-    if (overlay[key].length) {
-      throw new Error(`${where}: ${key} is not empty. ENG-V3-01 supports only an empty overlay; the entry ledger is not implemented yet.`);
+    if (key === 'blocks' && overlay[key].length) {
+      throw new Error(`${where}: blocks is not empty. Content corrections cannot change navigation or learning associations.`);
     }
   }
   return overlay;
@@ -78,8 +91,11 @@ export async function buildProductContent(productId, contentDir = join(repoRoot,
   if (overlay.baseline.manifestSha256 !== manifestSha256) {
     throw new Error(`content overlay of ${productId}: its baseline is ${overlay.baseline.manifestSha256}, but the released sources now build ${manifestSha256}. The released content must not change under an overlay.`);
   }
-  // An empty overlay changes nothing: the effective catalog is the baseline itself.
-  return baseline;
+  if (!overlay.changes.length) return baseline;
+  const packs = applyContentCorrections(baseline.assets.map(asset => asset.pack), overlay.changes);
+  const exceptions = JSON.parse(await readFile(join(repoRoot, 'docs/content-quality/mirror-exceptions.json'), 'utf8'));
+  validateContentMirrors(packs, exceptions);
+  return assembleContent(baseline.manifest, packs);
 }
 
 /**
@@ -115,5 +131,10 @@ export async function stageProductPublic(site, productId) {
   }
   for (const asset of assets) await writeFile(join(target, 'data', asset.url), asset.text);
   await writeFile(join(target, 'data', 'manifest.json'), jsonText(manifest));
+  // Attribution and the per-form source inventory travel with derived v3 data.
+  // Missing notices fail the build; they cannot silently disappear on distribution.
+  await mkdir(join(target, 'licenses/content'), { recursive: true });
+  for (const name of CONTENT_NOTICES) await cp(join(repoRoot, 'docs/content-quality', name), join(target, 'licenses/content', name));
+  await validateContentNoticeLinks(join(target, 'licenses/content'));
   return { manifest, assets, target };
 }

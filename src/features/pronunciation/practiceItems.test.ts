@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { createCatalog } from '../../content/catalog';
 import type { IrregularVerb, Materials, Phrase, WordIndexItem } from '../../content/types';
 import { realMaterials } from '../../test/content';
+import releasedLogical from '../../../content/packs/logical-200.json';
 import { describeExperimental } from '../../test/product';
 import { VERBS_GROUP_ID, practiceGroups, hasKnownPlaceholder, shownTranscription, verbTranscriptions, wordCount, type PracticeItem } from './practiceItems';
 import { targetRevision, verbTargets } from './spokenTarget.js';
@@ -56,7 +57,7 @@ describeExperimental('practice items: what the material says about a phrase', ()
   });
 
   it('an example without a translation of its own shows none', () => {
-    const [example] = itemsOf('phrase-077');
+    const [example] = only(materials({ phrases: [phrase('no-example-translation', 'may have + V3', { example: 'They may have left already.' })] }));
     expect(example).toMatchObject({ translation: '', transcription: '', source: 'may have + V3' });
     expect(example.sourceTranslation).not.toBe('');
   });
@@ -145,11 +146,11 @@ describeExperimental('practice items: the forms of an irregular verb', () => {
 
   it('F2: excludes only the known logical-200 placeholder template and provenance', () => {
     // The released 200-verb set: "be /be/ — was/were /was/were/ — been /been/".
-    const spelled = catalog.irregularVerbs.filter((entry) => entry.verbSet === 'logical-200');
+    const spelled: IrregularVerb[] = releasedLogical.content.irregularVerbs;
     expect(spelled).toHaveLength(200);
     for (const entry of spelled) {
       expect(hasKnownPlaceholder(entry)).toBe(true);
-      expect(verbItem(entry.id).variants.every((variant) => variant.transcription === '')).toBe(true);
+      expect(only(materials({ irregularVerbs: [entry] }))[0].variants.every((variant) => variant.transcription === '')).toBe(true);
     }
 
     // One form may honestly be transcribed with its own letters. In a set that has real transcriptions it is shown.
@@ -166,6 +167,17 @@ describeExperimental('practice items: the forms of an irregular verb', () => {
     const corrected = { ...be, transcription: 'be /biː/ — was/were /wəz, wɜːr/ — been /bɪn/' };
     expect(hasKnownPlaceholder(corrected)).toBe(false);
     expect(only(materials({ irregularVerbs: [corrected] }))[0].transcription).toBe(corrected.transcription);
+  });
+
+  it('shows reviewed same-letter IPA from the real corrected pack, while retaining the legacy guard', () => {
+    const bet = catalog.irregularVerbs.find(entry => entry.id === 'iv200-001-bet')!;
+    expect(bet.transcriptionSource).toBe('eng-content-quality-01');
+    expect(hasKnownPlaceholder(bet)).toBe(false);
+    expect(verbItem(bet.id).variants.map(variant => variant.transcription)).toEqual([bet.transcription, '/bet/']);
+    expect(hasKnownPlaceholder({ ...bet, transcriptionSource: undefined })).toBe(true);
+    const [, example] = itemsOf('phrase-001');
+    expect(example.translation).toBe(catalog.phrases.find(entry => entry.id === 'phrase-001')!.examples![0].ua);
+    expect(example.translation).not.toBe('');
   });
 
   it('shows no transcription that is not in the material: every one is a part of the entry\'s own field', () => {

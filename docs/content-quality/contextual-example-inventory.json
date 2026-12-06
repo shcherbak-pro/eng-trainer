@@ -1,0 +1,4720 @@
+{
+  "phraseExamples": 330,
+  "phraseRecords": 165,
+  "vocabularyMirrorExamples": 330,
+  "distinctContinuations": 22,
+  "continuations": [
+    {
+      "text": "For example, I clarify priorities before starting a task.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, I often connect technical decisions with business value.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, I try to learn from feedback and real project challenges.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, I try to protect personal time after work.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, I try to separate the problem from the person.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, I usually break a complex problem into smaller tasks.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, a good leader creates clarity for the team.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, asynchronous updates help people in different time zones.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, clear ownership helps the team move faster.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, hobbies help me recharge after an intense work week.",
+      "occurrences": 15
+    },
+    {
+      "text": "For example, remote work requires clear written communication.",
+      "occurrences": 15
+    },
+    {
+      "text": "It also keeps everyone aligned without unnecessary meetings.",
+      "occurrences": 15
+    },
+    {
+      "text": "It also reduces misunderstandings during implementation.",
+      "occurrences": 15
+    },
+    {
+      "text": "It helps me stay productive in the long run.",
+      "occurrences": 15
+    },
+    {
+      "text": "It works well when people are proactive and organized.",
+      "occurrences": 15
+    },
+    {
+      "text": "They also improve my creativity and focus.",
+      "occurrences": 15
+    },
+    {
+      "text": "This helps me grow as a developer and as a teammate.",
+      "occurrences": 15
+    },
+    {
+      "text": "This helps me present my experience in a clear way.",
+      "occurrences": 15
+    },
+    {
+      "text": "This helps me stay calm and focused.",
+      "occurrences": 15
+    },
+    {
+      "text": "This helps people feel more confident and responsible.",
+      "occurrences": 15
+    },
+    {
+      "text": "This helps the team solve issues without damaging trust.",
+      "occurrences": 15
+    },
+    {
+      "text": "This makes my planning more realistic.",
+      "occurrences": 15
+    }
+  ],
+  "classification": "Review risks, except the explicitly identified circular example; not 330 independently established grammatical errors.",
+  "entries": [
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-001-i-am-a-software-engineer-wit",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-001-i-am-a-software-engineer-wit"
+      ],
+      "exampleIndex": 0,
+      "english": "I am a software engineer with practical experience in .NET, Angular, and cloud-based solutions. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-001-i-am-a-software-engineer-wit",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-001-i-am-a-software-engineer-wit"
+      ],
+      "exampleIndex": 1,
+      "english": "I am a software engineer with practical experience in .NET, Angular, and cloud-based solutions. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-002-my-current-focus-is-improvin",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-002-my-current-focus-is-improvin"
+      ],
+      "exampleIndex": 0,
+      "english": "My current focus is improving delivery quality and using AI tools more effectively. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-002-my-current-focus-is-improvin",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-002-my-current-focus-is-improvin"
+      ],
+      "exampleIndex": 1,
+      "english": "My current focus is improving delivery quality and using AI tools more effectively. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-003-i-enjoy-solving-technical-pr",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-003-i-enjoy-solving-technical-pr"
+      ],
+      "exampleIndex": 0,
+      "english": "I enjoy solving technical problems that have a clear business impact. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-003-i-enjoy-solving-technical-pr",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-003-i-enjoy-solving-technical-pr"
+      ],
+      "exampleIndex": 1,
+      "english": "I enjoy solving technical problems that have a clear business impact. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-004-over-the-years-i-have-worked",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-004-over-the-years-i-have-worked"
+      ],
+      "exampleIndex": 0,
+      "english": "Over the years, I have worked with both backend and frontend technologies. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-004-over-the-years-i-have-worked",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-004-over-the-years-i-have-worked"
+      ],
+      "exampleIndex": 1,
+      "english": "Over the years, I have worked with both backend and frontend technologies. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-005-one-of-my-strengths-is-conne",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-005-one-of-my-strengths-is-conne"
+      ],
+      "exampleIndex": 0,
+      "english": "One of my strengths is connecting technical details with the bigger picture. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-005-one-of-my-strengths-is-conne",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-005-one-of-my-strengths-is-conne"
+      ],
+      "exampleIndex": 1,
+      "english": "One of my strengths is connecting technical details with the bigger picture. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-006-i-am-also-interested-in-ai-n",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-006-i-am-also-interested-in-ai-n"
+      ],
+      "exampleIndex": 0,
+      "english": "I am also interested in AI-native development and agent-based workflows. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-006-i-am-also-interested-in-ai-n",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-006-i-am-also-interested-in-ai-n"
+      ],
+      "exampleIndex": 1,
+      "english": "I am also interested in AI-native development and agent-based workflows. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-007-i-try-to-be-reliable-practic",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-007-i-try-to-be-reliable-practic"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to be reliable, practical, and open to feedback. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-007-i-try-to-be-reliable-practic",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-007-i-try-to-be-reliable-practic"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to be reliable, practical, and open to feedback. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-008-i-like-working-in-teams-wher",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-008-i-like-working-in-teams-wher"
+      ],
+      "exampleIndex": 0,
+      "english": "I like working in teams where people communicate clearly and take ownership. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-008-i-like-working-in-teams-wher",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-008-i-like-working-in-teams-wher"
+      ],
+      "exampleIndex": 1,
+      "english": "I like working in teams where people communicate clearly and take ownership. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-009-my-goal-is-to-keep-growing-a",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-009-my-goal-is-to-keep-growing-a"
+      ],
+      "exampleIndex": 0,
+      "english": "My goal is to keep growing as an engineer and bring measurable value to the team. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-009-my-goal-is-to-keep-growing-a",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-009-my-goal-is-to-keep-growing-a"
+      ],
+      "exampleIndex": 1,
+      "english": "My goal is to keep growing as an engineer and bring measurable value to the team. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-010-outside-of-work-my-hobbies-h",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-010-outside-of-work-my-hobbies-h"
+      ],
+      "exampleIndex": 0,
+      "english": "Outside of work, my hobbies help me recharge and stay balanced. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-010-outside-of-work-my-hobbies-h",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-010-outside-of-work-my-hobbies-h"
+      ],
+      "exampleIndex": 1,
+      "english": "Outside of work, my hobbies help me recharge and stay balanced. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-011-i-would-describe-myself-as-c",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-011-i-would-describe-myself-as-c"
+      ],
+      "exampleIndex": 0,
+      "english": "I would describe myself as curious, responsible, and focused on continuous improvement. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-011-i-would-describe-myself-as-c",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-011-i-would-describe-myself-as-c"
+      ],
+      "exampleIndex": 1,
+      "english": "I would describe myself as curious, responsible, and focused on continuous improvement. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-012-i-usually-learn-best-through",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-012-i-usually-learn-best-through"
+      ],
+      "exampleIndex": 0,
+      "english": "I usually learn best through real tasks and practical challenges. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-012-i-usually-learn-best-through",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-012-i-usually-learn-best-through"
+      ],
+      "exampleIndex": 1,
+      "english": "I usually learn best through real tasks and practical challenges. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-013-i-care-about-clean-communica",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-013-i-care-about-clean-communica"
+      ],
+      "exampleIndex": 0,
+      "english": "I care about clean communication because it saves time and prevents confusion. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-013-i-care-about-clean-communica",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-013-i-care-about-clean-communica"
+      ],
+      "exampleIndex": 1,
+      "english": "I care about clean communication because it saves time and prevents confusion. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-014-i-am-comfortable-working-wit",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-014-i-am-comfortable-working-wit"
+      ],
+      "exampleIndex": 0,
+      "english": "I am comfortable working with complex systems if the goals are clear. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-014-i-am-comfortable-working-wit",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-014-i-am-comfortable-working-wit"
+      ],
+      "exampleIndex": 1,
+      "english": "I am comfortable working with complex systems if the goals are clear. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-015-in-the-long-run-i-want-to-co",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-015-in-the-long-run-i-want-to-co"
+      ],
+      "exampleIndex": 0,
+      "english": "In the long run, I want to combine engineering experience with AI-driven productivity. For example, I often connect technical decisions with business value.",
+      "continuation": "For example, I often connect technical decisions with business value.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-tell-me-about-yourself-015-in-the-long-run-i-want-to-co",
+      "wordIds": [
+        "word-topic-tell-me-about-yourself-015-in-the-long-run-i-want-to-co"
+      ],
+      "exampleIndex": 1,
+      "english": "In the long run, I want to combine engineering experience with AI-driven productivity. This helps me present my experience in a clear way.",
+      "continuation": "This helps me present my experience in a clear way.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-001-my-hobbies-help-me-recharge-",
+      "wordIds": [
+        "word-topic-hobbies-001-my-hobbies-help-me-recharge-"
+      ],
+      "exampleIndex": 0,
+      "english": "My hobbies help me recharge after a busy work week. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-001-my-hobbies-help-me-recharge-",
+      "wordIds": [
+        "word-topic-hobbies-001-my-hobbies-help-me-recharge-"
+      ],
+      "exampleIndex": 1,
+      "english": "My hobbies help me recharge after a busy work week. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-002-i-enjoy-activities-that-give",
+      "wordIds": [
+        "word-topic-hobbies-002-i-enjoy-activities-that-give"
+      ],
+      "exampleIndex": 0,
+      "english": "I enjoy activities that give me a sense of freedom and focus. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-002-i-enjoy-activities-that-give",
+      "wordIds": [
+        "word-topic-hobbies-002-i-enjoy-activities-that-give"
+      ],
+      "exampleIndex": 1,
+      "english": "I enjoy activities that give me a sense of freedom and focus. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-003-driving-powerful-cars-is-exc",
+      "wordIds": [
+        "word-topic-hobbies-003-driving-powerful-cars-is-exc"
+      ],
+      "exampleIndex": 0,
+      "english": "Driving powerful cars is exciting for me, but it also requires responsibility. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-003-driving-powerful-cars-is-exc",
+      "wordIds": [
+        "word-topic-hobbies-003-driving-powerful-cars-is-exc"
+      ],
+      "exampleIndex": 1,
+      "english": "Driving powerful cars is exciting for me, but it also requires responsibility. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-004-fantasy-books-help-me-switch",
+      "wordIds": [
+        "word-topic-hobbies-004-fantasy-books-help-me-switch"
+      ],
+      "exampleIndex": 0,
+      "english": "Fantasy books help me switch off and use my imagination. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-004-fantasy-books-help-me-switch",
+      "wordIds": [
+        "word-topic-hobbies-004-fantasy-books-help-me-switch"
+      ],
+      "exampleIndex": 1,
+      "english": "Fantasy books help me switch off and use my imagination. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-005-hiking-helps-me-slow-down-an",
+      "wordIds": [
+        "word-topic-hobbies-005-hiking-helps-me-slow-down-an"
+      ],
+      "exampleIndex": 0,
+      "english": "Hiking helps me slow down and enjoy nature. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-005-hiking-helps-me-slow-down-an",
+      "wordIds": [
+        "word-topic-hobbies-005-hiking-helps-me-slow-down-an"
+      ],
+      "exampleIndex": 1,
+      "english": "Hiking helps me slow down and enjoy nature. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-006-i-think-hobbies-are-importan",
+      "wordIds": [
+        "word-topic-hobbies-006-i-think-hobbies-are-importan"
+      ],
+      "exampleIndex": 0,
+      "english": "I think hobbies are important because they support mental balance. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-006-i-think-hobbies-are-importan",
+      "wordIds": [
+        "word-topic-hobbies-006-i-think-hobbies-are-importan"
+      ],
+      "exampleIndex": 1,
+      "english": "I think hobbies are important because they support mental balance. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-007-a-good-hobby-should-not-feel",
+      "wordIds": [
+        "word-topic-hobbies-007-a-good-hobby-should-not-feel"
+      ],
+      "exampleIndex": 0,
+      "english": "A good hobby should not feel like another task. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-007-a-good-hobby-should-not-feel",
+      "wordIds": [
+        "word-topic-hobbies-007-a-good-hobby-should-not-feel"
+      ],
+      "exampleIndex": 1,
+      "english": "A good hobby should not feel like another task. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-008-my-hobbies-make-me-more-crea",
+      "wordIds": [
+        "word-topic-hobbies-008-my-hobbies-make-me-more-crea"
+      ],
+      "exampleIndex": 0,
+      "english": "My hobbies make me more creative at work. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-008-my-hobbies-make-me-more-crea",
+      "wordIds": [
+        "word-topic-hobbies-008-my-hobbies-make-me-more-crea"
+      ],
+      "exampleIndex": 1,
+      "english": "My hobbies make me more creative at work. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-009-i-prefer-hobbies-that-combin",
+      "wordIds": [
+        "word-topic-hobbies-009-i-prefer-hobbies-that-combin"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer hobbies that combine relaxation with personal interest. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-009-i-prefer-hobbies-that-combin",
+      "wordIds": [
+        "word-topic-hobbies-009-i-prefer-hobbies-that-combin"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer hobbies that combine relaxation with personal interest. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-010-spending-time-with-my-family",
+      "wordIds": [
+        "word-topic-hobbies-010-spending-time-with-my-family"
+      ],
+      "exampleIndex": 0,
+      "english": "Spending time with my family is also an important part of my free time. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-010-spending-time-with-my-family",
+      "wordIds": [
+        "word-topic-hobbies-010-spending-time-with-my-family"
+      ],
+      "exampleIndex": 1,
+      "english": "Spending time with my family is also an important part of my free time. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-011-i-try-to-keep-my-hobbies-sep",
+      "wordIds": [
+        "word-topic-hobbies-011-i-try-to-keep-my-hobbies-sep"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to keep my hobbies separate from work pressure. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-011-i-try-to-keep-my-hobbies-sep",
+      "wordIds": [
+        "word-topic-hobbies-011-i-try-to-keep-my-hobbies-sep"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to keep my hobbies separate from work pressure. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-012-hobbies-help-me-come-back-to",
+      "wordIds": [
+        "word-topic-hobbies-012-hobbies-help-me-come-back-to"
+      ],
+      "exampleIndex": 0,
+      "english": "Hobbies help me come back to work with more energy. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-012-hobbies-help-me-come-back-to",
+      "wordIds": [
+        "word-topic-hobbies-012-hobbies-help-me-come-back-to"
+      ],
+      "exampleIndex": 1,
+      "english": "Hobbies help me come back to work with more energy. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-013-i-believe-a-balanced-lifesty",
+      "wordIds": [
+        "word-topic-hobbies-013-i-believe-a-balanced-lifesty"
+      ],
+      "exampleIndex": 0,
+      "english": "I believe a balanced lifestyle makes people more productive. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-013-i-believe-a-balanced-lifesty",
+      "wordIds": [
+        "word-topic-hobbies-013-i-believe-a-balanced-lifesty"
+      ],
+      "exampleIndex": 1,
+      "english": "I believe a balanced lifestyle makes people more productive. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-014-my-hobbies-reflect-my-person",
+      "wordIds": [
+        "word-topic-hobbies-014-my-hobbies-reflect-my-person"
+      ],
+      "exampleIndex": 0,
+      "english": "My hobbies reflect my personality: freedom, imagination, and balance. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-014-my-hobbies-reflect-my-person",
+      "wordIds": [
+        "word-topic-hobbies-014-my-hobbies-reflect-my-person"
+      ],
+      "exampleIndex": 1,
+      "english": "My hobbies reflect my personality: freedom, imagination, and balance. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-015-i-do-not-need-many-hobbies-b",
+      "wordIds": [
+        "word-topic-hobbies-015-i-do-not-need-many-hobbies-b"
+      ],
+      "exampleIndex": 0,
+      "english": "I do not need many hobbies, but I need hobbies that really help me recharge. For example, hobbies help me recharge after an intense work week.",
+      "continuation": "For example, hobbies help me recharge after an intense work week.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-hobbies-015-i-do-not-need-many-hobbies-b",
+      "wordIds": [
+        "word-topic-hobbies-015-i-do-not-need-many-hobbies-b"
+      ],
+      "exampleIndex": 1,
+      "english": "I do not need many hobbies, but I need hobbies that really help me recharge. They also improve my creativity and focus.",
+      "continuation": "They also improve my creativity and focus.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-001-work-life-balance-means-havi",
+      "wordIds": [
+        "word-topic-work-life-balance-001-work-life-balance-means-havi"
+      ],
+      "exampleIndex": 0,
+      "english": "Work-life balance means having enough energy for both work and personal life. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-001-work-life-balance-means-havi",
+      "wordIds": [
+        "word-topic-work-life-balance-001-work-life-balance-means-havi"
+      ],
+      "exampleIndex": 1,
+      "english": "Work-life balance means having enough energy for both work and personal life. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-002-i-try-to-separate-urgent-tas",
+      "wordIds": [
+        "word-topic-work-life-balance-002-i-try-to-separate-urgent-tas"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to separate urgent tasks from truly important tasks. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-002-i-try-to-separate-urgent-tas",
+      "wordIds": [
+        "word-topic-work-life-balance-002-i-try-to-separate-urgent-tas"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to separate urgent tasks from truly important tasks. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-003-healthy-boundaries-help-prev",
+      "wordIds": [
+        "word-topic-work-life-balance-003-healthy-boundaries-help-prev"
+      ],
+      "exampleIndex": 0,
+      "english": "Healthy boundaries help prevent burnout. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-003-healthy-boundaries-help-prev",
+      "wordIds": [
+        "word-topic-work-life-balance-003-healthy-boundaries-help-prev"
+      ],
+      "exampleIndex": 1,
+      "english": "Healthy boundaries help prevent burnout. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-004-i-can-work-intensively-when-",
+      "wordIds": [
+        "word-topic-work-life-balance-004-i-can-work-intensively-when-"
+      ],
+      "exampleIndex": 0,
+      "english": "I can work intensively when needed, but it should not become the normal mode. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-004-i-can-work-intensively-when-",
+      "wordIds": [
+        "word-topic-work-life-balance-004-i-can-work-intensively-when-"
+      ],
+      "exampleIndex": 1,
+      "english": "I can work intensively when needed, but it should not become the normal mode. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-005-a-balanced-person-usually-ma",
+      "wordIds": [
+        "word-topic-work-life-balance-005-a-balanced-person-usually-ma"
+      ],
+      "exampleIndex": 0,
+      "english": "A balanced person usually makes better decisions. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-005-a-balanced-person-usually-ma",
+      "wordIds": [
+        "word-topic-work-life-balance-005-a-balanced-person-usually-ma"
+      ],
+      "exampleIndex": 1,
+      "english": "A balanced person usually makes better decisions. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-006-planning-personal-time-is-as",
+      "wordIds": [
+        "word-topic-work-life-balance-006-planning-personal-time-is-as"
+      ],
+      "exampleIndex": 0,
+      "english": "Planning personal time is as important as planning work tasks. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-006-planning-personal-time-is-as",
+      "wordIds": [
+        "word-topic-work-life-balance-006-planning-personal-time-is-as"
+      ],
+      "exampleIndex": 1,
+      "english": "Planning personal time is as important as planning work tasks. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-007-i-try-not-to-check-work-mess",
+      "wordIds": [
+        "word-topic-work-life-balance-007-i-try-not-to-check-work-mess"
+      ],
+      "exampleIndex": 0,
+      "english": "I try not to check work messages all the time after hours. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-007-i-try-not-to-check-work-mess",
+      "wordIds": [
+        "word-topic-work-life-balance-007-i-try-not-to-check-work-mess"
+      ],
+      "exampleIndex": 1,
+      "english": "I try not to check work messages all the time after hours. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-008-good-balance-improves-long-t",
+      "wordIds": [
+        "word-topic-work-life-balance-008-good-balance-improves-long-t"
+      ],
+      "exampleIndex": 0,
+      "english": "Good balance improves long-term productivity. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-008-good-balance-improves-long-t",
+      "wordIds": [
+        "word-topic-work-life-balance-008-good-balance-improves-long-t"
+      ],
+      "exampleIndex": 1,
+      "english": "Good balance improves long-term productivity. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-009-work-life-balance-depends-on",
+      "wordIds": [
+        "word-topic-work-life-balance-009-work-life-balance-depends-on"
+      ],
+      "exampleIndex": 0,
+      "english": "Work-life balance depends on clear expectations from the team. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-009-work-life-balance-depends-on",
+      "wordIds": [
+        "word-topic-work-life-balance-009-work-life-balance-depends-on"
+      ],
+      "exampleIndex": 1,
+      "english": "Work-life balance depends on clear expectations from the team. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-010-if-priorities-are-unclear-ba",
+      "wordIds": [
+        "word-topic-work-life-balance-010-if-priorities-are-unclear-ba"
+      ],
+      "exampleIndex": 0,
+      "english": "If priorities are unclear, balance becomes much harder. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-010-if-priorities-are-unclear-ba",
+      "wordIds": [
+        "word-topic-work-life-balance-010-if-priorities-are-unclear-ba"
+      ],
+      "exampleIndex": 1,
+      "english": "If priorities are unclear, balance becomes much harder. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-011-i-believe-rest-is-part-of-pe",
+      "wordIds": [
+        "word-topic-work-life-balance-011-i-believe-rest-is-part-of-pe"
+      ],
+      "exampleIndex": 0,
+      "english": "I believe rest is part of performance, not the opposite of it. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-011-i-believe-rest-is-part-of-pe",
+      "wordIds": [
+        "word-topic-work-life-balance-011-i-believe-rest-is-part-of-pe"
+      ],
+      "exampleIndex": 1,
+      "english": "I believe rest is part of performance, not the opposite of it. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-012-a-flexible-schedule-can-supp",
+      "wordIds": [
+        "word-topic-work-life-balance-012-a-flexible-schedule-can-supp"
+      ],
+      "exampleIndex": 0,
+      "english": "A flexible schedule can support balance if people are responsible. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-012-a-flexible-schedule-can-supp",
+      "wordIds": [
+        "word-topic-work-life-balance-012-a-flexible-schedule-can-supp"
+      ],
+      "exampleIndex": 1,
+      "english": "A flexible schedule can support balance if people are responsible. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-013-i-try-to-manage-my-energy-no",
+      "wordIds": [
+        "word-topic-work-life-balance-013-i-try-to-manage-my-energy-no"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to manage my energy, not only my calendar. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-013-i-try-to-manage-my-energy-no",
+      "wordIds": [
+        "word-topic-work-life-balance-013-i-try-to-manage-my-energy-no"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to manage my energy, not only my calendar. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-014-balance-is-easier-when-commu",
+      "wordIds": [
+        "word-topic-work-life-balance-014-balance-is-easier-when-commu"
+      ],
+      "exampleIndex": 0,
+      "english": "Balance is easier when communication is clear and proactive. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-014-balance-is-easier-when-commu",
+      "wordIds": [
+        "word-topic-work-life-balance-014-balance-is-easier-when-commu"
+      ],
+      "exampleIndex": 1,
+      "english": "Balance is easier when communication is clear and proactive. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-015-for-me-balance-is-about-sust",
+      "wordIds": [
+        "word-topic-work-life-balance-015-for-me-balance-is-about-sust"
+      ],
+      "exampleIndex": 0,
+      "english": "For me, balance is about sustainability, not avoiding hard work. For example, I try to protect personal time after work.",
+      "continuation": "For example, I try to protect personal time after work.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "personal-topics",
+      "phraseId": "topic-work-life-balance-015-for-me-balance-is-about-sust",
+      "wordIds": [
+        "word-topic-work-life-balance-015-for-me-balance-is-about-sust"
+      ],
+      "exampleIndex": 1,
+      "english": "For me, balance is about sustainability, not avoiding hard work. It helps me stay productive in the long run.",
+      "continuation": "It helps me stay productive in the long run.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-001-good-teamwork-starts-with-tr",
+      "wordIds": [
+        "word-topic-teamwork-001-good-teamwork-starts-with-tr"
+      ],
+      "exampleIndex": 0,
+      "english": "Good teamwork starts with trust and clear communication. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-001-good-teamwork-starts-with-tr",
+      "wordIds": [
+        "word-topic-teamwork-001-good-teamwork-starts-with-tr"
+      ],
+      "exampleIndex": 1,
+      "english": "Good teamwork starts with trust and clear communication. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-002-i-prefer-teams-where-people-",
+      "wordIds": [
+        "word-topic-teamwork-002-i-prefer-teams-where-people-"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer teams where people take ownership of their tasks. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-002-i-prefer-teams-where-people-",
+      "wordIds": [
+        "word-topic-teamwork-002-i-prefer-teams-where-people-"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer teams where people take ownership of their tasks. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-003-a-strong-team-shares-context",
+      "wordIds": [
+        "word-topic-teamwork-003-a-strong-team-shares-context"
+      ],
+      "exampleIndex": 0,
+      "english": "A strong team shares context, not only tasks. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-003-a-strong-team-shares-context",
+      "wordIds": [
+        "word-topic-teamwork-003-a-strong-team-shares-context"
+      ],
+      "exampleIndex": 1,
+      "english": "A strong team shares context, not only tasks. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-004-when-people-communicate-earl",
+      "wordIds": [
+        "word-topic-teamwork-004-when-people-communicate-earl"
+      ],
+      "exampleIndex": 0,
+      "english": "When people communicate early, problems are easier to solve. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-004-when-people-communicate-earl",
+      "wordIds": [
+        "word-topic-teamwork-004-when-people-communicate-earl"
+      ],
+      "exampleIndex": 1,
+      "english": "When people communicate early, problems are easier to solve. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-005-i-think-respect-is-more-impo",
+      "wordIds": [
+        "word-topic-teamwork-005-i-think-respect-is-more-impo"
+      ],
+      "exampleIndex": 0,
+      "english": "I think respect is more important than always agreeing. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-005-i-think-respect-is-more-impo",
+      "wordIds": [
+        "word-topic-teamwork-005-i-think-respect-is-more-impo"
+      ],
+      "exampleIndex": 1,
+      "english": "I think respect is more important than always agreeing. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-006-in-a-good-team-feedback-shou",
+      "wordIds": [
+        "word-topic-teamwork-006-in-a-good-team-feedback-shou"
+      ],
+      "exampleIndex": 0,
+      "english": "In a good team, feedback should be specific and constructive. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-006-in-a-good-team-feedback-shou",
+      "wordIds": [
+        "word-topic-teamwork-006-in-a-good-team-feedback-shou"
+      ],
+      "exampleIndex": 1,
+      "english": "In a good team, feedback should be specific and constructive. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-007-teamwork-is-easier-when-resp",
+      "wordIds": [
+        "word-topic-teamwork-007-teamwork-is-easier-when-resp"
+      ],
+      "exampleIndex": 0,
+      "english": "Teamwork is easier when responsibilities are clear. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-007-teamwork-is-easier-when-resp",
+      "wordIds": [
+        "word-topic-teamwork-007-teamwork-is-easier-when-resp"
+      ],
+      "exampleIndex": 1,
+      "english": "Teamwork is easier when responsibilities are clear. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-008-i-try-to-support-teammates-w",
+      "wordIds": [
+        "word-topic-teamwork-008-i-try-to-support-teammates-w"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to support teammates when they are blocked. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-008-i-try-to-support-teammates-w",
+      "wordIds": [
+        "word-topic-teamwork-008-i-try-to-support-teammates-w"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to support teammates when they are blocked. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-009-it-is-important-to-ask-for-h",
+      "wordIds": [
+        "word-topic-teamwork-009-it-is-important-to-ask-for-h"
+      ],
+      "exampleIndex": 0,
+      "english": "It is important to ask for help before a small issue becomes a big problem. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-009-it-is-important-to-ask-for-h",
+      "wordIds": [
+        "word-topic-teamwork-009-it-is-important-to-ask-for-h"
+      ],
+      "exampleIndex": 1,
+      "english": "It is important to ask for help before a small issue becomes a big problem. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-010-a-team-should-focus-on-the-g",
+      "wordIds": [
+        "word-topic-teamwork-010-a-team-should-focus-on-the-g"
+      ],
+      "exampleIndex": 0,
+      "english": "A team should focus on the goal, not on personal ego. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-010-a-team-should-focus-on-the-g",
+      "wordIds": [
+        "word-topic-teamwork-010-a-team-should-focus-on-the-g"
+      ],
+      "exampleIndex": 1,
+      "english": "A team should focus on the goal, not on personal ego. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-011-clear-documentation-helps-te",
+      "wordIds": [
+        "word-topic-teamwork-011-clear-documentation-helps-te"
+      ],
+      "exampleIndex": 0,
+      "english": "Clear documentation helps teamwork, especially in distributed teams. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-011-clear-documentation-helps-te",
+      "wordIds": [
+        "word-topic-teamwork-011-clear-documentation-helps-te"
+      ],
+      "exampleIndex": 1,
+      "english": "Clear documentation helps teamwork, especially in distributed teams. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-012-i-value-teammates-who-are-ho",
+      "wordIds": [
+        "word-topic-teamwork-012-i-value-teammates-who-are-ho"
+      ],
+      "exampleIndex": 0,
+      "english": "I value teammates who are honest about risks and blockers. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-012-i-value-teammates-who-are-ho",
+      "wordIds": [
+        "word-topic-teamwork-012-i-value-teammates-who-are-ho"
+      ],
+      "exampleIndex": 1,
+      "english": "I value teammates who are honest about risks and blockers. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-013-good-teamwork-reduces-rework",
+      "wordIds": [
+        "word-topic-teamwork-013-good-teamwork-reduces-rework"
+      ],
+      "exampleIndex": 0,
+      "english": "Good teamwork reduces rework and improves quality. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-013-good-teamwork-reduces-rework",
+      "wordIds": [
+        "word-topic-teamwork-013-good-teamwork-reduces-rework"
+      ],
+      "exampleIndex": 1,
+      "english": "Good teamwork reduces rework and improves quality. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-014-i-try-to-listen-first-before",
+      "wordIds": [
+        "word-topic-teamwork-014-i-try-to-listen-first-before"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to listen first before suggesting a solution. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-014-i-try-to-listen-first-before",
+      "wordIds": [
+        "word-topic-teamwork-014-i-try-to-listen-first-before"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to listen first before suggesting a solution. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-015-a-good-team-makes-people-fee",
+      "wordIds": [
+        "word-topic-teamwork-015-a-good-team-makes-people-fee"
+      ],
+      "exampleIndex": 0,
+      "english": "A good team makes people feel safe to speak up. For example, clear ownership helps the team move faster.",
+      "continuation": "For example, clear ownership helps the team move faster.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-teamwork-015-a-good-team-makes-people-fee",
+      "wordIds": [
+        "word-topic-teamwork-015-a-good-team-makes-people-fee"
+      ],
+      "exampleIndex": 1,
+      "english": "A good team makes people feel safe to speak up. It also reduces misunderstandings during implementation.",
+      "continuation": "It also reduces misunderstandings during implementation.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-001-i-manage-stress-by-breaking-",
+      "wordIds": [
+        "word-topic-stress-management-001-i-manage-stress-by-breaking-"
+      ],
+      "exampleIndex": 0,
+      "english": "I manage stress by breaking big problems into smaller steps. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-001-i-manage-stress-by-breaking-",
+      "wordIds": [
+        "word-topic-stress-management-001-i-manage-stress-by-breaking-"
+      ],
+      "exampleIndex": 1,
+      "english": "I manage stress by breaking big problems into smaller steps. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-002-when-i-feel-pressure-i-try-t",
+      "wordIds": [
+        "word-topic-stress-management-002-when-i-feel-pressure-i-try-t"
+      ],
+      "exampleIndex": 0,
+      "english": "When I feel pressure, I try to clarify the real priority. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-002-when-i-feel-pressure-i-try-t",
+      "wordIds": [
+        "word-topic-stress-management-002-when-i-feel-pressure-i-try-t"
+      ],
+      "exampleIndex": 1,
+      "english": "When I feel pressure, I try to clarify the real priority. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-003-stress-is-easier-to-handle-w",
+      "wordIds": [
+        "word-topic-stress-management-003-stress-is-easier-to-handle-w"
+      ],
+      "exampleIndex": 0,
+      "english": "Stress is easier to handle when the next action is clear. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-003-stress-is-easier-to-handle-w",
+      "wordIds": [
+        "word-topic-stress-management-003-stress-is-easier-to-handle-w"
+      ],
+      "exampleIndex": 1,
+      "english": "Stress is easier to handle when the next action is clear. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-004-i-try-not-to-react-emotional",
+      "wordIds": [
+        "word-topic-stress-management-004-i-try-not-to-react-emotional"
+      ],
+      "exampleIndex": 0,
+      "english": "I try not to react emotionally before understanding the situation. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-004-i-try-not-to-react-emotional",
+      "wordIds": [
+        "word-topic-stress-management-004-i-try-not-to-react-emotional"
+      ],
+      "exampleIndex": 1,
+      "english": "I try not to react emotionally before understanding the situation. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-005-a-short-pause-can-help-me-ma",
+      "wordIds": [
+        "word-topic-stress-management-005-a-short-pause-can-help-me-ma"
+      ],
+      "exampleIndex": 0,
+      "english": "A short pause can help me make a better decision. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-005-a-short-pause-can-help-me-ma",
+      "wordIds": [
+        "word-topic-stress-management-005-a-short-pause-can-help-me-ma"
+      ],
+      "exampleIndex": 1,
+      "english": "A short pause can help me make a better decision. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-006-i-usually-separate-what-i-ca",
+      "wordIds": [
+        "word-topic-stress-management-006-i-usually-separate-what-i-ca"
+      ],
+      "exampleIndex": 0,
+      "english": "I usually separate what I can control from what I cannot control. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-006-i-usually-separate-what-i-ca",
+      "wordIds": [
+        "word-topic-stress-management-006-i-usually-separate-what-i-ca"
+      ],
+      "exampleIndex": 1,
+      "english": "I usually separate what I can control from what I cannot control. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-007-clear-communication-reduces-",
+      "wordIds": [
+        "word-topic-stress-management-007-clear-communication-reduces-"
+      ],
+      "exampleIndex": 0,
+      "english": "Clear communication reduces stress during urgent tasks. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-007-clear-communication-reduces-",
+      "wordIds": [
+        "word-topic-stress-management-007-clear-communication-reduces-"
+      ],
+      "exampleIndex": 1,
+      "english": "Clear communication reduces stress during urgent tasks. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-008-i-prefer-to-raise-risks-earl",
+      "wordIds": [
+        "word-topic-stress-management-008-i-prefer-to-raise-risks-earl"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer to raise risks early instead of hiding them. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-008-i-prefer-to-raise-risks-earl",
+      "wordIds": [
+        "word-topic-stress-management-008-i-prefer-to-raise-risks-earl"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer to raise risks early instead of hiding them. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-009-physical-activity-helps-me-r",
+      "wordIds": [
+        "word-topic-stress-management-009-physical-activity-helps-me-r"
+      ],
+      "exampleIndex": 0,
+      "english": "Physical activity helps me reset after stressful periods. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-009-physical-activity-helps-me-r",
+      "wordIds": [
+        "word-topic-stress-management-009-physical-activity-helps-me-r"
+      ],
+      "exampleIndex": 1,
+      "english": "Physical activity helps me reset after stressful periods. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-010-i-try-to-keep-stress-tempora",
+      "wordIds": [
+        "word-topic-stress-management-010-i-try-to-keep-stress-tempora"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to keep stress temporary, not permanent. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-010-i-try-to-keep-stress-tempora",
+      "wordIds": [
+        "word-topic-stress-management-010-i-try-to-keep-stress-tempora"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to keep stress temporary, not permanent. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-011-if-the-situation-is-unclear-",
+      "wordIds": [
+        "word-topic-stress-management-011-if-the-situation-is-unclear-"
+      ],
+      "exampleIndex": 0,
+      "english": "If the situation is unclear, I ask questions instead of guessing. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-011-if-the-situation-is-unclear-",
+      "wordIds": [
+        "word-topic-stress-management-011-if-the-situation-is-unclear-"
+      ],
+      "exampleIndex": 1,
+      "english": "If the situation is unclear, I ask questions instead of guessing. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-012-i-try-to-protect-focus-time-",
+      "wordIds": [
+        "word-topic-stress-management-012-i-try-to-protect-focus-time-"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to protect focus time when I work under pressure. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-012-i-try-to-protect-focus-time-",
+      "wordIds": [
+        "word-topic-stress-management-012-i-try-to-protect-focus-time-"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to protect focus time when I work under pressure. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-013-stress-can-be-useful-if-it-p",
+      "wordIds": [
+        "word-topic-stress-management-013-stress-can-be-useful-if-it-p"
+      ],
+      "exampleIndex": 0,
+      "english": "Stress can be useful if it pushes action, but harmful if it becomes constant. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-013-stress-can-be-useful-if-it-p",
+      "wordIds": [
+        "word-topic-stress-management-013-stress-can-be-useful-if-it-p"
+      ],
+      "exampleIndex": 1,
+      "english": "Stress can be useful if it pushes action, but harmful if it becomes constant. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-014-i-ask-for-support-when-the-p",
+      "wordIds": [
+        "word-topic-stress-management-014-i-ask-for-support-when-the-p"
+      ],
+      "exampleIndex": 0,
+      "english": "I ask for support when the problem cannot be solved alone. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-014-i-ask-for-support-when-the-p",
+      "wordIds": [
+        "word-topic-stress-management-014-i-ask-for-support-when-the-p"
+      ],
+      "exampleIndex": 1,
+      "english": "I ask for support when the problem cannot be solved alone. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-015-the-main-thing-is-to-stay-ca",
+      "wordIds": [
+        "word-topic-stress-management-015-the-main-thing-is-to-stay-ca"
+      ],
+      "exampleIndex": 0,
+      "english": "The main thing is to stay calm, practical, and honest about the situation. For example, I usually break a complex problem into smaller tasks.",
+      "continuation": "For example, I usually break a complex problem into smaller tasks.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-stress-management-015-the-main-thing-is-to-stay-ca",
+      "wordIds": [
+        "word-topic-stress-management-015-the-main-thing-is-to-stay-ca"
+      ],
+      "exampleIndex": 1,
+      "english": "The main thing is to stay calm, practical, and honest about the situation. This helps me stay calm and focused.",
+      "continuation": "This helps me stay calm and focused.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-001-good-time-management-starts-",
+      "wordIds": [
+        "word-topic-time-management-001-good-time-management-starts-"
+      ],
+      "exampleIndex": 0,
+      "english": "Good time management starts with understanding priorities. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-001-good-time-management-starts-",
+      "wordIds": [
+        "word-topic-time-management-001-good-time-management-starts-"
+      ],
+      "exampleIndex": 1,
+      "english": "Good time management starts with understanding priorities. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-002-i-try-to-plan-my-day-around-",
+      "wordIds": [
+        "word-topic-time-management-002-i-try-to-plan-my-day-around-"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to plan my day around the most important tasks. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-002-i-try-to-plan-my-day-around-",
+      "wordIds": [
+        "word-topic-time-management-002-i-try-to-plan-my-day-around-"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to plan my day around the most important tasks. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-003-not-every-urgent-task-is-tru",
+      "wordIds": [
+        "word-topic-time-management-003-not-every-urgent-task-is-tru"
+      ],
+      "exampleIndex": 0,
+      "english": "Not every urgent task is truly important. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-003-not-every-urgent-task-is-tru",
+      "wordIds": [
+        "word-topic-time-management-003-not-every-urgent-task-is-tru"
+      ],
+      "exampleIndex": 1,
+      "english": "Not every urgent task is truly important. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-004-i-prefer-realistic-estimates",
+      "wordIds": [
+        "word-topic-time-management-004-i-prefer-realistic-estimates"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer realistic estimates over optimistic promises. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-004-i-prefer-realistic-estimates",
+      "wordIds": [
+        "word-topic-time-management-004-i-prefer-realistic-estimates"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer realistic estimates over optimistic promises. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-005-breaking-work-into-smaller-t",
+      "wordIds": [
+        "word-topic-time-management-005-breaking-work-into-smaller-t"
+      ],
+      "exampleIndex": 0,
+      "english": "Breaking work into smaller tasks makes progress visible. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-005-breaking-work-into-smaller-t",
+      "wordIds": [
+        "word-topic-time-management-005-breaking-work-into-smaller-t"
+      ],
+      "exampleIndex": 1,
+      "english": "Breaking work into smaller tasks makes progress visible. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-006-i-try-to-avoid-multitasking-",
+      "wordIds": [
+        "word-topic-time-management-006-i-try-to-avoid-multitasking-"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to avoid multitasking when the task needs deep focus. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-006-i-try-to-avoid-multitasking-",
+      "wordIds": [
+        "word-topic-time-management-006-i-try-to-avoid-multitasking-"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to avoid multitasking when the task needs deep focus. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-007-clear-deadlines-help-me-orga",
+      "wordIds": [
+        "word-topic-time-management-007-clear-deadlines-help-me-orga"
+      ],
+      "exampleIndex": 0,
+      "english": "Clear deadlines help me organize my work better. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-007-clear-deadlines-help-me-orga",
+      "wordIds": [
+        "word-topic-time-management-007-clear-deadlines-help-me-orga"
+      ],
+      "exampleIndex": 1,
+      "english": "Clear deadlines help me organize my work better. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-008-if-a-task-grows-in-scope-i-c",
+      "wordIds": [
+        "word-topic-time-management-008-if-a-task-grows-in-scope-i-c"
+      ],
+      "exampleIndex": 0,
+      "english": "If a task grows in scope, I communicate it early. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-008-if-a-task-grows-in-scope-i-c",
+      "wordIds": [
+        "word-topic-time-management-008-if-a-task-grows-in-scope-i-c"
+      ],
+      "exampleIndex": 1,
+      "english": "If a task grows in scope, I communicate it early. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-009-i-usually-leave-some-buffer-",
+      "wordIds": [
+        "word-topic-time-management-009-i-usually-leave-some-buffer-"
+      ],
+      "exampleIndex": 0,
+      "english": "I usually leave some buffer for unexpected issues. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-009-i-usually-leave-some-buffer-",
+      "wordIds": [
+        "word-topic-time-management-009-i-usually-leave-some-buffer-"
+      ],
+      "exampleIndex": 1,
+      "english": "I usually leave some buffer for unexpected issues. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-010-time-management-is-also-abou",
+      "wordIds": [
+        "word-topic-time-management-010-time-management-is-also-abou"
+      ],
+      "exampleIndex": 0,
+      "english": "Time management is also about saying no or renegotiating priorities. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-010-time-management-is-also-abou",
+      "wordIds": [
+        "word-topic-time-management-010-time-management-is-also-abou"
+      ],
+      "exampleIndex": 1,
+      "english": "Time management is also about saying no or renegotiating priorities. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-011-i-use-short-updates-to-keep-",
+      "wordIds": [
+        "word-topic-time-management-011-i-use-short-updates-to-keep-"
+      ],
+      "exampleIndex": 0,
+      "english": "I use short updates to keep stakeholders aligned. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-011-i-use-short-updates-to-keep-",
+      "wordIds": [
+        "word-topic-time-management-011-i-use-short-updates-to-keep-"
+      ],
+      "exampleIndex": 1,
+      "english": "I use short updates to keep stakeholders aligned. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-012-i-try-to-finish-one-meaningf",
+      "wordIds": [
+        "word-topic-time-management-012-i-try-to-finish-one-meaningf"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to finish one meaningful task before switching to another. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-012-i-try-to-finish-one-meaningf",
+      "wordIds": [
+        "word-topic-time-management-012-i-try-to-finish-one-meaningf"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to finish one meaningful task before switching to another. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-013-good-planning-reduces-stress",
+      "wordIds": [
+        "word-topic-time-management-013-good-planning-reduces-stress"
+      ],
+      "exampleIndex": 0,
+      "english": "Good planning reduces stress and last-minute pressure. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-013-good-planning-reduces-stress",
+      "wordIds": [
+        "word-topic-time-management-013-good-planning-reduces-stress"
+      ],
+      "exampleIndex": 1,
+      "english": "Good planning reduces stress and last-minute pressure. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-014-i-prefer-to-clarify-acceptan",
+      "wordIds": [
+        "word-topic-time-management-014-i-prefer-to-clarify-acceptan"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer to clarify acceptance criteria before implementation. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-014-i-prefer-to-clarify-acceptan",
+      "wordIds": [
+        "word-topic-time-management-014-i-prefer-to-clarify-acceptan"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer to clarify acceptance criteria before implementation. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-015-in-my-experience-time-manage",
+      "wordIds": [
+        "word-topic-time-management-015-in-my-experience-time-manage"
+      ],
+      "exampleIndex": 0,
+      "english": "In my experience, time management depends on discipline and communication. For example, I clarify priorities before starting a task.",
+      "continuation": "For example, I clarify priorities before starting a task.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-time-management-015-in-my-experience-time-manage",
+      "wordIds": [
+        "word-topic-time-management-015-in-my-experience-time-manage"
+      ],
+      "exampleIndex": 1,
+      "english": "In my experience, time management depends on discipline and communication. This makes my planning more realistic.",
+      "continuation": "This makes my planning more realistic.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-001-leadership-is-not-only-about",
+      "wordIds": [
+        "word-topic-leadership-001-leadership-is-not-only-about"
+      ],
+      "exampleIndex": 0,
+      "english": "Leadership is not only about a title; it is about responsibility. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-001-leadership-is-not-only-about",
+      "wordIds": [
+        "word-topic-leadership-001-leadership-is-not-only-about"
+      ],
+      "exampleIndex": 1,
+      "english": "Leadership is not only about a title; it is about responsibility. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-002-a-good-leader-creates-clarit",
+      "wordIds": [
+        "word-topic-leadership-002-a-good-leader-creates-clarit"
+      ],
+      "exampleIndex": 0,
+      "english": "A good leader creates clarity when the situation is uncertain. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-002-a-good-leader-creates-clarit",
+      "wordIds": [
+        "word-topic-leadership-002-a-good-leader-creates-clarit"
+      ],
+      "exampleIndex": 1,
+      "english": "A good leader creates clarity when the situation is uncertain. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-003-leadership-means-helping-peo",
+      "wordIds": [
+        "word-topic-leadership-003-leadership-means-helping-peo"
+      ],
+      "exampleIndex": 0,
+      "english": "Leadership means helping people do their best work. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-003-leadership-means-helping-peo",
+      "wordIds": [
+        "word-topic-leadership-003-leadership-means-helping-peo"
+      ],
+      "exampleIndex": 1,
+      "english": "Leadership means helping people do their best work. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-004-i-think-a-leader-should-list",
+      "wordIds": [
+        "word-topic-leadership-004-i-think-a-leader-should-list"
+      ],
+      "exampleIndex": 0,
+      "english": "I think a leader should listen before making decisions. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-004-i-think-a-leader-should-list",
+      "wordIds": [
+        "word-topic-leadership-004-i-think-a-leader-should-list"
+      ],
+      "exampleIndex": 1,
+      "english": "I think a leader should listen before making decisions. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-005-a-leader-should-protect-the-",
+      "wordIds": [
+        "word-topic-leadership-005-a-leader-should-protect-the-"
+      ],
+      "exampleIndex": 0,
+      "english": "A leader should protect the team from unnecessary noise. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-005-a-leader-should-protect-the-",
+      "wordIds": [
+        "word-topic-leadership-005-a-leader-should-protect-the-"
+      ],
+      "exampleIndex": 1,
+      "english": "A leader should protect the team from unnecessary noise. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-006-good-leadership-combines-con",
+      "wordIds": [
+        "word-topic-leadership-006-good-leadership-combines-con"
+      ],
+      "exampleIndex": 0,
+      "english": "Good leadership combines confidence with humility. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-006-good-leadership-combines-con",
+      "wordIds": [
+        "word-topic-leadership-006-good-leadership-combines-con"
+      ],
+      "exampleIndex": 1,
+      "english": "Good leadership combines confidence with humility. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-007-a-leader-should-give-context",
+      "wordIds": [
+        "word-topic-leadership-007-a-leader-should-give-context"
+      ],
+      "exampleIndex": 0,
+      "english": "A leader should give context, not only instructions. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-007-a-leader-should-give-context",
+      "wordIds": [
+        "word-topic-leadership-007-a-leader-should-give-context"
+      ],
+      "exampleIndex": 1,
+      "english": "A leader should give context, not only instructions. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-008-trust-is-built-when-actions-",
+      "wordIds": [
+        "word-topic-leadership-008-trust-is-built-when-actions-"
+      ],
+      "exampleIndex": 0,
+      "english": "Trust is built when actions match words. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-008-trust-is-built-when-actions-",
+      "wordIds": [
+        "word-topic-leadership-008-trust-is-built-when-actions-"
+      ],
+      "exampleIndex": 1,
+      "english": "Trust is built when actions match words. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-009-leadership-also-means-taking",
+      "wordIds": [
+        "word-topic-leadership-009-leadership-also-means-taking"
+      ],
+      "exampleIndex": 0,
+      "english": "Leadership also means taking accountability for difficult decisions. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-009-leadership-also-means-taking",
+      "wordIds": [
+        "word-topic-leadership-009-leadership-also-means-taking"
+      ],
+      "exampleIndex": 1,
+      "english": "Leadership also means taking accountability for difficult decisions. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-010-a-good-leader-encourages-peo",
+      "wordIds": [
+        "word-topic-leadership-010-a-good-leader-encourages-peo"
+      ],
+      "exampleIndex": 0,
+      "english": "A good leader encourages people to speak up. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-010-a-good-leader-encourages-peo",
+      "wordIds": [
+        "word-topic-leadership-010-a-good-leader-encourages-peo"
+      ],
+      "exampleIndex": 1,
+      "english": "A good leader encourages people to speak up. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-011-i-respect-leaders-who-are-fa",
+      "wordIds": [
+        "word-topic-leadership-011-i-respect-leaders-who-are-fa"
+      ],
+      "exampleIndex": 0,
+      "english": "I respect leaders who are fair, transparent, and practical. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-011-i-respect-leaders-who-are-fa",
+      "wordIds": [
+        "word-topic-leadership-011-i-respect-leaders-who-are-fa"
+      ],
+      "exampleIndex": 1,
+      "english": "I respect leaders who are fair, transparent, and practical. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-012-leadership-is-stronger-when-",
+      "wordIds": [
+        "word-topic-leadership-012-leadership-is-stronger-when-"
+      ],
+      "exampleIndex": 0,
+      "english": "Leadership is stronger when feedback goes in both directions. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-012-leadership-is-stronger-when-",
+      "wordIds": [
+        "word-topic-leadership-012-leadership-is-stronger-when-"
+      ],
+      "exampleIndex": 1,
+      "english": "Leadership is stronger when feedback goes in both directions. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-013-a-leader-should-focus-on-out",
+      "wordIds": [
+        "word-topic-leadership-013-a-leader-should-focus-on-out"
+      ],
+      "exampleIndex": 0,
+      "english": "A leader should focus on outcomes, not micromanagement. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-013-a-leader-should-focus-on-out",
+      "wordIds": [
+        "word-topic-leadership-013-a-leader-should-focus-on-out"
+      ],
+      "exampleIndex": 1,
+      "english": "A leader should focus on outcomes, not micromanagement. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-014-in-technical-teams-leadershi",
+      "wordIds": [
+        "word-topic-leadership-014-in-technical-teams-leadershi"
+      ],
+      "exampleIndex": 0,
+      "english": "In technical teams, leadership often means removing blockers. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-014-in-technical-teams-leadershi",
+      "wordIds": [
+        "word-topic-leadership-014-in-technical-teams-leadershi"
+      ],
+      "exampleIndex": 1,
+      "english": "In technical teams, leadership often means removing blockers. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-015-for-me-leadership-is-about-i",
+      "wordIds": [
+        "word-topic-leadership-015-for-me-leadership-is-about-i"
+      ],
+      "exampleIndex": 0,
+      "english": "For me, leadership is about integrity, accountability, and empathy. For example, a good leader creates clarity for the team.",
+      "continuation": "For example, a good leader creates clarity for the team.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-leadership-015-for-me-leadership-is-about-i",
+      "wordIds": [
+        "word-topic-leadership-015-for-me-leadership-is-about-i"
+      ],
+      "exampleIndex": 1,
+      "english": "For me, leadership is about integrity, accountability, and empathy. This helps people feel more confident and responsible.",
+      "continuation": "This helps people feel more confident and responsible.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-001-remote-work-gives-people-mor",
+      "wordIds": [
+        "word-topic-remote-work-001-remote-work-gives-people-mor"
+      ],
+      "exampleIndex": 0,
+      "english": "Remote work gives people more flexibility, but it also requires discipline. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-001-remote-work-gives-people-mor",
+      "wordIds": [
+        "word-topic-remote-work-001-remote-work-gives-people-mor"
+      ],
+      "exampleIndex": 1,
+      "english": "Remote work gives people more flexibility, but it also requires discipline. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-002-clear-written-communication-",
+      "wordIds": [
+        "word-topic-remote-work-002-clear-written-communication-"
+      ],
+      "exampleIndex": 0,
+      "english": "Clear written communication is essential in remote teams. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review",
+        "circular-explanation"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-002-clear-written-communication-",
+      "wordIds": [
+        "word-topic-remote-work-002-clear-written-communication-"
+      ],
+      "exampleIndex": 1,
+      "english": "Clear written communication is essential in remote teams. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-003-i-think-remote-work-works-be",
+      "wordIds": [
+        "word-topic-remote-work-003-i-think-remote-work-works-be"
+      ],
+      "exampleIndex": 0,
+      "english": "I think remote work works best when expectations are explicit. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-003-i-think-remote-work-works-be",
+      "wordIds": [
+        "word-topic-remote-work-003-i-think-remote-work-works-be"
+      ],
+      "exampleIndex": 1,
+      "english": "I think remote work works best when expectations are explicit. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-004-async-updates-reduce-the-nee",
+      "wordIds": [
+        "word-topic-remote-work-004-async-updates-reduce-the-nee"
+      ],
+      "exampleIndex": 0,
+      "english": "Async updates reduce the need for too many meetings. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-004-async-updates-reduce-the-nee",
+      "wordIds": [
+        "word-topic-remote-work-004-async-updates-reduce-the-nee"
+      ],
+      "exampleIndex": 1,
+      "english": "Async updates reduce the need for too many meetings. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-005-remote-work-requires-proacti",
+      "wordIds": [
+        "word-topic-remote-work-005-remote-work-requires-proacti"
+      ],
+      "exampleIndex": 0,
+      "english": "Remote work requires proactive communication. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-005-remote-work-requires-proacti",
+      "wordIds": [
+        "word-topic-remote-work-005-remote-work-requires-proacti"
+      ],
+      "exampleIndex": 1,
+      "english": "Remote work requires proactive communication. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-006-it-is-important-to-make-prog",
+      "wordIds": [
+        "word-topic-remote-work-006-it-is-important-to-make-prog"
+      ],
+      "exampleIndex": 0,
+      "english": "It is important to make progress visible when people are not in the same office. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-006-it-is-important-to-make-prog",
+      "wordIds": [
+        "word-topic-remote-work-006-it-is-important-to-make-prog"
+      ],
+      "exampleIndex": 1,
+      "english": "It is important to make progress visible when people are not in the same office. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-007-a-remote-team-needs-trust-no",
+      "wordIds": [
+        "word-topic-remote-work-007-a-remote-team-needs-trust-no"
+      ],
+      "exampleIndex": 0,
+      "english": "A remote team needs trust, not constant control. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-007-a-remote-team-needs-trust-no",
+      "wordIds": [
+        "word-topic-remote-work-007-a-remote-team-needs-trust-no"
+      ],
+      "exampleIndex": 1,
+      "english": "A remote team needs trust, not constant control. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-008-i-try-to-be-clear-in-written",
+      "wordIds": [
+        "word-topic-remote-work-008-i-try-to-be-clear-in-written"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to be clear in written messages to avoid misunderstandings. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-008-i-try-to-be-clear-in-written",
+      "wordIds": [
+        "word-topic-remote-work-008-i-try-to-be-clear-in-written"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to be clear in written messages to avoid misunderstandings. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-009-remote-work-can-improve-focu",
+      "wordIds": [
+        "word-topic-remote-work-009-remote-work-can-improve-focu"
+      ],
+      "exampleIndex": 0,
+      "english": "Remote work can improve focus if meetings are managed well. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-009-remote-work-can-improve-focu",
+      "wordIds": [
+        "word-topic-remote-work-009-remote-work-can-improve-focu"
+      ],
+      "exampleIndex": 1,
+      "english": "Remote work can improve focus if meetings are managed well. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-010-time-zones-can-be-challengin",
+      "wordIds": [
+        "word-topic-remote-work-010-time-zones-can-be-challengin"
+      ],
+      "exampleIndex": 0,
+      "english": "Time zones can be challenging, so documentation becomes more important. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-010-time-zones-can-be-challengin",
+      "wordIds": [
+        "word-topic-remote-work-010-time-zones-can-be-challengin"
+      ],
+      "exampleIndex": 1,
+      "english": "Time zones can be challenging, so documentation becomes more important. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-011-i-prefer-short-meetings-with",
+      "wordIds": [
+        "word-topic-remote-work-011-i-prefer-short-meetings-with"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer short meetings with clear agendas. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-011-i-prefer-short-meetings-with",
+      "wordIds": [
+        "word-topic-remote-work-011-i-prefer-short-meetings-with"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer short meetings with clear agendas. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-012-remote-work-should-include-s",
+      "wordIds": [
+        "word-topic-remote-work-012-remote-work-should-include-s"
+      ],
+      "exampleIndex": 0,
+      "english": "Remote work should include space for informal team connection. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-012-remote-work-should-include-s",
+      "wordIds": [
+        "word-topic-remote-work-012-remote-work-should-include-s"
+      ],
+      "exampleIndex": 1,
+      "english": "Remote work should include space for informal team connection. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-013-the-biggest-risk-in-remote-w",
+      "wordIds": [
+        "word-topic-remote-work-013-the-biggest-risk-in-remote-w"
+      ],
+      "exampleIndex": 0,
+      "english": "The biggest risk in remote work is hidden misalignment. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-013-the-biggest-risk-in-remote-w",
+      "wordIds": [
+        "word-topic-remote-work-013-the-biggest-risk-in-remote-w"
+      ],
+      "exampleIndex": 1,
+      "english": "The biggest risk in remote work is hidden misalignment. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-014-good-remote-work-depends-on-",
+      "wordIds": [
+        "word-topic-remote-work-014-good-remote-work-depends-on-"
+      ],
+      "exampleIndex": 0,
+      "english": "Good remote work depends on self-management. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-014-good-remote-work-depends-on-",
+      "wordIds": [
+        "word-topic-remote-work-014-good-remote-work-depends-on-"
+      ],
+      "exampleIndex": 1,
+      "english": "Good remote work depends on self-management. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-015-overall-i-see-remote-work-as",
+      "wordIds": [
+        "word-topic-remote-work-015-overall-i-see-remote-work-as"
+      ],
+      "exampleIndex": 0,
+      "english": "Overall, I see remote work as effective when communication is strong. For example, remote work requires clear written communication.",
+      "continuation": "For example, remote work requires clear written communication.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-remote-work-015-overall-i-see-remote-work-as",
+      "wordIds": [
+        "word-topic-remote-work-015-overall-i-see-remote-work-as"
+      ],
+      "exampleIndex": 1,
+      "english": "Overall, I see remote work as effective when communication is strong. It works well when people are proactive and organized.",
+      "continuation": "It works well when people are proactive and organized.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-001-career-growth-means-continuo",
+      "wordIds": [
+        "word-topic-career-growth-001-career-growth-means-continuo"
+      ],
+      "exampleIndex": 0,
+      "english": "Career growth means continuously improving both hard and soft skills. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-001-career-growth-means-continuo",
+      "wordIds": [
+        "word-topic-career-growth-001-career-growth-means-continuo"
+      ],
+      "exampleIndex": 1,
+      "english": "Career growth means continuously improving both hard and soft skills. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-002-i-try-to-learn-from-real-pro",
+      "wordIds": [
+        "word-topic-career-growth-002-i-try-to-learn-from-real-pro"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to learn from real project challenges. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-002-i-try-to-learn-from-real-pro",
+      "wordIds": [
+        "word-topic-career-growth-002-i-try-to-learn-from-real-pro"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to learn from real project challenges. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-003-feedback-is-one-of-the-faste",
+      "wordIds": [
+        "word-topic-career-growth-003-feedback-is-one-of-the-faste"
+      ],
+      "exampleIndex": 0,
+      "english": "Feedback is one of the fastest ways to grow. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-003-feedback-is-one-of-the-faste",
+      "wordIds": [
+        "word-topic-career-growth-003-feedback-is-one-of-the-faste"
+      ],
+      "exampleIndex": 1,
+      "english": "Feedback is one of the fastest ways to grow. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-004-i-believe-curiosity-is-impor",
+      "wordIds": [
+        "word-topic-career-growth-004-i-believe-curiosity-is-impor"
+      ],
+      "exampleIndex": 0,
+      "english": "I believe curiosity is important for long-term career development. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-004-i-believe-curiosity-is-impor",
+      "wordIds": [
+        "word-topic-career-growth-004-i-believe-curiosity-is-impor"
+      ],
+      "exampleIndex": 1,
+      "english": "I believe curiosity is important for long-term career development. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-005-career-growth-is-easier-when",
+      "wordIds": [
+        "word-topic-career-growth-005-career-growth-is-easier-when"
+      ],
+      "exampleIndex": 0,
+      "english": "Career growth is easier when goals are clear. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-005-career-growth-is-easier-when",
+      "wordIds": [
+        "word-topic-career-growth-005-career-growth-is-easier-when"
+      ],
+      "exampleIndex": 1,
+      "english": "Career growth is easier when goals are clear. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-006-i-try-to-invest-time-in-skil",
+      "wordIds": [
+        "word-topic-career-growth-006-i-try-to-invest-time-in-skil"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to invest time in skills that will stay relevant. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-006-i-try-to-invest-time-in-skil",
+      "wordIds": [
+        "word-topic-career-growth-006-i-try-to-invest-time-in-skil"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to invest time in skills that will stay relevant. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-007-ai-skills-are-becoming-an-im",
+      "wordIds": [
+        "word-topic-career-growth-007-ai-skills-are-becoming-an-im"
+      ],
+      "exampleIndex": 0,
+      "english": "AI skills are becoming an important part of my professional growth. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-007-ai-skills-are-becoming-an-im",
+      "wordIds": [
+        "word-topic-career-growth-007-ai-skills-are-becoming-an-im"
+      ],
+      "exampleIndex": 1,
+      "english": "AI skills are becoming an important part of my professional growth. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-008-i-prefer-learning-that-is-co",
+      "wordIds": [
+        "word-topic-career-growth-008-i-prefer-learning-that-is-co"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer learning that is connected to practical use cases. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-008-i-prefer-learning-that-is-co",
+      "wordIds": [
+        "word-topic-career-growth-008-i-prefer-learning-that-is-co"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer learning that is connected to practical use cases. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-009-growth-also-means-taking-mor",
+      "wordIds": [
+        "word-topic-career-growth-009-growth-also-means-taking-mor"
+      ],
+      "exampleIndex": 0,
+      "english": "Growth also means taking more responsibility. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-009-growth-also-means-taking-mor",
+      "wordIds": [
+        "word-topic-career-growth-009-growth-also-means-taking-mor"
+      ],
+      "exampleIndex": 1,
+      "english": "Growth also means taking more responsibility. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-010-i-try-to-reflect-on-mistakes",
+      "wordIds": [
+        "word-topic-career-growth-010-i-try-to-reflect-on-mistakes"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to reflect on mistakes instead of ignoring them. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-010-i-try-to-reflect-on-mistakes",
+      "wordIds": [
+        "word-topic-career-growth-010-i-try-to-reflect-on-mistakes"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to reflect on mistakes instead of ignoring them. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-011-a-good-mentor-can-speed-up-c",
+      "wordIds": [
+        "word-topic-career-growth-011-a-good-mentor-can-speed-up-c"
+      ],
+      "exampleIndex": 0,
+      "english": "A good mentor can speed up career growth. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-011-a-good-mentor-can-speed-up-c",
+      "wordIds": [
+        "word-topic-career-growth-011-a-good-mentor-can-speed-up-c"
+      ],
+      "exampleIndex": 1,
+      "english": "A good mentor can speed up career growth. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-012-i-want-to-grow-in-a-directio",
+      "wordIds": [
+        "word-topic-career-growth-012-i-want-to-grow-in-a-directio"
+      ],
+      "exampleIndex": 0,
+      "english": "I want to grow in a direction where I can create more value for the team. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-012-i-want-to-grow-in-a-directio",
+      "wordIds": [
+        "word-topic-career-growth-012-i-want-to-grow-in-a-directio"
+      ],
+      "exampleIndex": 1,
+      "english": "I want to grow in a direction where I can create more value for the team. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-013-career-growth-should-be-meas",
+      "wordIds": [
+        "word-topic-career-growth-013-career-growth-should-be-meas"
+      ],
+      "exampleIndex": 0,
+      "english": "Career growth should be measured by impact, not only by title. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-013-career-growth-should-be-meas",
+      "wordIds": [
+        "word-topic-career-growth-013-career-growth-should-be-meas"
+      ],
+      "exampleIndex": 1,
+      "english": "Career growth should be measured by impact, not only by title. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-014-i-try-to-combine-technical-d",
+      "wordIds": [
+        "word-topic-career-growth-014-i-try-to-combine-technical-d"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to combine technical depth with better communication. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-014-i-try-to-combine-technical-d",
+      "wordIds": [
+        "word-topic-career-growth-014-i-try-to-combine-technical-d"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to combine technical depth with better communication. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-015-for-me-growth-is-a-long-term",
+      "wordIds": [
+        "word-topic-career-growth-015-for-me-growth-is-a-long-term"
+      ],
+      "exampleIndex": 0,
+      "english": "For me, growth is a long-term habit, not a one-time goal. For example, I try to learn from feedback and real project challenges.",
+      "continuation": "For example, I try to learn from feedback and real project challenges.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-career-growth-015-for-me-growth-is-a-long-term",
+      "wordIds": [
+        "word-topic-career-growth-015-for-me-growth-is-a-long-term"
+      ],
+      "exampleIndex": 1,
+      "english": "For me, growth is a long-term habit, not a one-time goal. This helps me grow as a developer and as a teammate.",
+      "continuation": "This helps me grow as a developer and as a teammate.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-001-distributed-teams-need-more-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-001-distributed-teams-need-more-"
+      ],
+      "exampleIndex": 0,
+      "english": "Distributed teams need more explicit communication than co-located teams. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-001-distributed-teams-need-more-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-001-distributed-teams-need-more-"
+      ],
+      "exampleIndex": 1,
+      "english": "Distributed teams need more explicit communication than co-located teams. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-002-a-short-written-update-can-s",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-002-a-short-written-update-can-s"
+      ],
+      "exampleIndex": 0,
+      "english": "A short written update can save a long meeting. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-002-a-short-written-update-can-s",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-002-a-short-written-update-can-s"
+      ],
+      "exampleIndex": 1,
+      "english": "A short written update can save a long meeting. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-003-i-try-to-make-my-messages-cl",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-003-i-try-to-make-my-messages-cl"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to make my messages clear, structured, and easy to scan. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-003-i-try-to-make-my-messages-cl",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-003-i-try-to-make-my-messages-cl"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to make my messages clear, structured, and easy to scan. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-004-it-is-useful-to-repeat-decis",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-004-it-is-useful-to-repeat-decis"
+      ],
+      "exampleIndex": 0,
+      "english": "It is useful to repeat decisions in writing after important calls. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-004-it-is-useful-to-repeat-decis",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-004-it-is-useful-to-repeat-decis"
+      ],
+      "exampleIndex": 1,
+      "english": "It is useful to repeat decisions in writing after important calls. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-005-in-distributed-teams-silence",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-005-in-distributed-teams-silence"
+      ],
+      "exampleIndex": 0,
+      "english": "In distributed teams, silence can be misunderstood. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-005-in-distributed-teams-silence",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-005-in-distributed-teams-silence"
+      ],
+      "exampleIndex": 1,
+      "english": "In distributed teams, silence can be misunderstood. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-006-i-prefer-to-clarify-assumpti",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-006-i-prefer-to-clarify-assumpti"
+      ],
+      "exampleIndex": 0,
+      "english": "I prefer to clarify assumptions before they become problems. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-006-i-prefer-to-clarify-assumpti",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-006-i-prefer-to-clarify-assumpti"
+      ],
+      "exampleIndex": 1,
+      "english": "I prefer to clarify assumptions before they become problems. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-007-time-zones-require-patience-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-007-time-zones-require-patience-"
+      ],
+      "exampleIndex": 0,
+      "english": "Time zones require patience and better planning. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-007-time-zones-require-patience-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-007-time-zones-require-patience-"
+      ],
+      "exampleIndex": 1,
+      "english": "Time zones require patience and better planning. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-008-good-documentation-is-part-o",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-008-good-documentation-is-part-o"
+      ],
+      "exampleIndex": 0,
+      "english": "Good documentation is part of good communication. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-008-good-documentation-is-part-o",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-008-good-documentation-is-part-o"
+      ],
+      "exampleIndex": 1,
+      "english": "Good documentation is part of good communication. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-009-i-try-to-separate-urgent-que",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-009-i-try-to-separate-urgent-que"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to separate urgent questions from questions that can wait. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-009-i-try-to-separate-urgent-que",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-009-i-try-to-separate-urgent-que"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to separate urgent questions from questions that can wait. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-010-clear-ownership-reduces-conf",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-010-clear-ownership-reduces-conf"
+      ],
+      "exampleIndex": 0,
+      "english": "Clear ownership reduces confusion in distributed teams. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-010-clear-ownership-reduces-conf",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-010-clear-ownership-reduces-conf"
+      ],
+      "exampleIndex": 1,
+      "english": "Clear ownership reduces confusion in distributed teams. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-011-it-helps-to-provide-context-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-011-it-helps-to-provide-context-"
+      ],
+      "exampleIndex": 0,
+      "english": "It helps to provide context before asking for a decision. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-011-it-helps-to-provide-context-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-011-it-helps-to-provide-context-"
+      ],
+      "exampleIndex": 1,
+      "english": "It helps to provide context before asking for a decision. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-012-i-try-to-be-concise-but-not-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-012-i-try-to-be-concise-but-not-"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to be concise but not vague. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-012-i-try-to-be-concise-but-not-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-012-i-try-to-be-concise-but-not-"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to be concise but not vague. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-013-the-goal-is-to-keep-everyone",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-013-the-goal-is-to-keep-everyone"
+      ],
+      "exampleIndex": 0,
+      "english": "The goal is to keep everyone aligned without overloading them. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-013-the-goal-is-to-keep-everyone",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-013-the-goal-is-to-keep-everyone"
+      ],
+      "exampleIndex": 1,
+      "english": "The goal is to keep everyone aligned without overloading them. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-014-communication-should-create-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-014-communication-should-create-"
+      ],
+      "exampleIndex": 0,
+      "english": "Communication should create clarity, not more noise. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-014-communication-should-create-",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-014-communication-should-create-"
+      ],
+      "exampleIndex": 1,
+      "english": "Communication should create clarity, not more noise. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-015-in-distributed-teams-proacti",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-015-in-distributed-teams-proacti"
+      ],
+      "exampleIndex": 0,
+      "english": "In distributed teams, proactive updates build trust. For example, asynchronous updates help people in different time zones.",
+      "continuation": "For example, asynchronous updates help people in different time zones.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-communication-in-distributed-t-015-in-distributed-teams-proacti",
+      "wordIds": [
+        "word-topic-communication-in-distributed-t-015-in-distributed-teams-proacti"
+      ],
+      "exampleIndex": 1,
+      "english": "In distributed teams, proactive updates build trust. It also keeps everyone aligned without unnecessary meetings.",
+      "continuation": "It also keeps everyone aligned without unnecessary meetings.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-001-i-think-conflicts-should-be-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-001-i-think-conflicts-should-be-"
+      ],
+      "exampleIndex": 0,
+      "english": "I think conflicts should be addressed early and respectfully. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-001-i-think-conflicts-should-be-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-001-i-think-conflicts-should-be-"
+      ],
+      "exampleIndex": 1,
+      "english": "I think conflicts should be addressed early and respectfully. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-002-the-first-step-is-to-underst",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-002-the-first-step-is-to-underst"
+      ],
+      "exampleIndex": 0,
+      "english": "The first step is to understand both sides. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-002-the-first-step-is-to-underst",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-002-the-first-step-is-to-underst"
+      ],
+      "exampleIndex": 1,
+      "english": "The first step is to understand both sides. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-003-i-try-to-focus-on-the-proble",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-003-i-try-to-focus-on-the-proble"
+      ],
+      "exampleIndex": 0,
+      "english": "I try to focus on the problem, not on the person. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-003-i-try-to-focus-on-the-proble",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-003-i-try-to-focus-on-the-proble"
+      ],
+      "exampleIndex": 1,
+      "english": "I try to focus on the problem, not on the person. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-004-a-calm-conversation-usually-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-004-a-calm-conversation-usually-"
+      ],
+      "exampleIndex": 0,
+      "english": "A calm conversation usually works better than emotional messages. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-004-a-calm-conversation-usually-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-004-a-calm-conversation-usually-"
+      ],
+      "exampleIndex": 1,
+      "english": "A calm conversation usually works better than emotional messages. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-005-it-is-important-to-check-whe",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-005-it-is-important-to-check-whe"
+      ],
+      "exampleIndex": 0,
+      "english": "It is important to check whether people are actually aligned on the goal. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-005-it-is-important-to-check-whe",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-005-it-is-important-to-check-whe"
+      ],
+      "exampleIndex": 1,
+      "english": "It is important to check whether people are actually aligned on the goal. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-006-sometimes-conflict-comes-fro",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-006-sometimes-conflict-comes-fro"
+      ],
+      "exampleIndex": 0,
+      "english": "Sometimes conflict comes from unclear expectations. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-006-sometimes-conflict-comes-fro",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-006-sometimes-conflict-comes-fro"
+      ],
+      "exampleIndex": 1,
+      "english": "Sometimes conflict comes from unclear expectations. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-007-i-try-not-to-assume-bad-inte",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-007-i-try-not-to-assume-bad-inte"
+      ],
+      "exampleIndex": 0,
+      "english": "I try not to assume bad intentions. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-007-i-try-not-to-assume-bad-inte",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-007-i-try-not-to-assume-bad-inte"
+      ],
+      "exampleIndex": 1,
+      "english": "I try not to assume bad intentions. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-008-if-emotions-are-high-it-is-b",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-008-if-emotions-are-high-it-is-b"
+      ],
+      "exampleIndex": 0,
+      "english": "If emotions are high, it is better to take a step back. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-008-if-emotions-are-high-it-is-b",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-008-if-emotions-are-high-it-is-b"
+      ],
+      "exampleIndex": 1,
+      "english": "If emotions are high, it is better to take a step back. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-009-a-team-problem-should-be-sol",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-009-a-team-problem-should-be-sol"
+      ],
+      "exampleIndex": 0,
+      "english": "A team problem should be solved through facts and shared goals. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-009-a-team-problem-should-be-sol",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-009-a-team-problem-should-be-sol"
+      ],
+      "exampleIndex": 1,
+      "english": "A team problem should be solved through facts and shared goals. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-010-i-believe-feedback-should-be",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-010-i-believe-feedback-should-be"
+      ],
+      "exampleIndex": 0,
+      "english": "I believe feedback should be direct but respectful. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-010-i-believe-feedback-should-be",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-010-i-believe-feedback-should-be"
+      ],
+      "exampleIndex": 1,
+      "english": "I believe feedback should be direct but respectful. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-011-when-there-is-disagreement-i",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-011-when-there-is-disagreement-i"
+      ],
+      "exampleIndex": 0,
+      "english": "When there is disagreement, I try to ask clarifying questions. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-011-when-there-is-disagreement-i",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-011-when-there-is-disagreement-i"
+      ],
+      "exampleIndex": 1,
+      "english": "When there is disagreement, I try to ask clarifying questions. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-012-the-goal-is-not-to-win-the-a",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-012-the-goal-is-not-to-win-the-a"
+      ],
+      "exampleIndex": 0,
+      "english": "The goal is not to win the argument, but to find a solution. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-012-the-goal-is-not-to-win-the-a",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-012-the-goal-is-not-to-win-the-a"
+      ],
+      "exampleIndex": 1,
+      "english": "The goal is not to win the argument, but to find a solution. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-013-if-needed-i-would-involve-a-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-013-if-needed-i-would-involve-a-"
+      ],
+      "exampleIndex": 0,
+      "english": "If needed, I would involve a team lead or facilitator. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-013-if-needed-i-would-involve-a-",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-013-if-needed-i-would-involve-a-"
+      ],
+      "exampleIndex": 1,
+      "english": "If needed, I would involve a team lead or facilitator. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-014-after-a-conflict-it-is-usefu",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-014-after-a-conflict-it-is-usefu"
+      ],
+      "exampleIndex": 0,
+      "english": "After a conflict, it is useful to agree on next steps. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-014-after-a-conflict-it-is-usefu",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-014-after-a-conflict-it-is-usefu"
+      ],
+      "exampleIndex": 1,
+      "english": "After a conflict, it is useful to agree on next steps. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-015-good-conflict-resolution-can",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-015-good-conflict-resolution-can"
+      ],
+      "exampleIndex": 0,
+      "english": "Good conflict resolution can actually strengthen trust in the team. For example, I try to separate the problem from the person.",
+      "continuation": "For example, I try to separate the problem from the person.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "non-sequitur-review"
+      ]
+    },
+    {
+      "pack": "workplace-topics",
+      "phraseId": "topic-conflict-resolution-team-probl-015-good-conflict-resolution-can",
+      "wordIds": [
+        "word-topic-conflict-resolution-team-probl-015-good-conflict-resolution-can"
+      ],
+      "exampleIndex": 1,
+      "english": "Good conflict resolution can actually strengthen trust in the team. This helps the team solve issues without damaging trust.",
+      "continuation": "This helps the team solve issues without damaging trust.",
+      "reviewCategories": [
+        "stock-continuation/context-fit",
+        "referent/antecedent-review"
+      ]
+    }
+  ]
+}

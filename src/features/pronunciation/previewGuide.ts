@@ -16,6 +16,9 @@ import runtimeNoticesUrl from './licences/onnxruntime-ThirdPartyNotices.txt?url&
  */
 export const REPORT_ADDRESS = 'https://github.com/shcherbak-pro/eng-trainer/issues';
 
+/** Offline content notices, separate from the downloadable model/runtime licences. */
+export const CONTENT_LICENCES_URL = `${import.meta.env.BASE_URL}licenses/content/`;
+
 /** The browsers in which the first-use flow of the preview was run. Nothing else is claimed. */
 export const TESTED_BROWSERS = 'Chromium 159 and Firefox 159 on a Windows 11 desktop, with synthetic speech';
 

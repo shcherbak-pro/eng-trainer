@@ -134,6 +134,8 @@ export type IrregularVerb = {
   pastParticiple: string;
   translation: string;
   transcription: string;
+  /** Optional authored provenance. Old packs remain valid; the v3 build checks its correction ledger. */
+  transcriptionSource?: 'eng-content-quality-01';
   commonAlternatives?: string[] | string;
   examples: WordExample[];
 };

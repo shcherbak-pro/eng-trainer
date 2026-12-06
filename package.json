@@ -6,6 +6,8 @@
   "scripts": {
     "content:generate": "node scripts/generate-content.mjs",
     "content:generate:v3": "node scripts/generate-content.mjs experimental-v3",
+    "content:audit": "node scripts/audit-content.mjs",
+    "content:validate": "node scripts/audit-content.mjs --product experimental-v3 --check",
     "predev": "npm run content:generate",
     "dev": "vite",
     "dev:v3": "node scripts/product-run.mjs experimental-v3 dev",
@@ -16,7 +18,7 @@
     "precheck": "npm run content:generate",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "pretest": "npm run content:generate",
-    "test": "node --test scripts/content-build.test.mjs scripts/site-config.test.mjs scripts/generated-dirs.test.mjs scripts/safe-destinations.test.mjs scripts/build-destinations.test.mjs scripts/product-content.test.mjs scripts/product-gates.test.mjs scripts/model-assets.test.mjs scripts/pronunciation-policy.test.mjs scripts/prototype/prototype.test.mjs && vitest run",
+    "test": "node --test scripts/content-build.test.mjs scripts/content-quality.test.mjs scripts/site-config.test.mjs scripts/generated-dirs.test.mjs scripts/safe-destinations.test.mjs scripts/build-destinations.test.mjs scripts/product-content.test.mjs scripts/product-gates.test.mjs scripts/model-assets.test.mjs scripts/pronunciation-policy.test.mjs scripts/prototype/prototype.test.mjs && vitest run",
     "test:v3": "node scripts/product-run.mjs experimental-v3 test",
     "verify:content": "node scripts/verify-content-migration.mjs",
     "install:v1": "npm --prefix v1 ci",

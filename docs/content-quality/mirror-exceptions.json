@@ -1,0 +1,892 @@
+[
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-001",
+    "wordId": "word-phrase-001",
+    "english": [
+      "I would start by saying that AI is a useful tool, but it should not replace human judgment.",
+      "I would start by saying that communication is the key factor in teamwork."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-002",
+    "wordId": "word-phrase-002",
+    "english": [
+      "Let me start by saying that good teamwork is not only about technical skills.",
+      "Let me start by saying that AI should support people, not replace them."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-003",
+    "wordId": "word-phrase-003",
+    "english": [
+      "The first thing I’d say is that AI works best when people give clear instructions.",
+      "The first thing I’d say is that we need more context before making a decision."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-004",
+    "wordId": "word-phrase-004",
+    "english": [
+      "Before going into details, I’d say that the estimate depends on the scope of the task.",
+      "Before going into details, I’d say that the task looks straightforward."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-005",
+    "wordId": "word-phrase-005",
+    "english": [
+      "From my perspective, AI is useful as long as people use it responsibly.",
+      "From my perspective, difficult clients often need clearer expectations."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-006",
+    "wordId": "word-phrase-006",
+    "english": [
+      "In my experience, clear communication helps avoid many problems with clients.",
+      "In my experience, regular updates help clients feel more confident."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-007",
+    "wordId": "word-phrase-007",
+    "english": [
+      "First of all, we need to understand the root cause of the problem.",
+      "First of all, we should clarify the requirements."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-008",
+    "wordId": "word-phrase-008",
+    "english": [
+      "AI can automate routine tasks. On top of that, it can support decision-making.",
+      "On top of that, regular feedback helps the team stay aligned."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-009",
+    "wordId": "word-phrase-009",
+    "english": [
+      "In addition, regular updates make clients feel more confident.",
+      "In addition, we need to test the solution before release."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-010",
+    "wordId": "word-phrase-010",
+    "english": [
+      "Another important point is that the team should stay aligned.",
+      "Another important point is that the client should receive regular updates."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-011",
+    "wordId": "word-phrase-011",
+    "english": [
+      "What matters most is clear communication and realistic expectations.",
+      "What matters most is staying calm and focusing on the solution."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-012",
+    "wordId": "word-phrase-012",
+    "english": [
+      "On the one hand, AI can improve productivity. On the other hand, it can make people too dependent on technology.",
+      "On the one hand, AI saves time. On the other hand, it can make mistakes."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-013",
+    "wordId": "word-phrase-013",
+    "english": [
+      "AI is a powerful tool. That being said, we should always check its output.",
+      "The task looks simple. That being said, we still need to verify the edge cases."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-014",
+    "wordId": "word-phrase-014",
+    "english": [
+      "We should listen to the client. At the same time, we need to be realistic about deadlines.",
+      "We should move fast. At the same time, we should not ignore quality."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-015",
+    "wordId": "word-phrase-015",
+    "english": [
+      "Remote work gives people flexibility. On the flip side, communication can become more difficult.",
+      "Remote work is flexible. On the flip side, communication can become harder."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-016",
+    "wordId": "word-phrase-016",
+    "english": [
+      "While AI can improve productivity, it cannot fully replace human judgment.",
+      "While AI is useful, human review is still important."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-017",
+    "wordId": "word-phrase-017",
+    "english": [
+      "Although the client was difficult, we managed to build a good relationship.",
+      "Although the deadline was tight, we managed to stay on track."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-018",
+    "wordId": "word-phrase-018",
+    "english": [
+      "Overall, I believe AI is useful as long as people use it responsibly.",
+      "Overall, I think this approach is practical and safe."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-019",
+    "wordId": "word-phrase-019",
+    "english": [
+      "In the long run, good communication helps build trust with clients.",
+      "In the long run, clear communication helps build trust."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-020",
+    "wordId": "word-phrase-020",
+    "english": [
+      "So, the key takeaway is that AI should support people, not replace them.",
+      "So, the key takeaway is that AI should be used responsibly."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-021",
+    "wordId": "word-phrase-021",
+    "english": [
+      "Under the hood, the tool analyzes the codebase and suggests improvements.",
+      "Under the hood, the application loads training materials from a JSON file."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-022",
+    "wordId": "word-phrase-022",
+    "english": [
+      "We need to dig into the issue before making any changes.",
+      "I need to dig into the logs before I can explain the issue."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-023",
+    "wordId": "word-phrase-023",
+    "english": [
+      "I always verify the results before using AI output.",
+      "Before accepting AI suggestions, I always verify the results."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-024",
+    "wordId": "word-phrase-024",
+    "english": [
+      "Poorly reviewed AI changes can introduce a bug.",
+      "A small change can introduce a bug if it is not tested properly."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-025",
+    "wordId": "word-phrase-025",
+    "english": [
+      "AI should not change important files without explicit permission.",
+      "The tool should ask for explicit permission before changing important files."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-026",
+    "wordId": "word-phrase-026",
+    "english": [
+      "AI can bridge the gap between technical and non-technical people.",
+      "Good documentation can bridge the gap between developers and business users."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-027",
+    "wordId": "word-phrase-027",
+    "english": [
+      "AI tools work best when people give clear instructions.",
+      "Teams work best when everyone understands the goal."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-028",
+    "wordId": "word-phrase-028",
+    "english": [
+      "I prefer to combine automation with human review.",
+      "We should combine automation with human review to reduce risks."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-029",
+    "wordId": "word-phrase-029",
+    "english": [
+      "We need to check whether the result does what the prompt set out to do.",
+      "The solution does exactly what it set out to do."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-030",
+    "wordId": "word-phrase-030",
+    "english": [
+      "A lack of communication can lead to misunderstandings.",
+      "A lack of trust can make teamwork much harder."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-031",
+    "wordId": "word-phrase-031",
+    "english": [
+      "The requirements lacked clarity, so we had to ask follow-up questions.",
+      "If the task lacks clarity, we should ask follow-up questions."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-032",
+    "wordId": "word-phrase-032",
+    "english": [
+      "AI may give a poor answer if it doesn’t have enough context.",
+      "There is not enough context to estimate the task accurately."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-033",
+    "wordId": "word-phrase-033",
+    "english": [
+      "Insufficient testing may introduce bugs into production.",
+      "Insufficient testing may lead to production issues."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-034",
+    "wordId": "word-phrase-034",
+    "english": [
+      "With limited resources, it is important to prioritize.",
+      "With limited resources, prioritization becomes essential."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-035",
+    "wordId": "word-phrase-035",
+    "english": [
+      "We had to ask the client about the missing details.",
+      "The missing details made the estimate less reliable."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-036",
+    "wordId": "word-phrase-036",
+    "english": [
+      "The task will take less time if we already have a similar implementation.",
+      "The task will take less time if we reuse the existing logic."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-037",
+    "wordId": "word-phrase-037",
+    "english": [
+      "The task may take longer if we run into technical issues.",
+      "It may take longer if we need to support several user roles."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-038",
+    "wordId": "word-phrase-038",
+    "english": [
+      "Clear documentation can speed up the development process.",
+      "AI can speed up routine coding tasks."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-039",
+    "wordId": "word-phrase-039",
+    "english": [
+      "Unclear requirements can slow down the whole team.",
+      "Unclear requirements can slow down the implementation."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-040",
+    "wordId": "word-phrase-040",
+    "english": [
+      "If the logic is already in place, the task should be straightforward.",
+      "The UI change should be straightforward if the component already exists."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-041",
+    "wordId": "word-phrase-041",
+    "english": [
+      "Missing context makes it harder to choose the right solution.",
+      "Missing context can make it harder to choose the right approach."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-042",
+    "wordId": "word-phrase-042",
+    "english": [
+      "This requirement is ambiguous and can be interpreted in different ways.",
+      "This requirement is ambiguous, so we should clarify it first."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-043",
+    "wordId": "word-phrase-043",
+    "english": [
+      "The description is too vague to estimate the task accurately.",
+      "The description is too vague to estimate the task."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-044",
+    "wordId": "word-phrase-044",
+    "english": [
+      "If the task is well-defined, the team can move forward faster.",
+      "If the task is well-defined, the team can move faster."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-045",
+    "wordId": "word-phrase-045",
+    "english": [
+      "The more context we have, the easier it is to make the right decision.",
+      "The more context we have, the easier it is to make the right decision."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-046",
+    "wordId": "word-phrase-046",
+    "english": [
+      "It should take around one day to implement.",
+      "It should take around two hours if nothing unexpected comes up."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-047",
+    "wordId": "word-phrase-047",
+    "english": [
+      "I would estimate it at two working days.",
+      "I would estimate it at around one working day."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-048",
+    "wordId": "word-phrase-048",
+    "english": [
+      "As a rough estimate, it should take around two days.",
+      "As a rough estimate, this task may take two days."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-049",
+    "wordId": "word-phrase-049",
+    "english": [
+      "I can give a more accurate estimate after looking into the details.",
+      "I can give a more accurate estimate after looking into the details."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-050",
+    "wordId": "word-phrase-050",
+    "english": [
+      "If nothing unexpected comes up, we can finish it by tomorrow.",
+      "If nothing unexpected comes up, we can finish it by Friday."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-051",
+    "wordId": "word-phrase-051",
+    "english": [
+      "Assuming that the requirements are final, it should take two days.",
+      "Assuming that the requirements are final, it should take one day."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-052",
+    "wordId": "word-phrase-052",
+    "english": [
+      "At first glance, this UI task looks straightforward.",
+      "At first glance, this issue looks easy to fix."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-053",
+    "wordId": "word-phrase-053",
+    "english": [
+      "It depends on whether we need to update the backend as well.",
+      "It depends on how many edge cases we need to support."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-054",
+    "wordId": "word-phrase-054",
+    "english": [
+      "Let’s get started. We have a few topics to discuss today.",
+      "Let’s get started and go through the agenda."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-055",
+    "wordId": "word-phrase-055",
+    "english": [
+      "Today, I’d like to cover the current status, blockers, and next steps.",
+      "Today, I’d like to cover progress, blockers, and next steps."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-056",
+    "wordId": "word-phrase-056",
+    "english": [
+      "Sorry, you’re breaking up a little. Could you repeat that?",
+      "Sorry, you’re breaking up. Could you repeat that?"
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-057",
+    "wordId": "word-phrase-057",
+    "english": [
+      "Sorry, I’m having some connectivity issues.",
+      "I’m having connectivity issues, so I may reconnect."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-058",
+    "wordId": "word-phrase-058",
+    "english": [
+      "I’ll share my screen so you can see the issue.",
+      "I’ll share my screen and show you the issue."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-059",
+    "wordId": "word-phrase-059",
+    "english": [
+      "I’ll walk you through the main changes.",
+      "I’ll walk you through the main changes step by step."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-060",
+    "wordId": "word-phrase-060",
+    "english": [
+      "Where are we with the implementation?",
+      "Where are we with the testing?"
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-061",
+    "wordId": "word-phrase-061",
+    "english": [
+      "We are looking into it and will share an update later today.",
+      "We are looking into it and will share an update later today."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-062",
+    "wordId": "word-phrase-062",
+    "english": [
+      "Let me make sure I understood correctly: we need to change only the UI, right?",
+      "Let me make sure I understood correctly: we only need to change the UI, right?"
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-063",
+    "wordId": "word-phrase-063",
+    "english": [
+      "Let’s get back to the main topic and discuss the blockers.",
+      "Let’s get back to the main topic and agree on the next steps."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-064",
+    "wordId": "word-phrase-064",
+    "english": [
+      "I’ll follow up with a summary after the meeting.",
+      "I’ll follow up with a summary and action items after the call."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-065",
+    "wordId": "word-phrase-065",
+    "english": [
+      "Let’s wrap up for today.",
+      "Let’s wrap up and continue this discussion tomorrow."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-066",
+    "wordId": "word-phrase-066",
+    "english": [
+      "What’s the difference between remote work and office work?",
+      "What’s the difference between a quick fix and a long-term solution?"
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-067",
+    "wordId": "word-phrase-067",
+    "english": [
+      "How would you compare working alone and working in a team?",
+      "How would you compare manual testing and automated testing?"
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-068",
+    "wordId": "word-phrase-068",
+    "english": [
+      "The main difference is that remote work gives more flexibility.",
+      "The main difference is that automated testing is faster in the long run."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-069",
+    "wordId": "word-phrase-069",
+    "english": [
+      "Remote work is more flexible, while office work is more social.",
+      "Remote work is more flexible, while office work is more social."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-070",
+    "wordId": "word-phrase-070",
+    "english": [
+      "Unlike AI, humans can understand emotional context better.",
+      "Unlike AI, humans can understand emotional context better."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-071",
+    "wordId": "word-phrase-071",
+    "english": [
+      "I would choose a quick fix if the issue is urgent, but a long-term solution if we have enough time.",
+      "I would choose a quick fix if the issue is urgent, but a long-term solution if we have time."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-072",
+    "wordId": "word-phrase-072",
+    "english": [
+      "We need to conduct research before choosing the solution.",
+      "We conducted research before choosing the final approach."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-073",
+    "wordId": "word-phrase-073",
+    "english": [
+      "The company conducted a survey to collect customer feedback.",
+      "The team conducted a survey to collect user feedback."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-074",
+    "wordId": "word-phrase-074",
+    "english": [
+      "We need to carry out this task by the end of the day.",
+      "We carried out the task successfully and updated the documentation."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-075",
+    "wordId": "word-phrase-075",
+    "english": [
+      "We carried out several tests before the release.",
+      "We carried out a test before moving the change to production."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-076",
+    "wordId": "word-phrase-076",
+    "english": [
+      "The team carried out an analysis and found the root cause.",
+      "We carried out an analysis and found the root cause."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-077",
+    "wordId": "word-phrase-077",
+    "english": [
+      "The client may have missed the update.",
+      "The client may have misunderstood the original requirement."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-078",
+    "wordId": "word-phrase-078",
+    "english": [
+      "The issue might have happened because of missing context.",
+      "The issue might have happened because of missing configuration."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-079",
+    "wordId": "word-phrase-079",
+    "english": [
+      "We will have completed the task by Friday.",
+      "We will have finished the implementation by the end of the week."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-080",
+    "wordId": "word-phrase-080",
+    "english": [
+      "The project may fall behind schedule unless the team communicates regularly.",
+      "The project may fall behind schedule unless we clarify the requirements."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-081",
+    "wordId": "word-phrase-081",
+    "english": [
+      "Remote work can be effective, provided that the team has clear processes.",
+      "AI tools can be helpful provided that people verify the results."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-082",
+    "wordId": "word-phrase-082",
+    "english": [
+      "We set up regular meetings so that everyone stays aligned.",
+      "I asked follow-up questions so that I could understand the client’s expectations."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-083",
+    "wordId": "word-phrase-083",
+    "english": [
+      "AI is good at automation, whereas people are better at judgment and empathy.",
+      "AI is good at automation, whereas people are better at judgment."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-084",
+    "wordId": "word-phrase-084",
+    "english": [
+      "He worked hard; consequently, he improved his speaking skills.",
+      "The requirements were unclear; consequently, the estimate was not reliable."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-085",
+    "wordId": "word-phrase-085",
+    "english": [
+      "We should verify the results. Otherwise, we may introduce a bug.",
+      "We should verify the results. Otherwise, we may introduce a bug."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-086",
+    "wordId": "word-phrase-086",
+    "english": [
+      "We need to communicate clearly. If we don’t, we may run into misunderstandings.",
+      "We need to clarify the requirements. If we don’t, we may build the wrong solution."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-087",
+    "wordId": "word-phrase-087",
+    "english": [
+      "Without proper review, AI-generated code may introduce bugs.",
+      "Without proper testing, the release can become risky."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-088",
+    "wordId": "word-phrase-088",
+    "english": [
+      "Here we go. Let me explain the main idea.",
+      "Here we go. Let me explain the main idea."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  },
+  {
+    "pack": "speaking-foundations",
+    "phraseId": "phrase-089",
+    "wordId": "word-phrase-089",
+    "english": [
+      "There we go. The issue is fixed now.",
+      "There we go. The task is completed."
+    ],
+    "reason": "Existing foundation phrase illustrates its term with the first example; linked vocabulary retains a second independently translated example. V3 Flashcards reuses both; the selected first example is unchanged."
+  }
+]

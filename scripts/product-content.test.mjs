@@ -52,15 +52,19 @@ test('the stable product generates exactly the released catalog', async () => {
   assert.deepEqual(published(await buildContent(join(repoRoot, 'content'))), released);
 });
 
-test('the experimental product with its empty overlay generates exactly the released catalog', async () => {
-  assert.deepEqual(committedOverlay, {
+test('an empty experimental overlay still generates exactly the released catalog', async (t) => {
+  const emptyOverlay = {
     schemaVersion: 1,
     variant: EXPERIMENTAL_PRODUCT,
     baseline: { commit: lock.commit, manifestSha256: lock.manifestSha256 },
     blocks: [],
     changes: []
-  });
-  assert.deepEqual(published(await buildProductContent(EXPERIMENTAL_PRODUCT)), released);
+  };
+  assert.deepEqual(published(await buildProductContent(EXPERIMENTAL_PRODUCT, await contentCopy(t, emptyOverlay))), released);
+  assert.deepEqual(committedOverlay.baseline, emptyOverlay.baseline);
+  assert.deepEqual(committedOverlay.blocks, []);
+  assert.ok(committedOverlay.changes.length > 0);
+  assert.notDeepEqual(published(await buildProductContent(EXPERIMENTAL_PRODUCT)), released);
 });
 
 test('the stable product ignores the overlay folder entirely, whatever it contains', async (t) => {
@@ -72,7 +76,21 @@ test('the stable product ignores the overlay folder entirely, whatever it contai
   await assert.rejects(buildProductContent(EXPERIMENTAL_PRODUCT, dir), /unexpected packs/);
 });
 
-test('only an empty overlay is accepted: the entry ledger is not implemented in ENG-V3-01', async (t) => {
+test('v3 content build itself rejects empty/whitespace translations and meanings', async (t) => {
+  for(const field of ['translation','meaning'])for(const value of ['', ' \t\n ']){
+    const ledger=structuredClone(committedOverlay);
+    const cell=ledger.changes.find(c=>c.field===field);cell.value=value;
+    await assert.rejects(buildProductContent(EXPERIMENTAL_PRODUCT,await contentCopy(t,ledger)),new RegExp(`Invalid content correction: .*: ${field} must be nonempty text`));
+  }
+});
+
+test('v3 build rejects a nonempty but inconsistent linked meaning before generating assets', async (t) => {
+  const ledger=structuredClone(committedOverlay);
+  ledger.changes.find(c=>c.collection==='wordIndex'&&c.field==='meaning').value='Ненавмисно інше значення';
+  await assert.rejects(buildProductContent(EXPERIMENTAL_PRODUCT,await contentCopy(t,ledger)),/Invalid content mirror: .*: meaning differs/);
+});
+
+test('the overlay rejects unsupported operations, navigation changes and malformed envelopes', async (t) => {
   const overlay = (edit) => {
     const value = structuredClone(committedOverlay);
     edit(value);
@@ -80,7 +98,7 @@ test('only an empty overlay is accepted: the entry ledger is not implemented in 
   };
   const cases = [
     [undefined, /overlay\.json is missing/],
-    [overlay((value) => { value.changes.push({ op: 'update-entry', id: 'phrase-002', class: 'translation', set: { translation: 'x' }, reason: 'test' }); }), /changes is not empty\. ENG-V3-01 supports only an empty overlay/],
+    [overlay((value) => { value.changes.push({ op: 'update-entry', id: 'phrase-002', class: 'translation', set: { translation: 'x' }, reason: 'test' }); }), /Invalid content correction: expected pack/],
     [overlay((value) => { value.blocks.push({ id: 'new-block' }); }), /blocks is not empty/],
     [overlay((value) => { value.packs = []; }), /must have exactly the keys/],
     [overlay((value) => { delete value.baseline; }), /must have exactly the keys/],

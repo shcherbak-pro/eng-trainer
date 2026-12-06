@@ -15,6 +15,12 @@ export async function buildContent(sourceDir) {
     if (name !== `${pack.id}.json`) throw new Error(`Pack filename ${name} must match its id ${pack.id}`);
     return pack;
   }));
+  return assembleContent(descriptor, packs);
+}
+
+/** The same serialization for the released sources and validated v3 field corrections. */
+export function assembleContent(descriptor, sourcePacks) {
+  const packs = sourcePacks.map(parsePack);
   packs.sort((a, b) => a.order - b.order);
   const materials = assembleMaterials(descriptor, packs);
   const assets = packs.map((pack) => {
