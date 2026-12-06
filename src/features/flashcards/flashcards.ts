@@ -105,6 +105,16 @@ function addWord(card: Flashcard, word: WordIndexItem): void {
   const examples = cleanExamples(word.examples);
   const hasTranslatedExample = card.examples.some((example) => example.ua);
   if (examples.length && !hasTranslatedExample) card.examples = examples;
+  // V3 foundation phrases gained a translation for their existing first example.
+  // Keep the linked word's additional examples and their established order. Match
+  // by the explicit link and exact English, never by a similar-looking term.
+  if (__ENG_PRODUCT__ === 'experimental-v3' && isFirstWord && card.phraseId === word.sourcePhraseId &&
+      card.examples.length === 1 && examples.length > 1 && card.examples[0].en === examples[0].en) {
+    // Replace the shared first slot, rather than appending the whole word array.
+    // Preserve pre-existing repeated slots too; deduplicating stored learning
+    // material would be a separate content/identity decision.
+    card.examples = [card.examples[0], ...examples.slice(1)];
+  }
 }
 
 /**

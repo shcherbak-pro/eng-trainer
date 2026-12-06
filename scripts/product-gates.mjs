@@ -16,6 +16,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { jsonText } from './content-build.mjs';
+import { buildProductContent } from './product-content.mjs';
 import { MODEL_ASSETS_FOLDER, declaredModelAssets } from './model-assets.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { readPinned } from './prototype/model-files.mjs';
@@ -253,7 +255,7 @@ function gateStableChunks({ stableDir, stableFiles }) {
   return problems;
 }
 
-/** Gates 5 and 6 (content). A product's published catalog is exactly the released one. */
+/** Gates 5 and 6: stable matches the release lock; v3 matches the validated correction ledger. */
 function contentProblems(files, dir, catalogLock) {
   const expected = [
     { path: 'data/manifest.json', bytes: catalogLock.manifestBytes, sha256: catalogLock.manifestSha256 },
@@ -526,6 +528,14 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
   const publishedExperimental = site.routes.find((route) => route.product === EXPERIMENTAL_PRODUCT && route.publish);
   const stableDir = join(sitePath, stableRoute.path);
   const stableFiles = productFiles(site, siteFiles, STABLE_PRODUCT).map((file) => ({ ...file, path: file.path.slice(stableRoute.path.length) }));
+  // Derive the v3 expectation from the checked-out sources, never from the build under test.
+  // The stable release lock and the overlay's baseline pin are still enforced independently.
+  const effective = await buildProductContent(EXPERIMENTAL_PRODUCT);
+  const experimentalCatalog = {
+    manifestBytes: Buffer.byteLength(jsonText(effective.manifest)),
+    manifestSha256: sha256(jsonText(effective.manifest)),
+    packs: effective.assets.map(asset => ({ url: asset.url, bytes: Buffer.byteLength(asset.text), sha256: sha256(asset.text) }))
+  };
 
   return [
     {
@@ -543,8 +553,8 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
     { id: 'stable-content', title: `Stable product: released manifest and all ${catalogLock.packs.length} packs`, problems: contentProblems(stableFiles, stableDir, catalogLock) },
     {
       id: 'experimental-content',
-      title: `Experimental product: empty overlay, so the released manifest and all ${catalogLock.packs.length} packs`,
-      problems: contentProblems(experimentalFiles, experimentalPath, catalogLock)
+      title: `Experimental product: exact manifest and all ${experimentalCatalog.packs.length} packs from the validated v3 field-correction ledger`,
+      problems: contentProblems(experimentalFiles, experimentalPath, experimentalCatalog)
     },
     {
       id: 'experimental-build',

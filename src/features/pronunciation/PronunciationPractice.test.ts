@@ -343,11 +343,13 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(text(one('[data-target-text]'))).toBe(groups.find((group) => group.id === VERBS_GROUP_ID)!.items[1].target.text);
   });
 
-  it('a verb of a set without transcriptions shows none for any form', () => {
+  it('a verb with an unverified form set shows no transcription for any form', () => {
     open();
     topic(VERBS_GROUP_ID);
     const verbs = groups.find((group) => group.id === VERBS_GROUP_ID)!.items;
-    const position = verbs.findIndex((item) => item.target.entryId.startsWith('iv200-'));
+    const withheld = realMaterials.irregularVerbs.find(entry => entry.base === 'retell')!;
+    expect(withheld.transcription).toBe('');
+    const position = verbs.findIndex((item) => item.target.entryId === withheld.id);
     expect(position).toBeGreaterThan(0);
     for (let step = 0; step < position; step += 1) click(action('next'));
     expect(one('[data-target-transcription]')).toBeNull();

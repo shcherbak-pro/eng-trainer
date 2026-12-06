@@ -1,0 +1,896 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "8f1184c4d3620e5ca95c0efad9a4d9f9d32c9ae5",
+  "overlaySha256": "192469d8d90db693470815a8f3bd624593d9be734681de5ab76b9ed5cb268611",
+  "before": {
+    "manifestSha256": "db99f2172b7c30c9ada8299ab2c3f463c4fe600b39878b150e321b3e5e57776b",
+    "scope": {
+      "packs": 14,
+      "entries": 1580,
+      "navigationBlocks": 42,
+      "recordsIncludingBlocks": 1622
+    },
+    "byType": {
+      "phrases": 638,
+      "wordIndex": 566,
+      "patterns": 7,
+      "answers": 12,
+      "drills": 15,
+      "irregularVerbs": 339,
+      "topics": 3
+    },
+    "byPack": {
+      "speaking-foundations": {
+        "entries": 178,
+        "byType": {
+          "phrases": 89,
+          "wordIndex": 89
+        },
+        "defects": {
+          "transcription-missing": 178,
+          "missing-example-translation": 89,
+          "translation-target-mismatch": 89,
+          "mixed-language-translation": 6,
+          "heteronym-review": 6,
+          "repeated-target-different-meaning": 3,
+          "repeated-target": 1
+        }
+      },
+      "presentations": {
+        "entries": 180,
+        "byType": {
+          "phrases": 90,
+          "wordIndex": 90
+        },
+        "defects": {
+          "missing-example-translation": 360,
+          "mixed-language-translation": 6,
+          "target-edit-proposal": 6
+        }
+      },
+      "agent-framework": {
+        "entries": 162,
+        "byType": {
+          "phrases": 81,
+          "wordIndex": 81
+        },
+        "defects": {
+          "missing-example-translation": 256,
+          "mixed-language-translation": 22,
+          "heteronym-review": 6,
+          "transcription-missing": 34
+        }
+      },
+      "hedging-and-linking": {
+        "entries": 48,
+        "byType": {
+          "phrases": 24,
+          "wordIndex": 24
+        },
+        "defects": {
+          "missing-example-translation": 48,
+          "nonillustrative-example": 48,
+          "mixed-notation-transcription": 10,
+          "transcription-invalid-symbols": 4,
+          "repeated-target-different-meaning": 3,
+          "repeated-target": 1
+        }
+      },
+      "personal-topics": {
+        "entries": 90,
+        "byType": {
+          "phrases": 45,
+          "wordIndex": 45
+        },
+        "defects": {
+          "transcription-invalid-symbols": 76,
+          "untranslated-example": 180,
+          "mixed-language-translation": 14,
+          "mixed-notation-transcription": 90,
+          "target-edit-proposal": 2,
+          "transcription-placeholder": 2
+        }
+      },
+      "workplace-topics": {
+        "entries": 240,
+        "byType": {
+          "phrases": 120,
+          "wordIndex": 120
+        },
+        "defects": {
+          "untranslated-example": 480,
+          "mixed-notation-transcription": 240,
+          "transcription-invalid-symbols": 170,
+          "target-edit-proposal": 2,
+          "mixed-language-translation": 82,
+          "transcription-placeholder": 2
+        }
+      },
+      "ai-certification": {
+        "entries": 234,
+        "byType": {
+          "phrases": 117,
+          "wordIndex": 117
+        },
+        "defects": {
+          "transcription-missing": 234,
+          "mixed-language-translation": 4
+        }
+      },
+      "speaking-practice": {
+        "entries": 28,
+        "byType": {
+          "patterns": 7,
+          "answers": 6,
+          "drills": 15
+        },
+        "defects": {
+          "mixed-language-translation": 8,
+          "incomplete-formula-transcription": 1,
+          "transcription-missing": 6
+        }
+      },
+      "essential-100": {
+        "entries": 100,
+        "byType": {
+          "irregularVerbs": 100
+        },
+        "defects": {
+          "instructional-labels-as-alternatives": 100,
+          "heteronym-review": 2,
+          "repeated-target": 42,
+          "repeated-target-different-meaning": 57
+        }
+      },
+      "logical-200": {
+        "entries": 200,
+        "byType": {
+          "irregularVerbs": 200
+        },
+        "defects": {
+          "transcription-placeholder": 200,
+          "untranslated-example": 400,
+          "template-example": 270,
+          "instructional-labels-as-alternatives": 200,
+          "heteronym-review": 3,
+          "unmarked-archaic-forms": 1,
+          "repeated-target": 42,
+          "repeated-target-different-meaning": 57
+        }
+      },
+      "ai-certification-verbs-contextual": {
+        "entries": 39,
+        "byType": {
+          "irregularVerbs": 39
+        },
+        "defects": {
+          "transcription-missing": 39,
+          "regular-verb-in-legacy-collection": 39
+        }
+      },
+      "conditionals": {
+        "entries": 19,
+        "byType": {
+          "phrases": 18,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 18
+        }
+      },
+      "small-talk": {
+        "entries": 37,
+        "byType": {
+          "phrases": 36,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 36,
+          "heteronym-review": 1
+        }
+      },
+      "interview-english": {
+        "entries": 25,
+        "byType": {
+          "phrases": 18,
+          "answers": 6,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 24
+        }
+      }
+    },
+    "defectsByType": {
+      "phrases": {
+        "transcription-missing": 295,
+        "missing-example-translation": 421,
+        "translation-target-mismatch": 89,
+        "mixed-language-translation": 69,
+        "heteronym-review": 7,
+        "target-edit-proposal": 5,
+        "nonillustrative-example": 24,
+        "mixed-notation-transcription": 170,
+        "transcription-invalid-symbols": 125,
+        "untranslated-example": 330,
+        "transcription-placeholder": 2,
+        "repeated-target-different-meaning": 4
+      },
+      "wordIndex": {
+        "transcription-missing": 223,
+        "heteronym-review": 6,
+        "mixed-language-translation": 65,
+        "missing-example-translation": 332,
+        "target-edit-proposal": 5,
+        "nonillustrative-example": 24,
+        "mixed-notation-transcription": 170,
+        "transcription-invalid-symbols": 125,
+        "untranslated-example": 330,
+        "transcription-placeholder": 2,
+        "repeated-target": 2,
+        "repeated-target-different-meaning": 2
+      },
+      "patterns": {
+        "mixed-language-translation": 4,
+        "incomplete-formula-transcription": 1
+      },
+      "answers": {
+        "transcription-missing": 12,
+        "mixed-language-translation": 4
+      },
+      "irregularVerbs": {
+        "instructional-labels-as-alternatives": 300,
+        "heteronym-review": 5,
+        "transcription-placeholder": 200,
+        "untranslated-example": 400,
+        "template-example": 270,
+        "unmarked-archaic-forms": 1,
+        "transcription-missing": 39,
+        "regular-verb-in-legacy-collection": 39,
+        "repeated-target": 84,
+        "repeated-target-different-meaning": 114
+      }
+    },
+    "transcriptionByType": {
+      "phrases": {
+        "missing": 295,
+        "format-admissible": 216,
+        "invalid-symbols": 125,
+        "placeholder": 2
+      },
+      "wordIndex": {
+        "missing": 223,
+        "format-admissible": 216,
+        "invalid-symbols": 125,
+        "placeholder": 2
+      },
+      "patterns": {
+        "format-admissible": 7
+      },
+      "answers": {
+        "missing": 12
+      },
+      "irregularVerbs": {
+        "format-admissible": 100,
+        "placeholder": 200,
+        "missing": 39
+      }
+    },
+    "transcriptionCoverage": {
+      "phrases": {
+        "total": 638,
+        "missing": 295,
+        "knownInvalid": 170,
+        "formatAdmissibleUnflagged": 173,
+        "needsNotationReview": 0
+      },
+      "wordIndex": {
+        "total": 566,
+        "missing": 223,
+        "knownInvalid": 170,
+        "formatAdmissibleUnflagged": 173,
+        "needsNotationReview": 0
+      },
+      "patterns": {
+        "total": 7,
+        "missing": 0,
+        "knownInvalid": 1,
+        "formatAdmissibleUnflagged": 6,
+        "needsNotationReview": 0
+      },
+      "answers": {
+        "total": 12,
+        "missing": 12,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 0,
+        "needsNotationReview": 0
+      },
+      "irregularVerbs": {
+        "total": 339,
+        "missing": 39,
+        "knownInvalid": 200,
+        "formatAdmissibleUnflagged": 100,
+        "needsNotationReview": 0
+      }
+    },
+    "categories": {
+      "heteronym-review": {
+        "severity": "warning",
+        "findings": 18,
+        "entries": 18
+      },
+      "incomplete-formula-transcription": {
+        "severity": "error",
+        "findings": 1,
+        "entries": 1
+      },
+      "instructional-labels-as-alternatives": {
+        "severity": "error",
+        "findings": 300,
+        "entries": 300
+      },
+      "missing-example-translation": {
+        "severity": "warning",
+        "findings": 753,
+        "entries": 445
+      },
+      "mixed-language-translation": {
+        "severity": "warning",
+        "findings": 142,
+        "entries": 142
+      },
+      "mixed-notation-transcription": {
+        "severity": "error",
+        "findings": 340,
+        "entries": 340
+      },
+      "nonillustrative-example": {
+        "severity": "warning",
+        "findings": 48,
+        "entries": 48
+      },
+      "regular-verb-in-legacy-collection": {
+        "severity": "warning",
+        "findings": 39,
+        "entries": 39
+      },
+      "repeated-target": {
+        "severity": "warning",
+        "findings": 86,
+        "entries": 86
+      },
+      "repeated-target-different-meaning": {
+        "severity": "warning",
+        "findings": 120,
+        "entries": 120
+      },
+      "target-edit-proposal": {
+        "severity": "warning",
+        "findings": 10,
+        "entries": 10
+      },
+      "template-example": {
+        "severity": "error",
+        "findings": 270,
+        "entries": 135
+      },
+      "transcription-invalid-symbols": {
+        "severity": "warning",
+        "findings": 250,
+        "entries": 250
+      },
+      "transcription-missing": {
+        "severity": "warning",
+        "findings": 569,
+        "entries": 569
+      },
+      "transcription-placeholder": {
+        "severity": "error",
+        "findings": 204,
+        "entries": 204
+      },
+      "translation-target-mismatch": {
+        "severity": "error",
+        "findings": 89,
+        "entries": 89
+      },
+      "unmarked-archaic-forms": {
+        "severity": "error",
+        "findings": 1,
+        "entries": 1
+      },
+      "untranslated-example": {
+        "severity": "error",
+        "findings": 1060,
+        "entries": 530
+      }
+    },
+    "definiteErrors": 2265,
+    "warnings": 2035
+  },
+  "after": {
+    "manifestSha256": "00697fcd9495590578f88c951536140232176186670496d2474487a06a1609f7",
+    "scope": {
+      "packs": 14,
+      "entries": 1580,
+      "navigationBlocks": 42,
+      "recordsIncludingBlocks": 1622
+    },
+    "byType": {
+      "phrases": 638,
+      "wordIndex": 566,
+      "patterns": 7,
+      "answers": 12,
+      "drills": 15,
+      "irregularVerbs": 339,
+      "topics": 3
+    },
+    "byPack": {
+      "speaking-foundations": {
+        "entries": 178,
+        "byType": {
+          "phrases": 89,
+          "wordIndex": 89
+        },
+        "defects": {
+          "transcription-missing": 166,
+          "heteronym-review": 6,
+          "mixed-language-translation": 4,
+          "repeated-target": 2,
+          "repeated-target-different-meaning": 2
+        }
+      },
+      "presentations": {
+        "entries": 180,
+        "byType": {
+          "phrases": 90,
+          "wordIndex": 90
+        },
+        "defects": {
+          "target-edit-proposal": 6
+        }
+      },
+      "agent-framework": {
+        "entries": 162,
+        "byType": {
+          "phrases": 81,
+          "wordIndex": 81
+        },
+        "defects": {
+          "heteronym-review": 6,
+          "transcription-missing": 34
+        }
+      },
+      "hedging-and-linking": {
+        "entries": 48,
+        "byType": {
+          "phrases": 24,
+          "wordIndex": 24
+        },
+        "defects": {
+          "nonillustrative-example": 48,
+          "transcription-missing": 10,
+          "repeated-target": 2,
+          "repeated-target-different-meaning": 2
+        }
+      },
+      "personal-topics": {
+        "entries": 90,
+        "byType": {
+          "phrases": 45,
+          "wordIndex": 45
+        },
+        "defects": {
+          "transcription-missing": 90,
+          "target-edit-proposal": 2
+        }
+      },
+      "workplace-topics": {
+        "entries": 240,
+        "byType": {
+          "phrases": 120,
+          "wordIndex": 120
+        },
+        "defects": {
+          "transcription-missing": 240,
+          "target-edit-proposal": 2
+        }
+      },
+      "ai-certification": {
+        "entries": 234,
+        "byType": {
+          "phrases": 117,
+          "wordIndex": 117
+        },
+        "defects": {
+          "transcription-missing": 234,
+          "mixed-language-translation": 4
+        }
+      },
+      "speaking-practice": {
+        "entries": 28,
+        "byType": {
+          "patterns": 7,
+          "answers": 6,
+          "drills": 15
+        },
+        "defects": {
+          "transcription-missing": 7
+        }
+      },
+      "essential-100": {
+        "entries": 100,
+        "byType": {
+          "irregularVerbs": 100
+        },
+        "defects": {
+          "heteronym-review": 2,
+          "repeated-target": 44,
+          "repeated-target-different-meaning": 55
+        }
+      },
+      "logical-200": {
+        "entries": 200,
+        "byType": {
+          "irregularVerbs": 200
+        },
+        "defects": {
+          "heteronym-review": 3,
+          "transcription-missing": 5,
+          "mixed-language-translation": 1,
+          "repeated-target": 44,
+          "repeated-target-different-meaning": 55
+        }
+      },
+      "ai-certification-verbs-contextual": {
+        "entries": 39,
+        "byType": {
+          "irregularVerbs": 39
+        },
+        "defects": {
+          "regular-verb-in-legacy-collection": 39,
+          "transcription-missing": 1
+        }
+      },
+      "conditionals": {
+        "entries": 19,
+        "byType": {
+          "phrases": 18,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 18
+        }
+      },
+      "small-talk": {
+        "entries": 37,
+        "byType": {
+          "phrases": 36,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 36,
+          "heteronym-review": 1
+        }
+      },
+      "interview-english": {
+        "entries": 25,
+        "byType": {
+          "phrases": 18,
+          "answers": 6,
+          "topics": 1
+        },
+        "defects": {
+          "transcription-missing": 24
+        }
+      }
+    },
+    "defectsByType": {
+      "phrases": {
+        "transcription-missing": 459,
+        "heteronym-review": 7,
+        "mixed-language-translation": 4,
+        "target-edit-proposal": 5,
+        "nonillustrative-example": 24,
+        "repeated-target": 2,
+        "repeated-target-different-meaning": 2
+      },
+      "wordIndex": {
+        "transcription-missing": 387,
+        "heteronym-review": 6,
+        "mixed-language-translation": 4,
+        "target-edit-proposal": 5,
+        "nonillustrative-example": 24,
+        "repeated-target": 2,
+        "repeated-target-different-meaning": 2
+      },
+      "patterns": {
+        "transcription-missing": 1
+      },
+      "answers": {
+        "transcription-missing": 12
+      },
+      "irregularVerbs": {
+        "heteronym-review": 5,
+        "transcription-missing": 6,
+        "mixed-language-translation": 1,
+        "regular-verb-in-legacy-collection": 39,
+        "repeated-target": 88,
+        "repeated-target-different-meaning": 110
+      }
+    },
+    "transcriptionByType": {
+      "phrases": {
+        "missing": 459,
+        "format-admissible": 179
+      },
+      "wordIndex": {
+        "missing": 387,
+        "format-admissible": 179
+      },
+      "patterns": {
+        "format-admissible": 6,
+        "missing": 1
+      },
+      "answers": {
+        "missing": 12
+      },
+      "irregularVerbs": {
+        "format-admissible": 333,
+        "missing": 6
+      }
+    },
+    "transcriptionCoverage": {
+      "phrases": {
+        "total": 638,
+        "missing": 459,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 179,
+        "needsNotationReview": 0
+      },
+      "wordIndex": {
+        "total": 566,
+        "missing": 387,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 179,
+        "needsNotationReview": 0
+      },
+      "patterns": {
+        "total": 7,
+        "missing": 1,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 6,
+        "needsNotationReview": 0
+      },
+      "answers": {
+        "total": 12,
+        "missing": 12,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 0,
+        "needsNotationReview": 0
+      },
+      "irregularVerbs": {
+        "total": 339,
+        "missing": 6,
+        "knownInvalid": 0,
+        "formatAdmissibleUnflagged": 333,
+        "needsNotationReview": 0
+      }
+    },
+    "categories": {
+      "heteronym-review": {
+        "severity": "warning",
+        "findings": 18,
+        "entries": 18
+      },
+      "mixed-language-translation": {
+        "severity": "warning",
+        "findings": 9,
+        "entries": 9
+      },
+      "nonillustrative-example": {
+        "severity": "warning",
+        "findings": 48,
+        "entries": 48
+      },
+      "regular-verb-in-legacy-collection": {
+        "severity": "warning",
+        "findings": 39,
+        "entries": 39
+      },
+      "repeated-target": {
+        "severity": "warning",
+        "findings": 92,
+        "entries": 92
+      },
+      "repeated-target-different-meaning": {
+        "severity": "warning",
+        "findings": 114,
+        "entries": 114
+      },
+      "target-edit-proposal": {
+        "severity": "warning",
+        "findings": 10,
+        "entries": 10
+      },
+      "transcription-missing": {
+        "severity": "warning",
+        "findings": 865,
+        "entries": 865
+      }
+    },
+    "definiteErrors": 0,
+    "warnings": 1195
+  },
+  "corrections": {
+    "fieldChanges": 2766,
+    "affectedRecords": 1159,
+    "byCollection": {
+      "phrases": 877,
+      "wordIndex": 892,
+      "irregularVerbs": 988,
+      "patterns": 5,
+      "answers": 4
+    },
+    "translationFields": 460,
+    "exampleArrays": 1004,
+    "replacedOrAssociatedExampleSlots": 1851,
+    "removedMisfiledAlternatives": 300,
+    "grammaticalFormTextChanges": 0
+  },
+  "provenance": {
+    "sourceCheckedVerbRecords": 233,
+    "sourceCheckedIsolatedWords": 6,
+    "isolatedWordDisplayRecords": 12,
+    "retainedLegacyVerbRecords": 100,
+    "withheld": [
+      {
+        "id": "iv200-095-awake",
+        "base": "awake",
+        "reason": "No directly attested rhotic US transcription for awoken in the inspected sources; the available IPA is British. Do not silently convert its accent."
+      },
+      {
+        "id": "iv200-144-beget",
+        "base": "beget",
+        "reason": "CMU begot/begotten and the available British-only IPA need further accent and vowel review."
+      },
+      {
+        "id": "iv200-165-retell",
+        "base": "retell",
+        "reason": "No pronunciation supplied for retold in the inspected sources."
+      },
+      {
+        "id": "iv200-189-alight",
+        "base": "alight",
+        "reason": "No pronunciation supplied for alit in the inspected sources."
+      },
+      {
+        "id": "iv200-191-backbite",
+        "base": "backbite",
+        "reason": "No pronunciation supplied for backbit/backbitten in the inspected sources."
+      },
+      {
+        "id": "iv-ai-certification-010-remediate",
+        "base": "remediate",
+        "reason": "No pronunciation supplied for remediated; the headword candidates also distinguish verb and adjective-like endings."
+      }
+    ],
+    "independentLinguisticCertification": false
+  },
+  "retainedTopicTemplates": {
+    "phraseExamples": 330,
+    "phraseRecords": 165,
+    "vocabularyMirrorExamples": 330,
+    "distinctContinuations": 22,
+    "continuations": [
+      {
+        "text": "For example, I clarify priorities before starting a task.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, I often connect technical decisions with business value.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, I try to learn from feedback and real project challenges.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, I try to protect personal time after work.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, I try to separate the problem from the person.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, I usually break a complex problem into smaller tasks.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, a good leader creates clarity for the team.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, asynchronous updates help people in different time zones.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, clear ownership helps the team move faster.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, hobbies help me recharge after an intense work week.",
+        "occurrences": 15
+      },
+      {
+        "text": "For example, remote work requires clear written communication.",
+        "occurrences": 15
+      },
+      {
+        "text": "It also keeps everyone aligned without unnecessary meetings.",
+        "occurrences": 15
+      },
+      {
+        "text": "It also reduces misunderstandings during implementation.",
+        "occurrences": 15
+      },
+      {
+        "text": "It helps me stay productive in the long run.",
+        "occurrences": 15
+      },
+      {
+        "text": "It works well when people are proactive and organized.",
+        "occurrences": 15
+      },
+      {
+        "text": "They also improve my creativity and focus.",
+        "occurrences": 15
+      },
+      {
+        "text": "This helps me grow as a developer and as a teammate.",
+        "occurrences": 15
+      },
+      {
+        "text": "This helps me present my experience in a clear way.",
+        "occurrences": 15
+      },
+      {
+        "text": "This helps me stay calm and focused.",
+        "occurrences": 15
+      },
+      {
+        "text": "This helps people feel more confident and responsible.",
+        "occurrences": 15
+      },
+      {
+        "text": "This helps the team solve issues without damaging trust.",
+        "occurrences": 15
+      },
+      {
+        "text": "This makes my planning more realistic.",
+        "occurrences": 15
+      }
+    ],
+    "classification": "Review risks, except the explicitly identified circular example; not 330 independently established grammatical errors."
+  },
+  "mirrors": {
+    "checked": 566,
+    "intentionalExampleDifferences": 89
+  },
+  "compatibility": {
+    "entryCountsIdentical": true,
+    "blockAndTopicReferencesIdentical": true,
+    "spokenTargetOccurrences": 2682,
+    "spokenTargetsIdentical": true,
+    "spokenTargetRevisionsIdentical": true
+  },
+  "interpretation": [
+    "Counts include linked phrase and word records separately; they are not counts of unique English strings.",
+    "Defect categories overlap. Findings count field occurrences; entries count distinct affected records.",
+    "Format-admissible coverage is a syntactic measure, not proof of linguistically correct or connected-speech IPA. Source-checked is reported separately.",
+    "Grammatical-form text changes and retained essential-100 IPA are measured against the released catalog, not hard-coded.",
+    "untranslated-example counts copied whole English examples longer than 15 characters or whole opening targets longer than 20 characters within Ukrainian; it does not count every English loanword or guarantee fully Ukrainian text.",
+    "Missing optional example translations, when present, and unverified IPA are reported as warnings. No generated candidate is promoted solely to raise coverage."
+  ]
+}

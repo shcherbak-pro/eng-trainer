@@ -233,7 +233,7 @@ describeExperimental('spoken targets: the released catalog', () => {
     expect(text.translation).not.toBe('');
     expect(text.source).toBe('');
     const example = items.find((item) => item.target.entryId === 'phrase-077')!;
-    expect(example).toMatchObject({ translation: '', source: 'may have + V3' });
+    expect(example).toMatchObject({ translation: 'Клієнт, можливо, пропустив апдейт.', source: 'may have + V3' });
     expect(Object.keys(KIND_LABELS).sort()).toEqual(['example', 'frame', 'text', 'verb-base', 'verb-forms', 'verb-past-participle', 'verb-past-simple']);
   });
 });

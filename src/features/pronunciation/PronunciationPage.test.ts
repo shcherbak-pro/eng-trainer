@@ -8,6 +8,9 @@ import PronunciationPage from './PronunciationPage.svelte';
 import type { Installation } from './models/store';
 import { KIND_LABELS, practiceGroups } from './practiceItems';
 import type { PracticeSession, PracticeState, StorageView } from './session';
+import modelLicenceUrl from './licences/moonshine-LICENSE.txt?url&no-inline';
+import runtimeLicenceUrl from './licences/onnxruntime-LICENSE.txt?url&no-inline';
+import runtimeNoticesUrl from './licences/onnxruntime-ThirdPartyNotices.txt?url&no-inline';
 
 /**
  * The Pronunciation screen with a session under the test's control (ENG-V3-02 stage A,
@@ -154,15 +157,21 @@ describeExperimental('Pronunciation screen', () => {
     expect(guide('report')).toContain('Leave out personal data.');
   });
 
-  it('links to the licence notices of the model and of the runtime, as files of this application', () => {
+  it('links to the model, runtime and separate learning-content notices, as files of this application', () => {
     open();
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-model-fact="licences"] a')];
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-model-fact="licences"] a[data-licence]')];
     expect(links.map((link) => link.dataset.licence)).toEqual(['model', 'runtime', 'runtime-third-party']);
     expect(links.map((link) => link.textContent)).toEqual(['Moonshine model: MIT licence', 'ONNX Runtime: MIT licence', 'ONNX Runtime: third-party notices']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([modelLicenceUrl, runtimeLicenceUrl, runtimeNoticesUrl]);
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/licences\/(?:moonshine-LICENSE|onnxruntime-LICENSE|onnxruntime-ThirdPartyNotices)[\w.-]*\.txt/);
       expect(link.getAttribute('href')).not.toMatch(/^[a-z]+:/);
     }
+    const contentLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-model-fact="licences"] a[data-content-licences]')];
+    expect(contentLinks.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Learning content sources and licences: CMUdict and Wiktionary', '/eng-trainer/v3/licenses/content/']
+    ]);
+    expect([...root.querySelectorAll('[data-model-fact="licences"] a')]).toEqual([...links, ...contentLinks]);
   });
 
   it('names the pinned model and runtime, the product and its database, and the other versions', () => {

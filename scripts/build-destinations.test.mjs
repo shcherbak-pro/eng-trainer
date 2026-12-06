@@ -30,7 +30,7 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const installed = (name) => JSON.parse(readFileSync(join(sourceRoot, 'node_modules', name, 'package.json'), 'utf8')).version;
 
 /** The application as it is built: everything a build reads, and everything it must not harm. */
-const APPLICATION = ['index.html', 'src', 'public', 'content', 'scripts', 'v1', 'package.json', 'package-lock.json', 'site.config.json', 'svelte.config.js', 'tsconfig.json', 'tsconfig.node.json', 'vite.config.ts', 'vitest.config.ts'];
+const APPLICATION = ['index.html', 'src', 'public', 'content', 'docs/content-quality', 'scripts', 'v1', 'package.json', 'package-lock.json', 'site.config.json', 'svelte.config.js', 'tsconfig.json', 'tsconfig.node.json', 'vite.config.ts', 'vitest.config.ts'];
 /** Installed packages and build output of the v1 project are not part of a copy. */
 const NOT_COPIED = new Set(['node_modules', 'dist']);
 /** Marks a folder as a copy. No build of these tests starts in a folder without it. */
