@@ -92,7 +92,7 @@ export const RESET_PROGRESS_SUMMARY: { clears: ResetItem[]; keeps: string[] } = 
     { label: 'Your Learn passes and the selected pass', progressKeys: ['learnPasses', 'selectedLearnPassId'] },
     { label: 'Your place in every flashcard deck', progressKeys: ['flashcardSessions'] },
     {
-      label: 'Preferences: filters, list sizes, open panels, deck choice, listening repeats and the last page you opened',
+      label: __ENG_PRONUNCIATION__ ? 'Preferences: filters, list sizes, open panels, deck choice, listening repeats, reference voice and speed, and the last page you opened' : 'Preferences: filters, list sizes, open panels, deck choice, listening repeats and the last page you opened',
       settingKeys: SETTING_KEYS.filter((key) => key !== 'theme')
     }
   ],

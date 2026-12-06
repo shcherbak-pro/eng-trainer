@@ -9,8 +9,8 @@
    * limits, and where to report a problem).
    *
    * The learner picks a phrase, records it and reads what the recognizer heard. The
-   * recognizer is a downloaded model that runs on this device. Nothing is scored,
-   * compared or saved, and nothing is marked as learned.
+   * recognizer is a downloaded model that runs on this device. A separate comparison
+   * aligns written words. Recordings and results are not saved; nothing is scored or marked as learned.
    *
    * Storage (ENG-V3-R1B). The model shares the browser's storage for this site with the
    * learning data of every version. So this screen says what the browser reports about
@@ -34,8 +34,8 @@
    * Practice (ENG-V3-03A). What is to be said stands in one card, the reference: the text, the
    * transcription and the translation that the learning material has for exactly that text, and
    * a control that reads it aloud with a voice of this device. What the recognizer heard stands
-   * in another card, under its own heading. The two are never laid over each other, compared or
-   * counted: there is no mark and no number for a pronunciation. An entry with several spoken
+   * in another card, under its own heading. ENG-V3-03B adds a separate text comparison;
+   * there is no mark and no number for a pronunciation. An entry with several spoken
    * forms, such as an irregular verb, offers each form by itself. Under a result there are two
    * ways on: the same text again, or the next one.
    *
@@ -47,6 +47,9 @@
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
   import Notice from '../../shared/ui/Notice.svelte';
+  import { settings, setReferencePreferences } from '../../state/settings';
+  import { DEFAULT_REFERENCE_RATE, MAX_REFERENCE_RATE, MIN_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
+  import RecognitionComparison from './RecognitionComparison.svelte';
   import { browserCaptureEnvironment, createRecorder } from './capture/capture';
   import { MAX_SECONDS } from './capture/levels';
   import { MODEL, RUNTIME, TOTAL_BYTES } from './models/pinned';
@@ -74,6 +77,8 @@
   const reference = (createReference ?? createReferenceSpeech)();
   let referenceState: ReferenceState;
   const forgetReference = reference.subscribe((next) => (referenceState = next));
+  $: reference.configure({ referenceVoice: $settings.referenceVoice ?? '', referenceRate: $settings.referenceRate ?? DEFAULT_REFERENCE_RATE });
+  $: savedVoice = readVoiceIdentity(referenceState.preferredId);
 
   function browserSession(): PracticeSession {
     // Offered on this computer's loopback address and on the approved deployment, nowhere else.
@@ -500,6 +505,24 @@
         {#if item.source}
           <p class="muted" data-target-source>From: <span lang="en" translate="no">{item.source}</span>{#if item.sourceTranscription}{' '}<span class="ipa" translate="no" data-source-transcription>{item.sourceTranscription}</span>{/if}{#if item.sourceTranslation}{' · '}<span lang="uk" data-source-translation>{item.sourceTranslation}</span>{/if}</p>
         {/if}
+        <div class="reference-settings">
+          <label class="group-choice">
+            <span>Reference voice</span>
+            <select value={referenceState.preferredId} on:change={(event) => setReferencePreferences({ referenceVoice: event.currentTarget.value })} disabled={busy || referenceState.availability === 'unsupported'} data-control="reference-voice">
+              <option value="">Default local English voice</option>
+              {#each referenceState.voices as voice (voice.id)}
+                <option value={voice.id}>{voice.name} ({voice.lang})</option>
+              {/each}
+              {#if savedVoice && referenceState.availability === 'unavailable-voice'}
+                <option value={referenceState.preferredId} disabled>{savedVoice.name} ({savedVoice.lang}) — unavailable</option>
+              {/if}
+            </select>
+          </label>
+          <label class="group-choice">
+            <span>Reference speed: <span data-reference-rate>{referenceState.rate.toFixed(2)}×</span></span>
+            <input type="range" min={MIN_REFERENCE_RATE} max={MAX_REFERENCE_RATE} step="0.01" value={referenceState.rate} aria-valuetext={`${referenceState.rate.toFixed(2)} times normal speed`} on:input={(event) => setReferencePreferences({ referenceRate: Number(event.currentTarget.value) })} disabled={busy} data-control="reference-rate" />
+          </label>
+        </div>
         <div class="row-actions">
           {#if referenceState.availability === 'ready'}
             <Button size="sm" icon="listen" onClick={listen} disabled={busy || Boolean(variant.referenceUnavailable)} aria-describedby={variant.referenceUnavailable ? 'reference-unavailable' : undefined} data-action="listen">{referenceState.speaking ? 'Listen again' : 'Listen'}</Button>
@@ -520,6 +543,8 @@
             Listen reads the {saying} aloud with a voice of this device (<span translate="no">{referenceState.voice}</span>). It is a synthetic voice, not a recording of a speaker.
           {:else if referenceState.availability === 'no-voice'}
             There is nothing to listen to here: this browser offers no English voice that runs on this device. A voice that would send the text to a server is not used.
+          {:else if referenceState.availability === 'unavailable-voice'}
+            The saved voice <span translate="no">{savedVoice?.name} ({savedVoice?.lang})</span> is unavailable as a local English voice. Connect or enable it, or choose another local voice above. Playback will not use a different voice in its place.
           {:else}
             There is nothing to listen to here: this browser cannot read text aloud.
           {/if}
@@ -592,6 +617,9 @@
             <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
             <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
           </div>
+          {#if !busy}
+            <RecognitionComparison reference={variant.target.text} recognized={state.outcome.text} />
+          {/if}
         {:else if state.outcome?.kind === 'empty'}
           <div class="heard" data-recognized>
             <p class="heard__label">The recognizer gave no words:</p>

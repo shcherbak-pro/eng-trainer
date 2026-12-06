@@ -275,9 +275,11 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/features/pronunciation/PronunciationPage.svelte __ENG_VERSION_LINKS__',
     'src/features/pronunciation/recognition/localMl.ts __SITE_BASE__',
     'src/features/settings/SettingsPage.svelte __SITE_BASE__',
+    'src/state/index.ts __ENG_PRONUNCIATION__',
     'src/state/persistence.ts __ENG_BACKUP__',
     'src/state/progress.ts __ENG_BACKUP__',
     'src/state/settings.ts __ENG_BACKUP__',
+    'src/state/settings.ts __ENG_PRONUNCIATION__',
     'src/storage/database.ts __ENG_DATABASE__',
     'src/storage/database.ts __ENG_PRODUCT__'
   ]);
@@ -352,6 +354,7 @@ const withoutComments = (code) => code.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->
 test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, file by file', () => {
   assert.deepEqual(featureSources.map((file) => file.slice('src/features/pronunciation/'.length)), [
     'PronunciationPage.svelte',
+    'RecognitionComparison.svelte',
     'audio.ts',
     'capture/capture.ts',
     'capture/levels.ts',
@@ -378,7 +381,8 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'recognition/types.ts',
     'referenceSpeech.ts',
     'session.ts',
-    'spokenTarget.js'
+    'spokenTarget.js',
+    'wordAlignment.ts'
   ]);
 });
 
@@ -621,7 +625,8 @@ test('ENG-V3-03A: the reference is read aloud by a voice of this device only, in
   assert.deepEqual(filesWith(/speechSynthesis|SpeechSynthesisUtterance/), ['referenceSpeech.ts']);
   assert.deepEqual(filesWith(/shared\/speech\/speech'|SpeakButton|SectionSpeechControl/), []);
   // The voice: English, and on this device by the browser's own word. A voice that does not say so is not taken.
-  assert.ok(reference.includes("voices.filter((voice) => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang))"));
+  assert.ok(reference.includes("voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang)"));
+  assert.ok(reference.includes('synthesis.getVoices().filter(eligible)'));
   assert.equal(reference.split('localService').length - 1, 2, 'the type and the one test');
   // Nothing is spoken without that voice, and the utterance names it.
   assert.match(reference, /if \(disposed \|\| !synthesis \|\| !createUtterance \|\| !voice \|\| !words\) return false;/);
@@ -629,7 +634,7 @@ test('ENG-V3-03A: the reference is read aloud by a voice of this device only, in
   assert.equal(reference.split('synthesis.speak(').length - 1, 1);
   // It requests nothing, keeps nothing, and gets no recording and no recognized text.
   assert.doesNotMatch(reference, /\bfetch\b|XMLHttpRequest|WebSocket|caches|indexedDB|localStorage|sessionStorage|getUserMedia|Float32Array|outcome|heard/);
-  assert.deepEqual([...reference.matchAll(/^import .*$/gm)].map((match) => match[0]), ["import { stopSectionSpeech } from '../../shared/speech/sectionSpeech';", "import { spokenText } from './spokenTarget.js';"]);
+  assert.deepEqual([...reference.matchAll(/^import .*$/gm)].map((match) => match[0].replace(/\{[^}]*\}/, '{…}')), ["import {…} from '../../shared/speech/sectionSpeech';", "import {…} from '../../state/referencePreferences';", "import {…} from './spokenTarget.js';"]);
 
   // The screen: one control reads the reference, on a click, with the text to say. It does nothing while a recording runs.
   assert.equal(page.split('reference.speak(').length - 1, 1);
@@ -653,13 +658,17 @@ test('ENG-V3-03A: transcriptions come from the learning material, and the screen
   assert.doesNotMatch(items, /\bfetch\b|import\(|https?:/);
   assert.doesNotMatch(items, /[\u0250-\u02ff\u1d00-\u1dbf]/, 'no phonetic character is written in the source');
   assert.doesNotMatch(page, /[\u0250-\u02ff\u1d00-\u1dbf]/);
-  // The reference and the recognizer's text are shown in two places, and neither is put next to the other for a comparison.
+  // Original texts stay separate. ENG-V3-03B adds one explicitly labeled text comparison.
   assert.equal(page.split('data-target-text').length - 1, 1);
   assert.equal(page.split('data-heard-text').length - 1, 2, 'a text, and "(no words)"');
   const referenceCard = page.slice(page.indexOf('<article class="prompt-card"'), page.indexOf('</article>'));
   assert.doesNotMatch(referenceCard, /state\.outcome|heard/);
   const result = page.slice(page.indexOf('data-outcome={state.outcome?.kind'), page.indexOf('</section>', page.indexOf('data-outcome={state.outcome?.kind')));
-  assert.doesNotMatch(result, /variant\.target|item\.target|transcription/);
+  const comparison = '<RecognitionComparison reference={variant.target.text} recognized={state.outcome.text} />';
+  assert.equal(result.split(comparison).length - 1, 1);
+  assert.doesNotMatch(result.replace(comparison, ''), /variant\.target|item\.target|transcription/);
+  assert.match(code.get('RecognitionComparison.svelte'), /Matching words do not prove correct pronunciation/);
+  assert.doesNotMatch(code.get('wordAlignment.ts'), /\bimport\b|Float32Array|fetch|persist|audio/i);
   // No number for a pronunciation, and no verdict: nothing computes one, and no word of one is on the screen.
   for (const [path, source] of code) {
     assert.doesNotMatch(source, /levenshtein|similarity|accuracy|\bpercent(?:age)?\b|wordErrorRate/i, path);

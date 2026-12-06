@@ -2,6 +2,7 @@ import { collectionInfo, validateEntry } from '../../collections/format';
 import { readCollections } from '../../collections/service';
 import { PROGRESS_KEYS, readProgress } from '../../state/progress';
 import { SETTING_KEYS, readSettings, type SettingKey } from '../../state/settings';
+import { REFERENCE_SETTING_KEYS } from '../../state/referencePreferences';
 import { META_CREATED_AT_KEY, META_SCHEMA_KEY, META_STORE_NAME, STORE_NAMES, type StoreName, type StoredRecords } from '../../storage/database';
 import {
   BackupError,
@@ -87,9 +88,9 @@ function checkFlashcardSessions(pairs: StorePairs, fail: (message: string) => ne
   }
 }
 
-function checkSettings(pairs: StorePairs, fail: (message: string) => never): void {
+function checkSettings(product: DatabaseProduct, pairs: StorePairs, fail: (message: string) => never): void {
   for (const [key, value] of pairs) {
-    if (!(SETTING_KEYS as string[]).includes(key)) fail(`settings: "${key}" is not a preference of this application.`);
+    if (!(SETTING_KEYS as string[]).includes(key) || (product !== EXPERIMENTAL_PRODUCT && (REFERENCE_SETTING_KEYS as readonly string[]).includes(key))) fail(`settings: "${key}" is not a preference of this application.`);
     // A value the reader does not accept is replaced by the default. An accepted one is returned as it is.
     if (readSettings(only('settings', key, value))[key as SettingKey] !== value) fail(`settings: "${key}" has a value that the application does not accept.`);
   }
@@ -132,7 +133,7 @@ export function checkDatabaseRecords(product: DatabaseProduct, section: Database
   checkProgress(section.stores.progress, fail);
   checkLearnPasses(section.stores.learnPasses, fail);
   checkFlashcardSessions(section.stores.flashcardSessions, fail);
-  checkSettings(section.stores.settings, fail);
+  checkSettings(product, section.stores.settings, fail);
   checkCollections(toStoredRecords(section.stores), fail);
   if (product === EXPERIMENTAL_PRODUCT) checkMeta(section.stores[META_STORE_NAME], DATABASE_SCHEMAS[product].schemaVersion, fail);
 }

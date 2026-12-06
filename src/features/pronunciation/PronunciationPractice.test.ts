@@ -59,7 +59,7 @@ function fakeSession(initial: Partial<PracticeState> = {}) {
 }
 
 function fakeReference(initial: Partial<ReferenceState> = {}) {
-  let state: ReferenceState = { availability: 'ready', voice: 'Device voice', speaking: false, ...initial };
+  let state: ReferenceState = { availability: 'ready', voice: 'Device voice', voices: [], selectedId: null, preferredId: '', rate: 0.88, speaking: false, ...initial };
   const listeners = new Set<(state: ReferenceState) => void>();
   const calls: string[] = [];
   const set = (next: Partial<ReferenceState>): void => {
@@ -67,6 +67,7 @@ function fakeReference(initial: Partial<ReferenceState> = {}) {
     for (const listener of listeners) listener(state);
   };
   const reference: ReferenceSpeech = {
+    configure: () => undefined,
     subscribe(run) {
       listeners.add(run);
       run(state);
@@ -422,12 +423,36 @@ describeExperimental('Pronunciation screen: practice', () => {
     // The reference shows nothing of the recognizer's text, and the result nothing of the reference.
     expect(text(reference)).not.toContain('Coast');
     expect(text(recognized)).not.toContain(text(one('[data-target-text]')));
-    // No marking of differences, and no mark for the speaker: no highlighted words, no number, no verdict.
+    // ENG-V3-03B compares text in a third region; the original cards remain intact.
+    const comparison = one('[data-comparison]')!;
+    expect(reference.contains(comparison)).toBe(false);
+    expect(recognized.contains(comparison)).toBe(false);
+    expect(comparison.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
     expect(root.querySelector('mark, ins, del, [data-diff], [data-score], [data-match]')).toBeNull();
-    // The one sentence that names such words says what the result is not.
+    // Only these exact cautions may name words that would otherwise imply a verdict.
     const caution = 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.';
     const panel = text(one('section[aria-labelledby="say-this"]'));
     expect(panel).toContain(caution);
-    expect(panel.replace(caution, '')).not.toMatch(/\d\s?%|\bpoints?\b|\bscore\b|\bcorrect\b|\bincorrect\b|\bwrong\b|\bwell done\b|\bmatch(?:es|ed)?\b|\bmistakes?\b/i);
+    const comparisonCaution = 'This compares written words. Matching words do not prove correct pronunciation. Differences can come from the recognizer; they are not a verdict about your speech.';
+    expect(panel).toContain(comparisonCaution);
+    expect(panel.replace(caution, '').replace(comparisonCaution, '')).not.toMatch(/\d\s?%|\bpoints?\b|\bscore\b|\bcorrect\b|\bincorrect\b|\bwrong\b|\bwell done\b|\bmatch(?:es|ed)?\b|\bmistakes?\b/i);
+  });
+
+  it('compares only a completed transcript; empty, unavailable and failed captures have no word verdicts', () => {
+    open();
+    const outcomes: PracticeState['outcome'][] = [null, { kind: 'empty', ...TIMING }, { kind: 'failed', message: 'Worker failed' }, { kind: 'unable', message: 'Unavailable' }, { kind: 'no-activity', reason: 'brief', message: 'No speech', recordedSeconds: 1 }];
+    for (const outcome of outcomes) {
+      fake.set({ outcome });
+      expect(one('[data-comparison]')).toBeNull();
+    }
+    fake.set({ outcome: { kind: 'heard', text: ' ... ', ...TIMING } });
+    expect(one('[data-comparison-unavailable]')).not.toBeNull();
+    expect(one('[data-relation]')).toBeNull();
+    const target = text(one('[data-target-text]'));
+    fake.set({ outcome: { kind: 'heard', text: target, ...TIMING } });
+    expect(root.querySelectorAll('[data-relation="matching"]').length).toBeGreaterThan(0);
+    expect(one('[data-relation="substituted"]')).toBeNull();
+    fake.set({ phase: 'recording' });
+    expect(one('[data-comparison]')).toBeNull();
   });
 });
