@@ -27,6 +27,7 @@ import { assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
 import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, SPEECH_SCREEN, compareInventory, inventory, readLocks, reportGates, runProductGates } from './product-gates.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
+import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
 import {
   EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT,
   appProducts, loadSiteConfig, productBuild, publishedRoutes, repoRoot, routeOf, routeUrl, validateSiteConfig
@@ -38,6 +39,8 @@ process.chdir(realpathSync.native(repoRoot));
 
 const committed = loadSiteConfig();
 const locks = readLocks();
+// Source validation and expected bytes are independent of both generated arrangements.
+const expectedV3 = await prepareV3RehearsalContent();
 const problems = [];
 const report = { promoted: {}, rollback: {} };
 const check = (ok, message) => {
@@ -115,7 +118,7 @@ const siteBase = promoted.base;
 const v1Url = routeUrl(promoted, routeOf(promoted, LEGACY_PRODUCT));
 const promotedFiles = await inventory(join(repoRoot, promotedSite));
 const under = (path) => promotedFiles.filter((file) => file.path.startsWith(path)).map((file) => ({ ...file, path: file.path.slice(path.length) }));
-const catalog = [
+const releasedCatalog = [
   { path: 'data/manifest.json', bytes: locks.catalogLock.manifestBytes, sha256: locks.catalogLock.manifestSha256 },
   ...locks.catalogLock.packs.map((pack) => ({ path: `data/${pack.url}`, bytes: pack.bytes, sha256: pack.sha256 }))
 ];
@@ -131,7 +134,7 @@ const catalog = [
   check(scripts.length === 1 && stylesheets.length === 1, `stable-v2 at v2/: one script and one stylesheet, no lazy chunk (${scripts.length} script, ${stylesheets.length} stylesheet)`);
   const tokens = [...FEATURE_TOKENS, ...EXPERIMENTAL_TOKENS].filter((token) => containing(code, token).length);
   check(tokens.length === 0, `stable-v2 at v2/: no speech, model, Worker or experimental-product token${tokens.length ? ` (found ${tokens.join(', ')})` : ''}`);
-  check(compareInventory(files.filter((file) => file.path.startsWith('data/')), catalog).length === 0, 'stable-v2 at v2/: the released manifest and all 14 packs');
+  check(compareInventory(files.filter((file) => file.path.startsWith('data/')), releasedCatalog).length === 0, 'stable-v2 at v2/: the released manifest and all 14 packs');
   check(containing(code, `"${v1Url}"`).length > 0 && containing(code, `${siteBase}v2/v1/`).length === 0, `stable-v2 at v2/: links to v1 at the site base (${v1Url}), not below its own path`);
   check(containing(code, `${siteBase}v2/#index`).length > 0, `stable-v2 at v2/: the brand link is ${siteBase}v2/#index`);
   check(containing(code, `${siteBase}v2/data/`).length > 0, `stable-v2 at v2/: content is loaded from ${siteBase}v2/data/`);
@@ -166,7 +169,10 @@ const catalog = [
   check(html.includes(`<meta name="eng-trainer-product" content="${EXPERIMENTAL_PRODUCT}">`), 'experimental-v3 at the root: the entry page still names its product');
   check(lazy.filter((file) => file.text.includes(SPEECH_SCREEN)).length === 1, 'experimental-v3 at the root: the Pronunciation screen is still a lazily loaded file');
   check(backupFiles.length === 1 && containing(backupFiles, 'eng-trainer-v2').length === 1, 'experimental-v3 at the root: the Backup screen is still a lazily loaded file, and still reads the stable database by its name');
-  check(compareInventory(files.filter((file) => file.path.startsWith('data/')), catalog).length === 0, 'experimental-v3 at the root: the released manifest and all 14 packs');
+  const contentProblems = checkV3RehearsalCatalog(files, expectedV3);
+  check(contentProblems.length === 0, `experimental-v3 at the root: exact manifest and all ${expectedV3.catalog.length - 1} packs from the independently validated v3 sources${contentProblems.length ? ` (${contentProblems.join('; ')})` : ''}`);
+  const attributionProblems = await checkV3RehearsalAttribution({ dir, files, base: siteBase, expected: expectedV3 });
+  check(attributionProblems.length === 0, `experimental-v3 at the root: both content attribution links follow its base; content and model/runtime notices match their sources${attributionProblems.length ? ` (${attributionProblems.join('; ')})` : ''}`);
   check(containing(code, `"${v1Url}"`).length > 0, `experimental-v3 at the root: links to v1 at ${v1Url}`);
   // One statement names the old address on purpose (ENG-V3-PREVIEW-01): the approved deployment, the only
   // published place where a model download is offered (downloadLocation.ts). It is a comparison, not a link,
@@ -208,6 +214,10 @@ const gatesPass = reportGates(gates, (line) => console.log(`      ${line}`));
 check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${locks.siteLock.files.length} released files exactly${publishedRoutes(committed).some((route) => route.product === EXPERIMENTAL_PRODUCT) ? ', and below v3/ the experimental build with its declared model files' : ''}`);
 {
   const rebuilt = await inventory(join(repoRoot, rollbackBuilds[EXPERIMENTAL_PRODUCT]));
+  const contentProblems = checkV3RehearsalCatalog(rebuilt, expectedV3);
+  check(contentProblems.length === 0, `rollback: v3 retains its independently validated corrected catalog${contentProblems.length ? ` (${contentProblems.join('; ')})` : ''}`);
+  const attributionProblems = await checkV3RehearsalAttribution({ dir: join(repoRoot, rollbackBuilds[EXPERIMENTAL_PRODUCT]), files: rebuilt, base: productBuild(committed, EXPERIMENTAL_PRODUCT).base, expected: expectedV3 });
+  check(attributionProblems.length === 0, `rollback: both content attribution links and all content/model/runtime notices remain correct${attributionProblems.length ? ` (${attributionProblems.join('; ')})` : ''}`);
   const normal = await inventory(join(repoRoot, committed.products[EXPERIMENTAL_PRODUCT].outDir));
   const differences = compareInventory(rebuilt, normal);
   check(differences.length === 0, `rollback: the experimental product under v3/ is byte-identical to its normal build (${normal.length} files)${differences.length ? ` (${differences.join('; ')})` : ''}`);
@@ -215,6 +225,7 @@ check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${lo
 }
 
 report.ok = problems.length === 0;
+report.expectedV3 = expectedV3;
 report.problems = problems;
 writeFileSync(join(repoRoot, WORK, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 

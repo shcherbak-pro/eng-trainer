@@ -32,14 +32,7 @@ function experimentalEntryPage(): Plugin {
   const title = '<title>English Assessment Trainer</title>';
   const root = '<div id="app"></div>';
   const stable = versionLinks(site, product.id).find((link) => link.product === STABLE_PRODUCT);
-  const banner = [
-    '<p class="preview-banner" data-preview-banner>',
-    '<strong>Experimental v3.</strong> A public test preview, not the stable trainer. ',
-    '<a href="#pronunciation">Speech practice and first-use notes</a>',
-    ` · <a href="${product.base}licenses/content/">Content sources and licences</a>`,
-    stable ? ` · <a href="${stable.href}">Stable version</a>` : '',
-    '</p>'
-  ].join('');
+  let base = product.base;
   const style = [
     '.preview-banner{margin:0;padding:0.4rem 1rem;font:0.875rem/1.4 system-ui,sans-serif;text-align:center;',
     'color:var(--color-text,#16181d);background:var(--color-surface,#fff);border-bottom:1px solid var(--color-divider,#c9ced8)}',
@@ -47,9 +40,21 @@ function experimentalEntryPage(): Plugin {
   ].join('');
   return {
     name: 'eng-trainer:experimental-entry-page',
+    configResolved(config) {
+      // Rehearsals can override the committed route without editing site.config.json.
+      base = config.base;
+    },
     transformIndexHtml(html) {
       if (!html.includes(title)) throw new Error('index.html: the title element was not found');
       if (!html.includes(root)) throw new Error('index.html: the root element of the application was not found');
+      const banner = [
+        '<p class="preview-banner" data-preview-banner>',
+        '<strong>Experimental v3.</strong> A public test preview, not the stable trainer. ',
+        '<a href="#pronunciation">Speech practice and first-use notes</a>',
+        ` · <a href="${base}licenses/content/">Content sources and licences</a>`,
+        stable ? ` · <a href="${stable.href}">Stable version</a>` : '',
+        '</p>'
+      ].join('');
       return {
         html: html.replace(title, '<title>English Assessment Trainer (experimental v3)</title>').replace(root, `${banner}
     ${root}`),
