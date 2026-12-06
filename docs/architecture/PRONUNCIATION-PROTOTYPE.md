@@ -15,7 +15,7 @@ This is a prototype. Since ENG-V3-PREVIEW-01 it is published as a **test preview
 | Show the level of the sound that arrives while recording | Show that level as a mark of how the learner speaks |
 | Cut the silence before and after the speech away before recognition | Change the model, the Worker or the way the recognizer decodes |
 | Recognize the recording on this device | Send audio or text to any server |
-| Show the recognizer's text, and offer to record again | Compare the text with the phrase |
+| Show the recognizer's text, a separate word comparison, and offer to record again | Treat matching words as proof of correct pronunciation |
 | Tell apart: no speech found, no words recognized, a technical failure, a text | Present a recognition without words as a wrong pronunciation |
 | Download the model from the local prototype server, after a click and a confirmation, and only with room for it | Use a browser's own recognizer or any cloud service |
 | Delete the downloaded model on request, and nothing else | Store a recording, a result or a history |
@@ -269,7 +269,7 @@ The owner's first sessions with the published preview: phrases are recognized we
 
 ### The reference card
 
-The card above the Record button is the **reference**: the text to say, under the heading "Reference: the word to say" or "Reference: the phrase to say". What the recognizer answered is another card below it, under its own heading and with a dashed edge. Neither is laid over the other, and there is no comparison, mark or score.
+The card above the Record button is the **reference**: the text to say, under the heading "Reference: the word to say" or "Reference: the phrase to say". What the recognizer answered is another card below it, under its own heading and with a dashed edge. Neither is laid over the other. ENG-V3-03B adds a third region for a written-word comparison, described below; there is no pronunciation mark or score.
 
 The card shows what the learning material already says about the text (`practiceItems.ts`):
 
@@ -305,6 +305,41 @@ RC1 disables playback when supplied isolated forms have the same spelling but di
 Learning-group/item/form selection, IPA, translation, Previous/Next and eligible local playback are available before installation, while loading, and with an installed but unloaded model. Only microphone recording requires readiness. Reading and playback cannot initiate installation; storage checks and explicit installation consent remain in place.
 
 `localService` is the browser's statement and is not verified here.
+
+### Reference settings and text feedback (ENG-V3-03B)
+
+`referenceSpeech.ts` enumerates `speechSynthesis.getVoices()` at creation, on `voiceschanged`, on a preference change and before each playback. Every reported local English voice is eligible (`localService === true`, language `en` or an `en-`/`en_` locale). Names and locales appear in the selector; identical URI/name/locale triples are deduplicated. The default still prefers American English, then the browser's default among otherwise equal eligible voices. No unnamed browser default or remote voice is requested.
+
+Selecting a voice persists a JSON string containing `[voiceURI, name, lang]`. A name alone cannot distinguish locales. If that exact identity is missing or is no longer reported as local English, the selector retains it with an unavailable label, playback is disabled, and the learner can choose another eligible voice or the default. A delayed matching voice becomes available when the browser announces it. A removed active voice stops playback. Changing voice or speed stops the current reading; nothing automatically starts a new one. Speed ranges from **0.5 to 1.25**, in 0.01 steps, with the existing **0.88** default. Settings remain available without a model, and are disabled while microphone capture starts, runs or is being recognized.
+
+`src/state/referencePreferences.ts` holds pure identity/rate validation. Two optional keys, `referenceVoice` and `referenceRate`, use the existing v3 IndexedDB `settings` store, hydration, write queue, save-error retry and recovery hold. The guarded defaults and setter exist only in the v3 build; the stable default object, API and production bytes remain unchanged. No new database, object store, schema version, localStorage record or model-cache entry is introduced. Reading missing preferences uses defaults without writing them. Reset writes their defaults (`''` and `0.88`) rather than removing the records, and its description names voice and speed.
+
+Backup validation accepts these two primitive values only in the experimental section and includes them in the existing digest and atomic recovery. Old backups without them restore with defaults. A saved voice restored on another browser stays unavailable until that browser reports the exact identity or the learner changes it. No audio or recognized result is stored with the preferences.
+
+**Verified rollback limitation:** the previous v3 binary (`31ffcc3`) starts and leaves learner data intact, but refuses to export the v3 section after either reference preference has been persisted. It also refuses to read a backup containing these records. Its Reset does not remove them, so resetting in that binary cannot restore v3 backup access. Resetting in this version writes the default values and also leaves the records present. This affects learners who have changed these settings even if they later reset them.
+
+**Proposed release policy, requiring explicit owner acceptance before deployment:** prefer roll-forward fixes. Any rollback release must retain compatibility with persisted `referenceVoice` and `referenceRate` records in settings, backup, recovery and reset, even if it removes the screen controls. A plain revert to an incompatible binary must not be deployed. Never delete learner data merely to make an older binary compatible. This change documents the policy; it implements no rollback mechanism.
+
+`wordAlignment.ts` is a pure bounded comparison of **written words**. It has no access to audio, settings, model input or network. `RecognitionComparison.svelte` renders it only for a completed `heard` outcome in a ready session. The original reference and transcript remain untouched in their own cards. Each comparison row names its relation, with a symbol as an additional visual cue: matching, substituted, missing from transcript, or additional in transcript. A match is not proof of pronunciation, and a difference may be a recognition error. No number or percentage evaluates the learner.
+
+Normalization rules:
+
+- Unicode letters and numbers begin tokens; combining marks continue them. Punctuation and whitespace delimit words, including `/`, commas and en/em dashes. Leading/trailing quotes are delimiters.
+- For comparison keys only, apply Unicode NFKC and lowercase. Straight and curly single apostrophes compare alike, as do ASCII hyphens and U+2010/U+2011 hyphens. Original token spelling is displayed.
+- Internal apostrophes and hyphens remain part of a word. `don't` matches `Don’t`, but does not expand to `do not`. `well-known` matches `well‑known`, but is different from `well known`. There is no stemming, dictionary, phonetic matching or number-to-word conversion.
+- Use minimum unit edit cost (matching 0; substitution, missing and additional 1). For equal costs, prefer the alignment retaining more matching words. Remaining ties prefer a diagonal pair, then a missing reference word, then an additional transcript word, walking from the beginning. Thus `go go home` versus `go home` retains the first `go`; `a b` versus `b a` deterministically shows missing `a`, matching `b`, additional `a`. Internal costs are never returned or displayed as a score.
+- At most 256 words per side are aligned. Longer input gets an explicit comparison-unavailable message with the original texts retained, never a truncated verdict. An empty/punctuation-only side also gets no word verdicts. Empty recognition, no-activity, unavailable recording and technical-failure outcomes retain their existing messages and do not enter alignment. Navigation clears the old outcome; recording hides any previous comparison.
+
+The target identity, word/phrase classification, capture policy and recognition protocol are unchanged. The alignment receives the target only after recognition; it never supplies a hint to the Worker. Model hosting, pinned files, runtime, cancellation and storage guarantees are unchanged. C15 remains unresolved; Alternative A is not implemented.
+
+Focused verification lives in `referenceSpeech.test.ts`, `wordAlignment.test.ts`, `PronunciationPractice.test.ts`, `backup/referencePreferences.test.ts` and `scripts/acceptance/feedback.mjs`. The browser tool uses instrumented voice lists and synthetic microphone input in disposable Chromium/Firefox profiles. It loads the real pinned Worker through the normal consent flow, then controls transcript messages for deterministic UI cases and uses one real Worker smoke recording per browser. It verifies behavior, not recognition reliability. It refuses to overwrite result files and retains every captured attempt's timing and processing metadata; it writes no audio. Use `PROBE_PLAYWRIGHT` and `PLAYWRIGHT_BROWSERS_PATH` for an installed Playwright copy:
+
+```text
+node scripts/acceptance/feedback.mjs chromium --speech .local/acceptance/speech-set/thanks.wav --out <new-result.json>
+node scripts/acceptance/feedback.mjs firefox --speech .local/acceptance/speech-set/thanks.wav --out <another-new-result.json>
+```
+
+Architecture and test tools are repository documentation. The local handoff and raw run files are separate review evidence, not committed documentation. The earlier recognition campaign remains historical evidence for its unchanged processing source, not evidence of improved recognition from text feedback.
 
 ### After a result
 

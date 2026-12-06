@@ -1,4 +1,5 @@
 import { stopSectionSpeech } from '../../shared/speech/sectionSpeech';
+import { DEFAULT_REFERENCE_RATE, isReferenceRate, isReferenceVoice, voiceIdentity, type ReferencePreferences } from '../../state/referencePreferences';
 import { spokenText } from './spokenTarget.js';
 export { spokenText } from './spokenTarget.js';
 
@@ -17,15 +18,21 @@ export { spokenText } from './spokenTarget.js';
  * recognized text reaches this module. It keeps nothing and requests nothing.
  */
 export type ReferenceState = {
-  /** `ready`: a voice of this device was found. `no-voice`: none was. `unsupported`: the browser has no speech synthesis. */
-  availability: 'ready' | 'no-voice' | 'unsupported';
+  /** A saved preference that is missing stays unavailable, even if another local voice exists. */
+  availability: 'ready' | 'no-voice' | 'unsupported' | 'unavailable-voice';
   /** The name of the voice that is used, as the browser gives it. */
   voice: string | null;
+  voices: { id: string; name: string; lang: string }[];
+  selectedId: string | null;
+  preferredId: string;
+  rate: number;
   speaking: boolean;
 };
 
 export type ReferenceSpeech = {
   subscribe(run: (state: ReferenceState) => void): () => void;
+  /** Settings come from the existing v3 store; this module does not persist anything. */
+  configure(preferences: ReferencePreferences): void;
   /** Reads the text aloud. Returns false, and says nothing, when there is no voice of this device. */
   speak(text: string): boolean;
   /** Ends a reading, also one that another screen's control started. */
@@ -40,15 +47,14 @@ export type ReferenceEnvironment = {
   createUtterance: ((text: string) => SpeechSynthesisUtterance) | undefined;
 };
 
-/** The same pace as the Listen buttons of the other screens. */
-const RATE = 0.88;
+const eligible = (voice: Voice): boolean => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang);
 
 /**
  * The voice for the reference: English, and on this device by the browser's own word. Among
  * those, American English first, as the other screens ask for, then the browser's default.
  */
 export function localEnglishVoice<T extends Voice>(voices: readonly T[]): T | null {
-  const local = voices.filter((voice) => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang));
+  const local = voices.filter(eligible);
   const rank = (voice: T): number => (/^en[-_]US$/i.test(voice.lang) ? 0 : 2) + (voice.default ? 0 : 1);
   return local.length ? [...local].sort((a, b) => rank(a) - rank(b))[0] : null;
 }
@@ -61,7 +67,7 @@ export function browserReferenceEnvironment(): ReferenceEnvironment {
 export function createReferenceSpeech(environment: ReferenceEnvironment = browserReferenceEnvironment()): ReferenceSpeech {
   const { synthesis, createUtterance } = environment;
   const listeners = new Set<(state: ReferenceState) => void>();
-  let state: ReferenceState = { availability: synthesis && createUtterance ? 'no-voice' : 'unsupported', voice: null, speaking: false };
+  let state: ReferenceState = { availability: synthesis && createUtterance ? 'no-voice' : 'unsupported', voice: null, voices: [], selectedId: null, preferredId: '', rate: DEFAULT_REFERENCE_RATE, speaking: false };
   let voice: SpeechSynthesisVoice | null = null;
   /** The reading that runs. An ended or replaced one changes nothing any more. */
   let current: SpeechSynthesisUtterance | null = null;
@@ -75,9 +81,17 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
 
   // A browser may give its voices only after a moment, and the list can change.
   function readVoices(): void {
-    if (!synthesis) return;
-    voice = localEnglishVoice(synthesis.getVoices());
-    set({ availability: voice ? 'ready' : 'no-voice', voice: voice?.name ?? null });
+    if (disposed || !synthesis || !createUtterance) return;
+    const local = new Map(synthesis.getVoices().filter(eligible).map(candidate => [voiceIdentity(candidate), candidate]));
+    const next = state.preferredId ? local.get(state.preferredId) ?? null : localEnglishVoice([...local.values()]);
+    const selectedId = next ? voiceIdentity(next) : null;
+    if (current && state.selectedId !== selectedId) stop();
+    voice = next;
+    set({
+      availability: voice ? 'ready' : state.preferredId ? 'unavailable-voice' : 'no-voice',
+      voice: voice?.name ?? null, selectedId,
+      voices: [...local].map(([id, candidate]) => ({ id, name: candidate.name, lang: candidate.lang }))
+    });
   }
   readVoices();
   synthesis?.addEventListener('voiceschanged', readVoices);
@@ -96,7 +110,19 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
       return () => listeners.delete(listener);
     },
 
+    configure(preferences) {
+      if (disposed) return;
+      const preferredId = isReferenceVoice(preferences.referenceVoice) ? preferences.referenceVoice : '';
+      const rate = isReferenceRate(preferences.referenceRate) ? preferences.referenceRate : DEFAULT_REFERENCE_RATE;
+      if (preferredId === state.preferredId && rate === state.rate) return;
+      stop();
+      set({ preferredId, rate });
+      readVoices();
+    },
+
     speak(text) {
+      // Recheck on every click as well: some browsers change voices without an event.
+      readVoices();
       const words = spokenText(text);
       if (disposed || !synthesis || !createUtterance || !voice || !words) return false;
       stop();
@@ -104,7 +130,7 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
       // The voice is named, so the browser cannot take another one in its place.
       utterance.voice = voice;
       utterance.lang = voice.lang;
-      utterance.rate = RATE;
+      utterance.rate = state.rate;
       const ended = (): void => {
         if (current !== utterance) return;
         current = null;

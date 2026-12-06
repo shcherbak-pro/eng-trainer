@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { describeExperimental } from '../../test/product';
+import { voiceIdentity } from '../../state/referencePreferences';
 import { createReferenceSpeech, localEnglishVoice, spokenText, type ReferenceEnvironment, type ReferenceState } from './referenceSpeech';
 
 /**
@@ -36,9 +37,9 @@ function fakeEnvironment(initial: FakeVoice[]) {
     spoken,
     cancels: () => cancels,
     listening: () => listeners.size,
-    change(next: FakeVoice[]): void {
+    change(next: FakeVoice[], emit = true): void {
       voices = next;
-      for (const listener of [...listeners]) listener();
+      if (emit) for (const listener of [...listeners]) listener();
     }
   };
 }
@@ -80,7 +81,7 @@ describeExperimental('reference pronunciation: reading aloud', () => {
     const fake = fakeEnvironment([REMOTE_US, DEVICE_US]);
     const speech = createReferenceSpeech(fake.environment);
     const states = watch(speech);
-    expect(lastOf(states)).toEqual({ availability: 'ready', voice: 'Device US', speaking: false });
+    expect(lastOf(states)).toMatchObject({ availability: 'ready', voice: 'Device US', speaking: false, rate: 0.88, preferredId: '' });
 
     expect(speech.speak('was/were')).toBe(true);
     expect(fake.spoken).toHaveLength(1);
@@ -94,7 +95,7 @@ describeExperimental('reference pronunciation: reading aloud', () => {
     const fake = fakeEnvironment([REMOTE_US, DEVICE_UK]);
     const speech = createReferenceSpeech(fake.environment);
     const states = watch(speech);
-    expect(lastOf(states)).toEqual({ availability: 'no-voice', voice: null, speaking: false });
+    expect(lastOf(states)).toMatchObject({ availability: 'no-voice', voice: null, speaking: false, voices: [] });
     expect(speech.speak('baseline')).toBe(false);
     expect(fake.spoken).toEqual([]);
   });
@@ -148,7 +149,7 @@ describeExperimental('reference pronunciation: reading aloud', () => {
   it('a browser without speech synthesis has no reference, and nothing is called', () => {
     const speech = createReferenceSpeech({ synthesis: undefined, createUtterance: undefined });
     const states = watch(speech);
-    expect(lastOf(states)).toEqual({ availability: 'unsupported', voice: null, speaking: false });
+    expect(lastOf(states)).toMatchObject({ availability: 'unsupported', voice: null, speaking: false, voices: [] });
     expect(speech.speak('baseline')).toBe(false);
     speech.stop();
     speech.dispose();
@@ -159,5 +160,76 @@ describeExperimental('reference pronunciation: reading aloud', () => {
     const speech = createReferenceSpeech(fake.environment);
     expect(speech.speak('   ')).toBe(false);
     expect(fake.spoken).toEqual([]);
+  });
+});
+
+describeExperimental('reference voice preferences (ENG-V3-03B)', () => {
+  it('offers every local English locale and distinguishes identical names by locale and URI', () => {
+    const gb = { ...DEVICE_GB, name: 'Same', voiceURI: 'gb' };
+    const au = { ...DEVICE_GB, name: 'Same', lang: 'en-AU', voiceURI: 'au' };
+    const fake = fakeEnvironment([REMOTE_US, DEVICE_US, gb, au, DEVICE_UK, gb]);
+    const speech = createReferenceSpeech(fake.environment);
+    const states = watch(speech);
+    expect(lastOf(states).voices).toEqual([DEVICE_US, gb, au].map(v => ({ id: voiceIdentity(v), name: v.name, lang: v.lang })));
+    speech.configure({ referenceVoice: voiceIdentity(au), referenceRate: 0.5 });
+    speech.speak('hello');
+    expect(lastOf(fake.spoken)).toMatchObject({ voice: au, lang: 'en-AU', rate: 0.5 });
+    speech.configure({ referenceVoice: voiceIdentity(gb), referenceRate: 1.25 });
+    expect(lastOf(states).speaking).toBe(false);
+    speech.speak('hello');
+    expect(lastOf(fake.spoken)).toMatchObject({ voice: gb, lang: 'en-GB', rate: 1.25 });
+  });
+
+  it('waits explicitly for a saved voice, with no automatic substitution, and accepts its delayed arrival', () => {
+    const fake = fakeEnvironment([DEVICE_US]);
+    const speech = createReferenceSpeech(fake.environment);
+    const states = watch(speech);
+    speech.configure({ referenceVoice: voiceIdentity(DEVICE_GB), referenceRate: 0.73 });
+    expect(lastOf(states)).toMatchObject({ availability: 'unavailable-voice', preferredId: voiceIdentity(DEVICE_GB), voice: null });
+    expect(speech.speak('hello')).toBe(false);
+    fake.change([{ ...DEVICE_GB, localService: false }, DEVICE_US]);
+    expect(speech.speak('hello')).toBe(false);
+    expect(fake.spoken).toHaveLength(0);
+    fake.change([DEVICE_GB]);
+    expect(speech.speak('hello')).toBe(true);
+    expect(lastOf(fake.spoken)).toMatchObject({ voice: DEVICE_GB, rate: 0.73 });
+  });
+
+  it('stops an active removed voice, ignores its stale callbacks and rechecks eligibility even without an event', () => {
+    const fake = fakeEnvironment([DEVICE_US, DEVICE_GB]);
+    const speech = createReferenceSpeech(fake.environment);
+    const states = watch(speech);
+    speech.configure({ referenceVoice: voiceIdentity(DEVICE_US), referenceRate: 0.88 });
+    speech.speak('first');
+    const cancels = fake.cancels();
+    fake.change([DEVICE_GB]);
+    expect(fake.cancels()).toBe(cancels + 1);
+    expect(lastOf(states)).toMatchObject({ availability: 'unavailable-voice', speaking: false });
+    speech.configure({ referenceVoice: voiceIdentity(DEVICE_GB), referenceRate: 0.88 });
+    speech.speak('second');
+    fake.spoken[0].onend!();
+    expect(lastOf(states).speaking).toBe(true);
+    fake.change([{ ...DEVICE_GB, localService: false }], false);
+    expect(speech.speak('third')).toBe(false);
+    expect(lastOf(states).speaking).toBe(false);
+    expect(fake.spoken).toHaveLength(2);
+  });
+
+  it('stops on a rate change, ignores unchanged settings and uses the original default for invalid input', () => {
+    const fake = fakeEnvironment([DEVICE_US]);
+    const speech = createReferenceSpeech(fake.environment);
+    const states = watch(speech);
+    speech.speak('hello');
+    const cancels = fake.cancels();
+    speech.configure({ referenceVoice: '', referenceRate: 0.88 });
+    expect(fake.cancels()).toBe(cancels);
+    speech.configure({ referenceVoice: '', referenceRate: 1 });
+    expect(fake.cancels()).toBe(cancels + 1);
+    expect(lastOf(states).speaking).toBe(false);
+    for (const rate of [NaN, Infinity, 0.49, 1.26]) {
+      speech.configure({ referenceVoice: 'invalid', referenceRate: rate });
+      speech.speak('hello');
+      expect(lastOf(fake.spoken)).toMatchObject({ rate: 0.88, voice: DEVICE_US });
+    }
   });
 });

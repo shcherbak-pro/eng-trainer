@@ -2,6 +2,7 @@ import { writable } from 'svelte/store';
 import type { StoredRecords, WriteOp } from '../storage/database';
 import { changesHeld, persist } from './persistence';
 import { viewState } from './viewState';
+import { DEFAULT_REFERENCE_RATE, isReferenceRate, isReferenceVoice, type ReferencePreferences } from './referencePreferences';
 
 /**
  * User preferences: theme, speech, list filters and sizes, open panels and the
@@ -18,7 +19,7 @@ export type IndexPanelId = 'learnPass' | 'learningBlocks' | 'tagCloud' | 'daily'
 export type FlashcardMode = 'all' | 'topic';
 export type HiddenListKind = 'phrase' | 'word' | 'irregular';
 
-export type SettingsState = {
+export type SettingsState = Partial<ReferencePreferences> & {
   collectionFilter: string;
   theme: ThemePreference;
   speechRepeatCount: SpeechRepeatCount;
@@ -69,6 +70,12 @@ const defaultState: SettingsState = {
   flashcardTopic: ''
 };
 
+// Compile-time guard: stable's defaults, emitted code and stored keys stay unchanged.
+if (__ENG_PRONUNCIATION__) {
+  defaultState.referenceVoice = '';
+  defaultState.referenceRate = DEFAULT_REFERENCE_RATE;
+}
+
 export type SettingKey = keyof SettingsState;
 
 /** Every stored preference, in a stable order. */
@@ -87,7 +94,7 @@ function oneOf(...allowed: unknown[]): (value: unknown) => boolean {
 }
 
 /** A saved value that fails its check is ignored and the default is used. */
-const isValid: Record<SettingKey, (value: unknown) => boolean> = {
+const isValid: Record<Exclude<SettingKey, keyof ReferencePreferences>, (value: unknown) => boolean> & Partial<Record<keyof ReferencePreferences, (value: unknown) => boolean>> = {
   collectionFilter: isString,
   theme: oneOf('system', 'light', 'dark'),
   speechRepeatCount: oneOf(10, 20, 50),
@@ -112,13 +119,28 @@ const isValid: Record<SettingKey, (value: unknown) => boolean> = {
   flashcardTopic: isString
 };
 
+if (__ENG_PRONUNCIATION__) {
+  isValid.referenceVoice = isReferenceVoice;
+  isValid.referenceRate = isReferenceRate;
+}
+
+// The experimental feature shares hydration, queued writes, retries and the recovery hold.
+// This hook and its callers are removed from the stable build.
+let updateReferencePreferences: ((patch: Partial<ReferencePreferences>) => void) | undefined;
+export function setReferencePreferences(patch: Partial<ReferencePreferences>): void {
+  const accepted: Partial<ReferencePreferences> = {};
+  if (isReferenceVoice(patch.referenceVoice)) accepted.referenceVoice = patch.referenceVoice;
+  if (isReferenceRate(patch.referenceRate)) accepted.referenceRate = patch.referenceRate;
+  updateReferencePreferences?.(accepted);
+}
+
 /** Builds the settings from the saved records. Missing records keep their defaults. */
 export function readSettings(records: StoredRecords): SettingsState {
   const saved: Partial<Record<SettingKey, unknown>> = {};
 
   for (const key of SETTING_KEYS) {
     const value = records.settings.get(key);
-    if (value !== undefined && isValid[key](value)) saved[key] = value;
+    if (value !== undefined && isValid[key]!(value)) saved[key] = value;
   }
 
   return { ...defaultState, ...(saved as Partial<SettingsState>) };
@@ -148,6 +170,8 @@ function createSettingsStore() {
     store.set(next);
     persist(ops);
   }
+
+  if (__ENG_PRONUNCIATION__) updateReferencePreferences = update;
 
   return {
     subscribe: store.subscribe,

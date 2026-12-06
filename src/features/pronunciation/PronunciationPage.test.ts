@@ -626,7 +626,10 @@ describeExperimental('Pronunciation screen', () => {
     open({ phase: 'ready', installed: true, outcome: { kind: 'heard', text: 'Let me explain.', ...TIMING } });
     const outcome = root.querySelector('[data-outcome]')!;
     expect(outcome.getAttribute('data-outcome')).toBe('heard');
-    expect(text(outcome)).toBe('The recognizer heard: Let me explain. 6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s. A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.');
+    // ENG-V3-03B keeps this original card intact and adds a separate comparison beside it.
+    expect(text(outcome.querySelector('[data-recognized]'))).toBe('The recognizer heard: Let me explain. 6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s. A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.');
+    expect(outcome.querySelector('[data-comparison]')).not.toBeNull();
+    expect(outcome.querySelector('[data-recognized] [data-comparison]')).toBeNull();
     // The length of the recording, the length of what the recognizer got, and how long it took: three numbers.
     expect(text(root.querySelector('[data-timing]'))).toBe('6.6 s recorded, 2.0 s of it given to the recognizer, recognized in 0.3 s.');
     expect(text(action('record'))).toBe('Record again');
@@ -810,7 +813,8 @@ describeExperimental('Pronunciation screen', () => {
   });
 
   it('never shows a score, a percentage, a grade or a verdict', () => {
-    const cautions = ['It is not a score of your pronunciation.', 'It can be empty or wrong, also when you spoke clearly.', 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.'];
+    const comparisonCaution = 'This compares written words. Matching words do not prove correct pronunciation. Differences can come from the recognizer; they are not a verdict about your speech.';
+    const cautions = ['It is not a score of your pronunciation.', 'It can be empty or wrong, also when you spoke clearly.', 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.', comparisonCaution];
     const verdict = /score|grade|percent|%|accura|correct|wrong|mistake|well done|good job|try harder|\bpass(?:ed)?\b|\bfail(?:ed)?\b/i;
     open({ phase: 'ready', installed: true });
     // The page text without the phrase to say, which is study material.
@@ -842,6 +846,7 @@ describeExperimental('Pronunciation screen', () => {
     ];
     for (const state of states) {
       fake.set({ phase: 'ready', ...state });
+      if (state.outcome?.kind === 'heard') expect(text(root.querySelector('[data-comparison]'))).toContain(comparisonCaution);
       expect(shown()).not.toMatch(verdict);
       // No colour scale either: the result carries no class that depends on the text.
       expect(root.querySelector('.heard')?.className ?? 'heard').toMatch(/^heard(?: svelte-\w+)?$/);
