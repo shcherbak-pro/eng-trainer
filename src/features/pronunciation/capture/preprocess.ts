@@ -87,6 +87,45 @@ const CLEAR_CONTRAST = 4;
 const FADE = 80;
 const PRE_EMPHASIS = 0.97;
 
+/**
+ * How much is kept around the sound (ENG-V3-03A). What counts as sound is the same for every policy: the
+ * thresholds and the rules above do not depend on it. A policy changes only the margins of the cut.
+ */
+export type PreparationPolicy = {
+  /** Kept before the first lasting sound. */
+  paddingBeforeSeconds: number;
+  /** Kept after the last lasting sound. */
+  paddingAfterSeconds: number;
+  /** A shorter result keeps more of what follows the sound, then of what precedes it, up to this length. */
+  minProcessedSeconds: number;
+};
+
+/** The policy of ENG-V3-02A-R2-RC1, for every recording unless another one is named. */
+export const PHRASE_POLICY: PreparationPolicy = Object.freeze({ paddingBeforeSeconds: PADDING_SECONDS, paddingAfterSeconds: PADDING_SECONDS, minProcessedSeconds: MIN_PROCESSED_SECONDS });
+
+/**
+ * What is kept before the sound when the text to say is one word (ENG-V3-03A).
+ *
+ * The recognizer's model answers a single short word less often the more silence stands before it. Measured
+ * with 1,056 synthetic recordings of 66 single words: with 0.3 s before the word 608 were recognized as the
+ * word and 130 gave no words; with 0.25 s 650 and 90; with 0.2 s 676 and 41; with 0.15 s 671 and 39; with
+ * 0.1 s 686 and 45; with 0.05 s 627 and 74. From 0.15 s down the cut begins to reach into a quiet first
+ * consonant (2, 19 and 26 recordings). 0.2 s is the shortest margin that cut into none of these words, so it
+ * is the one that is used: keeping the speech whole comes before a few more recognized words.
+ *
+ * It is not a promise for every voice. With the same words spoken slower and faster (another 1,056
+ * recordings) 0.2 s cut into the faint edge of 4: at most 0.06 s, never louder than 1.5 % of the loudest
+ * part of the word, all of them quiet recordings with noise. The phrase policy cut into 2 of the same set.
+ */
+export const WORD_PADDING_BEFORE_SECONDS = 0.2;
+
+/**
+ * For a recording of one word. One number differs from the phrase policy: the silence kept before the sound.
+ * After the sound and for the least length it is the phrase policy: a longer or a shorter end, a shorter
+ * least length and added silence were measured too, and none was better (the handoff of ENG-V3-03A says how).
+ */
+export const WORD_POLICY: PreparationPolicy = Object.freeze({ paddingBeforeSeconds: WORD_PADDING_BEFORE_SECONDS, paddingAfterSeconds: PADDING_SECONDS, minProcessedSeconds: MIN_PROCESSED_SECONDS });
+
 export type NoActivityReason =
   /** Nothing lasts longer than a click. */
   | 'brief'
@@ -152,7 +191,7 @@ function lastingMaximum(levels: Float32Array): number {
   return best;
 }
 
-export function prepareForRecognition(recording: Float32Array): PreparedAudio {
+export function prepareForRecognition(recording: Float32Array, policy: PreparationPolicy = PHRASE_POLICY): PreparedAudio {
   if (!(recording instanceof Float32Array)) throw new InvalidAudioError('The recording is not a list of 32-bit samples.');
   if (recording.length === 0) throw new InvalidAudioError('The recording is empty.');
   let sum = 0;
@@ -258,12 +297,13 @@ export function prepareForRecognition(recording: Float32Array): PreparedAudio {
 
   // 5. The cut: from the first to the last lasting sound with their margins, and never less than the
   //    recognizer can use.
-  const padding = Math.round(PADDING_SECONDS * SAMPLE_RATE);
-  const least = Math.round(MIN_PROCESSED_SECONDS * SAMPLE_RATE);
+  const before = Math.round(policy.paddingBeforeSeconds * SAMPLE_RATE);
+  const after = Math.round(policy.paddingAfterSeconds * SAMPLE_RATE);
+  const least = Math.round(policy.minProcessedSeconds * SAMPLE_RATE);
   const activeFrom = first * STEP;
   const activeTo = Math.min(recording.length, last * STEP + BLOCK);
-  let from = Math.max(0, activeFrom - padding);
-  let to = Math.min(recording.length, activeTo + padding);
+  let from = Math.max(0, activeFrom - before);
+  let to = Math.min(recording.length, activeTo + after);
   // A short word: more of what follows it is kept first, because silence after the speech does no harm.
   if (to - from < least) to = Math.min(recording.length, from + least);
   if (to - from < least) from = Math.max(0, to - least);

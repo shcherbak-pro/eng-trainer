@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { describeExperimental } from '../../../test/product';
-import { InvalidAudioError, MIN_PROCESSED_SECONDS, PADDING_SECONDS, SAMPLE_RATE, assertRecognizerInput, prepareForRecognition } from './preprocess';
+import { InvalidAudioError, MIN_PROCESSED_SECONDS, PADDING_SECONDS, PHRASE_POLICY, SAMPLE_RATE, WORD_PADDING_BEFORE_SECONDS, WORD_POLICY, assertRecognizerInput, prepareForRecognition } from './preprocess';
 
 /**
  * The preparation of a recording for the recognizer (ENG-V3-02A-R2), with synthetic signals
@@ -497,5 +497,109 @@ describeExperimental('preparing a recording for the recognizer', () => {
     expect(tiny.recordedSeconds).toBeCloseTo(0.01, 5);
     expect(['none', 'unclear', 'found']).toContain(tiny.activity);
     expect(prepareForRecognition(new Float32Array(1)).activity).toBe('none');
+  });
+});
+
+/**
+ * A recording of one word (ENG-V3-03A): the word policy keeps less silence before the sound and
+ * changes nothing else. What counts as sound, the end of the cut, the least length, the offset
+ * and the checks are the phrase policy's.
+ */
+describeExperimental('preparation of a recording: one word', () => {
+  /** A short word in a room, after `lead` seconds of silence and before `tail` seconds of it. */
+  const wordRecording = (lead: number, tail = 1.5, level = 0.2): Float32Array => inRoom(join(silence(lead), spokenWord(0.4, level), silence(tail)));
+
+  it('the phrase policy is the reviewed one, and it is what a recording gets when no policy is named', () => {
+    expect(PHRASE_POLICY).toEqual({ paddingBeforeSeconds: 0.3, paddingAfterSeconds: 0.3, minProcessedSeconds: 1 });
+    expect(PADDING_SECONDS).toBe(0.3);
+    expect(MIN_PROCESSED_SECONDS).toBe(1);
+    expect(Object.isFrozen(PHRASE_POLICY)).toBe(true);
+    for (const recording of [wordRecording(2), inRoom(join(silence(3), voiced(1.6), silence(2))), join(silence(0.1), voiced(2), silence(0.1)), tone(2), silence(2)]) {
+      const plain = prepareForRecognition(Float32Array.from(recording));
+      const named = prepareForRecognition(Float32Array.from(recording), PHRASE_POLICY);
+      expect(named).toEqual(plain);
+    }
+  });
+
+  it('the word policy differs in one number: 0.2 s before the sound', () => {
+    expect(WORD_POLICY).toEqual({ paddingBeforeSeconds: 0.2, paddingAfterSeconds: 0.3, minProcessedSeconds: 1 });
+    expect(WORD_PADDING_BEFORE_SECONDS).toBe(0.2);
+    expect(Object.isFrozen(WORD_POLICY)).toBe(true);
+  });
+
+  it('keeps 0.2 s before a word where a phrase keeps 0.3 s, and finds the same sound', () => {
+    const recording = wordRecording(2);
+    const phrase = prepareForRecognition(Float32Array.from(recording));
+    const word = prepareForRecognition(Float32Array.from(recording), WORD_POLICY);
+    expect(phrase.activity).toBe('found');
+    expect(word).toMatchObject({ activity: 'found', reason: null, offset: phrase.offset, recordedSeconds: phrase.recordedSeconds, activeFromSeconds: phrase.activeFromSeconds, activeToSeconds: phrase.activeToSeconds });
+    expect(phrase.activeFromSeconds! - phrase.cutBeforeSeconds).toBeCloseTo(0.3, 6);
+    expect(word.activeFromSeconds! - word.cutBeforeSeconds).toBeCloseTo(0.2, 6);
+    // The sound itself is whole, with silence on both sides of it.
+    expect(word.cutBeforeSeconds).toBeLessThan(2);
+    expect(word.recordedSeconds - word.cutAfterSeconds).toBeGreaterThan(2.4);
+  });
+
+  it('what a word policy hands on is a part of the recording, in order, and no sample twice', () => {
+    const recording = wordRecording(2);
+    const word = prepareForRecognition(Float32Array.from(recording), WORD_POLICY);
+    const from = Math.round(word.cutBeforeSeconds * SAMPLE_RATE);
+    expect(word.samples.length).toBe(recording.length - from - Math.round(word.cutAfterSeconds * SAMPLE_RATE));
+    // Away from the two faded edges every sample is the recording's own, less the offset.
+    for (let index = 200; index < word.samples.length - 200; index += 97) expect(word.samples[index]).toBeCloseTo(recording[from + index] - word.offset, 6);
+    expect(word.processedSeconds).toBeLessThanOrEqual(word.recordedSeconds);
+  });
+
+  it('a short word still gets at least one second, taken from the recording after it', () => {
+    const word = prepareForRecognition(wordRecording(2), WORD_POLICY);
+    expect(word.processedSeconds).toBeCloseTo(1, 3);
+    // 0.2 s + 0.4 s + 0.3 s would be 0.9 s: the rest comes from what follows the word.
+    expect(word.recordedSeconds - word.cutAfterSeconds - word.activeToSeconds!).toBeGreaterThan(0.3);
+  });
+
+  it('a word at the very beginning loses nothing: there is less than the margin to keep', () => {
+    const recording = wordRecording(0.05);
+    const word = prepareForRecognition(Float32Array.from(recording), WORD_POLICY);
+    expect(word).toMatchObject({ activity: 'found', cutBeforeSeconds: 0 });
+    expect(word.samples[0]).toBeCloseTo(recording[0] - word.offset, 6);
+  });
+
+  it('a quiet first consonant, a quiet word and a word said several times are kept whole, as for a phrase', () => {
+    // A hiss of 80 ms before the voice, at a twentieth of its level.
+    const consonant = inRoom(join(silence(2), hiss(0.08, 0.012, 3), spokenWord(0.4, 0.2), silence(1.5)));
+    const prepared = prepareForRecognition(consonant, WORD_POLICY);
+    expect(prepared.activity).toBe('found');
+    expect(prepared.cutBeforeSeconds).toBeLessThanOrEqual(2 - 0.15);
+
+    const quiet = prepareForRecognition(wordRecording(2, 1.5, 0.02), WORD_POLICY);
+    expect(quiet.activity).toBe('found');
+    expect(quiet.cutBeforeSeconds).toBeLessThan(2);
+    expect(quiet.recordedSeconds - quiet.cutAfterSeconds).toBeGreaterThan(2.4);
+
+    // The word three times, with pauses of 0.6 s: the pauses stay, and so does every repetition.
+    const thrice = inRoom(join(silence(2), spokenWord(0.4, 0.2), silence(0.6), spokenWord(0.4, 0.2), silence(0.6), spokenWord(0.4, 0.2), silence(1.5)));
+    const all = prepareForRecognition(thrice, WORD_POLICY);
+    expect(all.cutBeforeSeconds).toBeLessThan(2);
+    expect(all.recordedSeconds - all.cutAfterSeconds).toBeGreaterThan(2 + 0.4 * 3 + 0.6 * 2);
+    expect(all.processedSeconds).toBeGreaterThan(0.4 * 3 + 0.6 * 2);
+  });
+
+  it('no speech stays no speech, and an unclear recording stays whole, whatever the policy', () => {
+    for (const recording of [silence(2), tone(2), hiss(2, 0.01)]) {
+      expect(prepareForRecognition(Float32Array.from(recording), WORD_POLICY)).toEqual(prepareForRecognition(Float32Array.from(recording)));
+    }
+    expect(prepareForRecognition(tone(2), WORD_POLICY).activity).toBe('none');
+  });
+
+  it('a policy moves the cut and nothing else: for any margins the sound that was found is the same', () => {
+    const recording = inRoom(join(silence(3), voiced(1.6), silence(2)));
+    const base = prepareForRecognition(Float32Array.from(recording));
+    for (const paddingBeforeSeconds of [0, 0.1, 0.2, 0.5, 5]) for (const paddingAfterSeconds of [0, 0.3, 5]) for (const minProcessedSeconds of [0, 1, 30]) {
+      const other = prepareForRecognition(Float32Array.from(recording), { paddingBeforeSeconds, paddingAfterSeconds, minProcessedSeconds });
+      expect(other).toMatchObject({ activity: base.activity, activeFromSeconds: base.activeFromSeconds, activeToSeconds: base.activeToSeconds, offset: base.offset });
+      expect(other.cutBeforeSeconds).toBeLessThanOrEqual(base.activeFromSeconds!);
+      expect(other.recordedSeconds - other.cutAfterSeconds).toBeGreaterThanOrEqual(base.activeToSeconds! - 1e-9);
+      expect(() => assertRecognizerInput(other.samples)).not.toThrow();
+    }
   });
 });

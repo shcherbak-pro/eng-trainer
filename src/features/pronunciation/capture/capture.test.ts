@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { describeExperimental } from '../../../test/product';
 import { fakeAudio } from '../testing';
 import { CaptureError, createRecorder, type CaptureOptions } from './capture';
-import { LEVEL_MESSAGES, MAX_SECONDS, MIN_SECONDS, SAMPLE_RATE, checkLevels } from './levels';
+import { LEVEL_MESSAGES, MAX_SECONDS, MIN_SECONDS, MIN_WORD_SECONDS, SAMPLE_RATE, WORD_TOO_SHORT_MESSAGE, checkLevels } from './levels';
 
 /**
  * Microphone recording with a fake microphone and a fake audio context (ENG-V3-02,
@@ -26,6 +26,22 @@ describeExperimental('recording levels', () => {
     expect(checkLevels(tone(2 * SAMPLE_RATE, 1.5).map((value) => Math.max(-1, Math.min(1, value)))).problem).toBe('clipped');
     // A recording that was stopped by the time limit is not recognized, whatever it holds.
     expect(checkLevels(tone(MAX_SECONDS * SAMPLE_RATE), true).problem).toBe('too-long');
+  });
+
+  it('ENG-V3-03A: the least length can be named, and is one second when it is not', () => {
+    expect(MIN_SECONDS).toBe(1);
+    expect(MIN_WORD_SECONDS).toBe(0.6);
+    const short = tone(SAMPLE_RATE * 0.8);
+    expect(checkLevels(short).problem).toBe('too-short');
+    expect(checkLevels(short, false, MIN_SECONDS).problem).toBe('too-short');
+    expect(checkLevels(short, false, MIN_WORD_SECONDS).problem).toBeNull();
+    expect(checkLevels(tone(SAMPLE_RATE * MIN_WORD_SECONDS - 1), false, MIN_WORD_SECONDS).problem).toBe('too-short');
+    expect(checkLevels(tone(SAMPLE_RATE * MIN_WORD_SECONDS), false, MIN_WORD_SECONDS).problem).toBeNull();
+    // The other checks do not move with it.
+    expect(checkLevels(new Float32Array(SAMPLE_RATE * 0.8), false, MIN_WORD_SECONDS).problem).toBe('silence');
+    expect(checkLevels(tone(SAMPLE_RATE * 0.8, 1.5).map((value) => Math.max(-1, Math.min(1, value))), false, MIN_WORD_SECONDS).problem).toBe('clipped');
+    expect(checkLevels(tone(MAX_SECONDS * SAMPLE_RATE), true, MIN_WORD_SECONDS).problem).toBe('too-long');
+    expect(WORD_TOO_SHORT_MESSAGE).not.toMatch(/wrong|incorrect|mistake|score|pronunciation/i);
   });
 
   it('allows a few loud samples: a single peak is not distortion', () => {

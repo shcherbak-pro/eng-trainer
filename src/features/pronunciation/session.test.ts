@@ -2,12 +2,14 @@ import { beforeEach, expect, it } from 'vitest';
 import { describeExperimental } from '../../test/product';
 import { fakeModelStorage, last, speechLike } from './testing';
 import { CaptureError, type Capture, type CaptureOptions, type MicrophoneInfo, type Recorder } from './capture/capture';
-import { LEVEL_MESSAGES, MAX_SECONDS, SAMPLE_RATE } from './capture/levels';
+import { LEVEL_MESSAGES, MAX_SECONDS, MIN_WORD_SECONDS, SAMPLE_RATE, WORD_TOO_SHORT_MESSAGE } from './capture/levels';
 import { InstallError } from './models/install';
 import type { Installation } from './models/store';
 import { DownloadNotOffered, ModelFilesError } from './recognition/localMl';
 import { RecognitionCancelled, type LiveCapture, type Recognition, type RecognizerState, type SpeechRecognizer } from './recognition/types';
 import { createPracticeSession, type PracticeSession, type PracticeState } from './session';
+import { wordCount } from './practiceItems';
+import { PHRASE_POLICY, WORD_POLICY, prepareForRecognition } from './capture/preprocess';
 
 /**
  * The practice session with a fake recognizer and a fake recorder (ENG-V3-02, stage A):
@@ -383,6 +385,120 @@ describeExperimental('practice session', () => {
     await stopping;
     expect(state.outcome).toMatchObject({ kind: 'heard', text: 'Let me explain.', recordedSeconds: 6.6, elapsedMs: 250 });
     expect(state.outcome).toMatchObject({ processedSeconds: given.length / SAMPLE_RATE });
+  });
+
+  it('ENG-V3-03A: a recording of one word is cut closer before the sound, and a phrase is cut as before', async () => {
+    await ready();
+    // Two seconds of silence, 0.8 s of sound, 1.5 s of silence: the same recording three times.
+    const recording = (): Float32Array => speechLike(4.3, { lead: 2, tail: 1.5 });
+    const given: Float32Array[] = [];
+    for (const options of [undefined, { oneWord: false }, { oneWord: true }] as const) {
+      await session.record(options);
+      last(fake.captures).samples = recording();
+      const stopping = session.stop();
+      await tick();
+      given.push(last(fake.runs).samples!);
+      last(fake.runs).resolve({ text: 'go', uncertainty: null, audioSeconds: 1, elapsedMs: 100 });
+      await stopping;
+      expect(state.outcome).toMatchObject({ kind: 'heard', text: 'go', recordedSeconds: 4.3, processedSeconds: last(given).length / SAMPLE_RATE });
+    }
+    // Without the flag and with "several words": the phrase policy, sample for sample.
+    expect(given[1]).toEqual(given[0]);
+    // One word: the same end, and a tenth of a second less before the sound.
+    expect(given[0].length - given[2].length).toBe(SAMPLE_RATE / 10);
+    expect(given[2].length / SAMPLE_RATE).toBeCloseTo(1.3, 1);
+    const tail = (samples: Float32Array): number[] => [...samples.slice(-2000, -200)];
+    expect(tail(given[2])).toEqual(tail(given[0]));
+  });
+
+  it('ENG-V3-03A: the flag of one recording does not stay for the next one', async () => {
+    await ready();
+    const lengths: number[] = [];
+    for (const options of [{ oneWord: true }, undefined] as const) {
+      await session.record(options);
+      last(fake.captures).samples = speechLike(4.3, { lead: 2, tail: 1.5 });
+      const stopping = session.stop();
+      await tick();
+      lengths.push(last(fake.runs).samples!.length);
+      last(fake.runs).resolve({ text: 'go', uncertainty: null, audioSeconds: 1, elapsedMs: 100 });
+      await stopping;
+    }
+    expect(lengths[1] - lengths[0]).toBe(SAMPLE_RATE / 10);
+  });
+
+  it('RC1 F3: normalized combined targets select the actual phrase preprocessing and capture minimum', async () => {
+    await ready();
+    for (const [text, word] of [['pen', true], ['yes/no', false], ['one,two', false], ["don't", true], ['event-driven', true]] as const) {
+      const options = { oneWord: wordCount(text) === 1 };
+      expect(options.oneWord, text).toBe(word);
+      const samples = speechLike(4.3, { lead: 2, tail: 1.5 });
+      await session.record(options);
+      last(fake.captures).samples = samples;
+      const stopping = session.stop();
+      await tick();
+      expect(last(fake.runs).samples, text).toEqual(prepareForRecognition(samples, word ? WORD_POLICY : PHRASE_POLICY).samples);
+      last(fake.runs).resolve({ text: 'independent answer', uncertainty: null, audioSeconds: 1, elapsedMs: 1 });
+      await stopping;
+
+      await session.record(options);
+      last(fake.captures).samples = speech(.8);
+      const short = session.stop();
+      await tick();
+      if (word) {
+        expect(last(fake.runs).samples, text).toHaveLength(.8 * SAMPLE_RATE);
+        last(fake.runs).resolve({ text: 'independent answer', uncertainty: null, audioSeconds: .8, elapsedMs: 1 });
+      } else {
+        expect(last(fake.runs).samples, text).toBeNull();
+        expect(state.outcome, text).toEqual({ kind: 'unable', message: LEVEL_MESSAGES['too-short'] });
+      }
+      await short;
+    }
+  });
+
+  it('ENG-V3-03A: a recording of one word may be shorter than a second, and a phrase may not', async () => {
+    await ready();
+    // 0.8 s: refused for a phrase, as before, and recognized for one word. It is handed over whole.
+    await session.record();
+    last(fake.captures).samples = speech(0.8);
+    await session.stop();
+    expect(state.outcome).toEqual({ kind: 'unable', message: LEVEL_MESSAGES['too-short'] });
+    expect(last(fake.runs).samples).toBeNull();
+
+    await session.record({ oneWord: true });
+    last(fake.captures).samples = speech(0.8);
+    const stopping = session.stop();
+    await tick();
+    expect(last(fake.runs).samples).toHaveLength(0.8 * SAMPLE_RATE);
+    last(fake.runs).resolve({ text: 'Go.', uncertainty: null, audioSeconds: 0.8, elapsedMs: 90 });
+    await stopping;
+    expect(state.outcome).toMatchObject({ kind: 'heard', text: 'Go.', recordedSeconds: 0.8, processedSeconds: 0.8 });
+
+    // Below the least length of a word it is refused too, with a message about a word.
+    await session.record({ oneWord: true });
+    last(fake.captures).samples = speech(MIN_WORD_SECONDS - 0.05);
+    await session.stop();
+    expect(state.outcome).toEqual({ kind: 'unable', message: WORD_TOO_SHORT_MESSAGE });
+    expect(WORD_TOO_SHORT_MESSAGE).toBe('The recording is shorter than 0.6 seconds. Record the whole word.');
+    expect(last(fake.runs).samples).toBeNull();
+
+    // The shorter length does not stay for the next recording.
+    await session.record();
+    last(fake.captures).samples = speech(0.8);
+    await session.stop();
+    expect(state.outcome).toEqual({ kind: 'unable', message: LEVEL_MESSAGES['too-short'] });
+  });
+
+  it('ENG-V3-03A: one word changes no other check: silence, a hum and a very short recording end without the recognizer, which gets nothing of the text', async () => {
+    await ready();
+    for (const [samples, kind] of [[new Float32Array(SAMPLE_RATE * 2), 'no-activity'], [hum(2), 'no-activity'], [speech(0.5), 'unable']] as const) {
+      await session.record({ oneWord: true });
+      last(fake.captures).samples = samples;
+      await session.stop();
+      expect(state.outcome).toMatchObject({ kind });
+      expect(last(fake.runs).samples).toBeNull();
+    }
+    // What a recorder is started with holds nothing about the text either.
+    expect(Object.keys(last(fake.captures).options).sort()).toEqual(['deviceId', 'maxSeconds', 'onLimit', 'onLost', 'signal']);
   });
 
   it('R2: a constant offset is removed before the recognizer gets the recording', async () => {

@@ -31,34 +31,49 @@
    * recognizer gave no words, the recognition did not work, and a text. It says how long
    * the recording was, how much of it the recognizer got, and how long the recognizer took.
    *
+   * Practice (ENG-V3-03A). What is to be said stands in one card, the reference: the text, the
+   * transcription and the translation that the learning material has for exactly that text, and
+   * a control that reads it aloud with a voice of this device. What the recognizer heard stands
+   * in another card, under its own heading. The two are never laid over each other, compared or
+   * counted: there is no mark and no number for a pronunciation. An entry with several spoken
+   * forms, such as an irregular verb, offers each form by itself. Under a result there are two
+   * ways on: the same text again, or the next one.
+   *
    * This folder is experimental-only. The single way in is the guarded dynamic import
    * in App.svelte, so the stable build contains neither this module nor a request for it.
    */
   import { afterUpdate, onDestroy, onMount, tick } from 'svelte';
   import type { ContentCatalog } from '../../content/catalog';
-  import { stopSectionSpeech } from '../../shared/speech/sectionSpeech';
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
   import Notice from '../../shared/ui/Notice.svelte';
   import { browserCaptureEnvironment, createRecorder } from './capture/capture';
   import { MAX_SECONDS } from './capture/levels';
   import { MODEL, RUNTIME, TOTAL_BYTES } from './models/pinned';
-  import { KIND_LABELS, practiceGroups } from './practiceItems';
+  import { KIND_LABELS, practiceGroups, wordCount } from './practiceItems';
   import { mayOfferDownload } from './downloadLocation';
   import { LICENCE_NOTICES, REPORT_ADDRESS, TESTED_BROWSERS } from './previewGuide';
   import { runtimeWasmUrl, workerModuleUrl, workletModuleUrl } from './recognition/assets';
   import { createBrowserModelStorage, createBrowserRecognizer } from './recognition/localMl';
+  import { createReferenceSpeech, type ReferenceSpeech, type ReferenceState } from './referenceSpeech';
   import { createPracticeSession, type PracticeSession, type PracticeState } from './session';
 
   export let catalog: ContentCatalog;
   /** Tests pass their own session. The application leaves this out. */
   export let createSession: (() => PracticeSession) | undefined = undefined;
+  /** Tests pass their own reference voice. The application leaves this out. */
+  export let createReference: (() => ReferenceSpeech) | undefined = undefined;
 
   const VERSION_LABELS: Record<(typeof __ENG_VERSION_LINKS__)[number]['product'], string> = {
     'stable-v2': 'Open the stable version',
     'legacy-v1': 'Open the previous version (v1)',
     'experimental-v3': 'Open the experimental version'
   };
+
+  // The reference: the text to say, read aloud by a voice of this device, or not at all.
+  const reference = (createReference ?? createReferenceSpeech)();
+  let referenceState: ReferenceState;
+  const forgetReference = reference.subscribe((next) => (referenceState = next));
 
   function browserSession(): PracticeSession {
     // Offered on this computer's loopback address and on the approved deployment, nowhere else.
@@ -68,10 +83,8 @@
       modelStorage: createBrowserModelStorage(),
       recorder: createRecorder(browserCaptureEnvironment(workletModuleUrl)),
       downloadOffered,
-      stopPlayback: () => {
-        stopSectionSpeech();
-        window.speechSynthesis?.cancel();
-      }
+      // A reference that still plays would be recorded: it ends before the microphone is asked for.
+      stopPlayback: () => reference.stop()
     });
   }
 
@@ -84,6 +97,12 @@
   let position = 0;
   $: group = groups.find((item) => item.id === groupId) ?? groups[0];
   $: item = group?.items[Math.min(position, group.items.length - 1)];
+  /** Which of the entry's spoken forms is chosen. The first one is the entry as a whole. */
+  let variantIndex = 0;
+  $: variant = item?.variants[Math.min(variantIndex, item.variants.length - 1)];
+  /** One word is asked for: the screen says "word", and the recording is prepared as a word. */
+  $: oneWord = variant ? wordCount(variant.target.text) === 1 : false;
+  $: saying = oneWord ? 'word' : 'phrase';
 
   let seconds = 0;
   /** The recent peak of the sound that arrives, from 0 to 1. Read while recording. */
@@ -178,12 +197,26 @@
     void session.askForPersistence();
   }
 
-  /** Another phrase: a recording in progress and the last result belong to the previous one. */
-  function choose(nextGroup: string, nextPosition: number): void {
+  /** Another phrase: a recording in progress, a reference that plays and the last result belong to the previous one. */
+  function choose(nextGroup: string, nextPosition: number, nextVariant = 0): void {
     session.cancel();
     session.clearOutcome();
+    reference.stop();
     groupId = nextGroup;
     position = nextPosition;
+    variantIndex = nextVariant;
+  }
+
+  /** Another spoken form of the same entry. */
+  function chooseVariant(index: number): void {
+    if (!group) return;
+    choose(group.id, Math.min(position, group.items.length - 1), index);
+  }
+
+  /** The reference is read aloud on the learner's click, never by itself, and never while the microphone is open. */
+  function listen(): void {
+    if (busy || !variant || variant.referenceUnavailable) return;
+    reference.speak(variant.target.text);
   }
 
   function step(by: number): void {
@@ -193,11 +226,16 @@
 
   // The click is the learner's explicit action: the microphone is asked for here and nowhere else.
   function record(): void {
-    void session.record();
+    if (state.phase !== 'ready') return;
+    // What the session learns about the text: whether it is one word. Not the word.
+    void session.record({ oneWord });
   }
 
   function onVisibility(): void {
-    if (document.visibilityState === 'hidden') session.pageHidden();
+    if (document.visibilityState === 'hidden') {
+      reference.stop();
+      session.pageHidden();
+    }
   }
 
   onMount(() => {
@@ -222,6 +260,8 @@
     document.removeEventListener('visibilitychange', onVisibility);
     clearInterval(timer);
     unsubscribe();
+    forgetReference();
+    reference.dispose();
     // Leaving the screen releases the microphone and the model's memory.
     session.dispose();
   });
@@ -241,7 +281,7 @@
       <li data-guide="model"><strong>Speech model.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time.</li>
       <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
       <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
-      <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. Record again: it is not a result about you.</li>
+      <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. A single short word is recognized less often than a phrase: the result may be empty, or a word that sounds similar. Record again: it is not a result about you.</li>
       <li data-guide="report"><strong>Report a problem.</strong> <a href={REPORT_ADDRESS} target="_blank" rel="noopener noreferrer" data-guide-link="report">Open an issue on GitHub</a> (the link leaves this site). Name the browser and its version, the device and the microphone, the phrase, and what this screen showed. Leave out personal data.</li>
     </ul>
   </section>
@@ -429,7 +469,7 @@
     </section>
   {/if}
 
-  {#if modelLoaded && item && group}
+  {#if item && group}
     <section class="panel" aria-labelledby="say-this">
       <h2 id="say-this" class="panel__title">Say this</h2>
 
@@ -440,17 +480,53 @@
         </select>
       </label>
 
-      <article class="prompt-card" data-target-kind={item.target.kind} data-target-entry={item.target.entryId}>
+      <article class="prompt-card" aria-labelledby="reference-title" data-reference data-target-kind={variant.target.kind} data-target-entry={variant.target.entryId}>
         <p class="muted">{KIND_LABELS[item.target.kind]} {Math.min(position, group.items.length - 1) + 1} of {group.items.length}</p>
-        <p class="prompt-card__text" lang="en" translate="no" data-target-text>{item.target.text}</p>
-        {#if item.translation}<p class="muted" lang="uk">{item.translation}</p>{/if}
-        {#if item.source}<p class="muted">From: <span lang="en" translate="no">{item.source}</span></p>{/if}
+        {#if item.variants.length > 1}
+          <div class="segmented" role="group" aria-label="What to say" data-control="variant">
+            {#each item.variants as option, index (index)}
+              <button type="button" aria-pressed={option === variant} disabled={busy} on:click={() => chooseVariant(index)} data-variant={index} data-variant-kind={option.target.kind}>{index === 0 ? option.label : `${option.label}: ${option.target.text}`}</button>
+            {/each}
+          </div>
+        {/if}
+        <h3 id="reference-title" class="card-label">Reference: the {saying} to say</h3>
+        <p class="prompt-card__text" lang="en" translate="no" data-target-text>{variant.target.text}</p>
+        {#if variant.transcription}
+          <p class="ipa prompt-card__ipa" translate="no" data-target-transcription>{variant.transcription}</p>
+        {:else}
+          <p class="muted" data-no-transcription>The learning material has no transcription for this {saying}.</p>
+        {/if}
+        {#if item.translation}<p class="muted" lang="uk" data-target-translation>{item.translation}</p>{/if}
+        {#if item.source}
+          <p class="muted" data-target-source>From: <span lang="en" translate="no">{item.source}</span>{#if item.sourceTranscription}{' '}<span class="ipa" translate="no" data-source-transcription>{item.sourceTranscription}</span>{/if}{#if item.sourceTranslation}{' · '}<span lang="uk" data-source-translation>{item.sourceTranslation}</span>{/if}</p>
+        {/if}
         <div class="row-actions">
+          {#if referenceState.availability === 'ready'}
+            <Button size="sm" icon="listen" onClick={listen} disabled={busy || Boolean(variant.referenceUnavailable)} aria-describedby={variant.referenceUnavailable ? 'reference-unavailable' : undefined} data-action="listen">{referenceState.speaking ? 'Listen again' : 'Listen'}</Button>
+          {/if}
+          {#if referenceState.speaking}
+            <Button size="sm" icon="stop" onClick={() => reference.stop()} data-action="stop-reference">Stop listening</Button>
+          {/if}
           <Button size="sm" onClick={() => step(-1)} disabled={busy} data-action="previous">Previous</Button>
           <Button size="sm" onClick={() => step(1)} disabled={busy} data-action="next">Next</Button>
         </div>
+        {#if variant.referenceUnavailable}
+          <p class="muted" id="reference-unavailable" data-reference-unavailable>{variant.referenceUnavailable}</p>
+        {/if}
+        <p class="muted" data-reference-voice={referenceState.availability}>
+          {#if referenceState.availability === 'ready' && variant.referenceUnavailable}
+            The local synthetic voice (<span translate="no">{referenceState.voice}</span>) is available for other references.
+          {:else if referenceState.availability === 'ready'}
+            Listen reads the {saying} aloud with a voice of this device (<span translate="no">{referenceState.voice}</span>). It is a synthetic voice, not a recording of a speaker.
+          {:else if referenceState.availability === 'no-voice'}
+            There is nothing to listen to here: this browser offers no English voice that runs on this device. A voice that would send the text to a server is not used.
+          {:else}
+            There is nothing to listen to here: this browser cannot read text aloud.
+          {/if}
+        </p>
       </article>
 
+      {#if modelLoaded}
       <div class="microphone" data-microphone>
         {#if named.length > 0 || chosenMissing}
           <label class="group-choice">
@@ -490,7 +566,7 @@
         {#if state.phase === 'starting'}
           <p>Waiting for the microphone. The browser may ask for permission.</p>
         {:else if state.phase === 'recording'}
-          <p><span class="recording-dot" aria-hidden="true"></span>Recording: {seconds.toFixed(1)} s. Say the phrase, then choose Stop.</p>
+          <p><span class="recording-dot" aria-hidden="true"></span>Recording: {seconds.toFixed(1)} s. Say the {saying}, then choose Stop.</p>
         {:else if state.phase === 'recognizing'}
           <p>Recognizing on this device…</p>
         {/if}
@@ -510,14 +586,14 @@
 
       <div aria-live="polite" data-outcome={state.outcome?.kind ?? 'none'}>
         {#if state.outcome?.kind === 'heard'}
-          <div class="heard">
+          <div class="heard" data-recognized>
             <p class="heard__label">The recognizer heard:</p>
             <p class="heard__text" lang="en" translate="no" data-heard-text>{state.outcome.text}</p>
             <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
             <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
           </div>
         {:else if state.outcome?.kind === 'empty'}
-          <div class="heard">
+          <div class="heard" data-recognized>
             <p class="heard__label">The recognizer gave no words:</p>
             <p class="heard__text heard__text--empty" data-heard-text>(no words)</p>
             <p data-empty-meaning>The recognition ran to its end and returned nothing. That is a limit of the recognizer. It is not a result about your pronunciation, and it says nothing about how you said the phrase. Record again.</p>
@@ -537,8 +613,19 @@
           </Notice>
         {/if}
       </div>
+
+      {#if state.outcome && state.phase === 'ready'}
+        <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
+        <div class="row-actions" data-result-actions>
+          <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
+          <Button iconEnd="arrow-right" onClick={() => step(1)} data-action="next-after-result">Next</Button>
+        </div>
+      {/if}
+      {:else}
+        <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read the learning material and play eligible references without installing or loading the model. Use the model controls above when you want to record.</p>
+      {/if}
     </section>
-  {:else if modelLoaded}
+  {:else}
     <section class="panel"><p>There is no phrase to record in the current learning material.</p></section>
   {/if}
 
@@ -650,9 +737,25 @@
     border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
-  .heard__label {
+  .heard__label,
+  .card-label {
     margin: 0;
+    font: inherit;
     font-weight: 600;
+  }
+  /* The reference and the recognizer's text are two cards that do not look alike: the reference is
+     the learning material, the other one is a machine's reading of a recording. */
+  .heard {
+    border-style: dashed;
+  }
+  .prompt-card__ipa {
+    margin: 0;
+    font-size: 1.125rem;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .prompt-card p {
+    margin: 0;
   }
   .heard__text {
     margin: 0;

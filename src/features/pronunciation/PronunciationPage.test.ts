@@ -128,7 +128,7 @@ describeExperimental('Pronunciation screen', () => {
     expect(text()).not.toMatch(/\bprivate\b|\bunlisted\b|\bhidden\b|\bsecret\b/i);
     expect(text()).toContain('Your speech is recognized on this device. The recording is not stored and is not sent anywhere.');
     expect(text(root.querySelector('[data-result-limits]'))).toBe('The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.');
-    expect(actions()).toEqual([]);
+    expect(actions()).toEqual(['previous', 'next']);
   });
 
   it('gives the first-use guidance before anything is downloaded: profile and backup, download size, microphone, browsers, limits, reports', () => {
@@ -145,6 +145,9 @@ describeExperimental('Pronunciation screen', () => {
     expect(guide('browsers')).toBe('Tested browsers. Chromium 159 and Firefox 159 on a Windows 11 desktop, with synthetic speech. Safari and phones have not been tested.');
     expect(guide('limits')).toContain('The recognizer sometimes gives no words, or other words than you said.');
     expect(guide('limits')).toContain('A breath, a movement or changing background noise before you speak makes an empty result more likely.');
+    // ENG-V3-03A: what was measured for single words, said before the first recording. No advice to repeat a word: that did not help.
+    expect(guide('limits')).toContain('A single short word is recognized less often than a phrase: the result may be empty, or a word that sounds similar.');
+    expect(guide('limits')).not.toMatch(/twice|several times|repeat/i);
     const report = root.querySelector<HTMLAnchorElement>('[data-guide-link="report"]')!;
     expect(report.getAttribute('href')).toBe('https://github.com/shcherbak-pro/eng-trainer/issues');
     expect(report.getAttribute('rel')).toBe('noopener noreferrer');
@@ -177,11 +180,12 @@ describeExperimental('Pronunciation screen', () => {
   it('without a model: states the exact size before any download, and the click asks first', async () => {
     open({ phase: 'no-model', storage: ROOM, installation: ABSENT });
     expect(text(root.querySelector('[data-model-state]'))).toBe('Recording needs a speech model of 46.8 MB (46,792,602 bytes). It is downloaded once from this site, checked file by file and kept in this browser.');
-    expect(actions()).toEqual(['install-model', 'open-backup', 'refresh-storage', 'ask-persistence']);
+    expect(actions()).toEqual(['install-model', 'open-backup', 'refresh-storage', 'ask-persistence', 'previous', 'next']);
     expect(text(action('install-model'))).toBe('Download and install (46.8 MB)');
     expect(fake.calls).toEqual(['init']);
-    // No phrase and no record control while there is no model.
-    expect(root.querySelector('[data-target-text]')).toBeNull();
+    // References are available without a model; recording still requires readiness.
+    expect(root.querySelector('[data-target-text]')).not.toBeNull();
+    expect(action('record')).toBeNull();
 
     // The click reads the numbers again and opens the question. Nothing is downloaded by it.
     await clickAndSettle('install-model');
@@ -258,7 +262,7 @@ describeExperimental('Pronunciation screen', () => {
   it('without room there is no download control: the numbers, what is missing, and never an advice to clear the site', () => {
     open({ phase: 'no-model', storage: NO_ROOM, installation: ABSENT });
     expect(action('install-model')).toBeNull();
-    expect(actions()).toEqual(['check-storage', 'open-backup', 'refresh-storage', 'ask-persistence']);
+    expect(actions()).toEqual(['check-storage', 'open-backup', 'refresh-storage', 'ask-persistence', 'previous', 'next']);
     const warning = root.querySelector('.notice--warning')!;
     expect(text(warning)).toBe('The model cannot be downloaded now The browser estimates 100.0 MB of free storage for this site. A download asks for 131.0 MB, so 31.0 MB are missing. Your learning data is not changed. Do not clear the data of this site to make room: that would remove your learning data too.');
     expect(root.querySelector('[data-storage-panel]')!.getAttribute('data-capacity')).toBe('insufficient');
@@ -343,7 +347,7 @@ describeExperimental('Pronunciation screen', () => {
     expect(text(root.querySelector('[data-model-state]'))).toBe('This browser holds 3 files (17.0 MB) of a download that did not finish. They are not used. A new download replaces them.');
     expect(text(root.querySelector('[data-storage-fact="installation"]'))).toBe('3 files of a download that did not finish, 17.0 MB. Never used.');
     expect(action('load-model')).toBeNull();
-    expect(actions()).toEqual(['install-model', 'remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence']);
+    expect(actions()).toEqual(['install-model', 'remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence', 'previous', 'next']);
     expect(text()).toContain('Removing deletes the files of the speech model and nothing else. Learning data, settings and the other versions stay as they are.');
     click('remove-model-files');
     expect(fake.calls).toEqual(['init', 'removeModel']);
@@ -351,7 +355,7 @@ describeExperimental('Pronunciation screen', () => {
     // On a page that offers no download they can still be removed.
     fake.set({ downloadOffered: false, installation: { state: 'incomplete', bytes: 921, files: 1, otherBytes: 0 } });
     expect(text(root.querySelector('[data-model-state]'))).toBe('This browser holds 1 file (0.0 MB) of a download that did not finish. They are not used.');
-    expect(actions()).toEqual(['remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence']);
+    expect(actions()).toEqual(['remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence', 'previous', 'next']);
   });
 
   it('a damaged installation and files of another version are named, never loaded, and can be removed', () => {
@@ -372,7 +376,7 @@ describeExperimental('Pronunciation screen', () => {
   it('checks the installed files on request, and files that are not the expected ones are not offered for loading', () => {
     open({ phase: 'no-model', installed: true, storage: ROOM, installation: INSTALLED });
     expect(text(root.querySelector('[data-storage-fact="installation"]'))).toBe('Installed, 46.8 MB. Complete by the list of files and their sizes.');
-    expect(actions()).toEqual(['load-model', 'delete-model', 'open-backup', 'refresh-storage', 'check-files', 'ask-persistence']);
+    expect(actions()).toEqual(['load-model', 'delete-model', 'open-backup', 'refresh-storage', 'check-files', 'ask-persistence', 'previous', 'next']);
     click('check-files');
     expect(fake.calls).toEqual(['init', 'checkFiles']);
 
@@ -390,7 +394,7 @@ describeExperimental('Pronunciation screen', () => {
     expect([...root.querySelectorAll('[data-file-problems] li')].map((item) => text(item))).toEqual(['model/tokenizer.json: does not have the pinned SHA-256']);
     expect(action('load-model')).toBeNull();
     expect(action('check-files')).toBeNull();
-    expect(actions()).toEqual(['remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence']);
+    expect(actions()).toEqual(['remove-model-files', 'open-backup', 'refresh-storage', 'ask-persistence', 'previous', 'next']);
   });
 
   it('with the model loaded, a check of the files shows its result too', () => {
@@ -459,7 +463,7 @@ describeExperimental('Pronunciation screen', () => {
 
     // A model that is here can be loaded: that changes nothing in the cache. It cannot be removed.
     fake.set({ installed: true, installation: INSTALLED });
-    expect(actions()).toEqual(['load-model', 'open-backup', 'refresh-storage', 'check-files', 'ask-persistence']);
+    expect(actions()).toEqual(['load-model', 'open-backup', 'refresh-storage', 'check-files', 'ask-persistence', 'previous', 'next']);
     expect(text(root.querySelector('[data-no-coordination]'))).toContain('The model that is in this browser can still be loaded.');
     expect(text()).not.toContain('Removing deletes the files of the speech model');
 
@@ -516,13 +520,13 @@ describeExperimental('Pronunciation screen', () => {
   it('on a page that offers no download there is no download control', () => {
     open({ phase: 'no-model', downloadOffered: false });
     expect(text(root.querySelector('[data-model-state]'))).toBe('This page does not offer a model download, so recording is not available here.');
-    expect(actions()).toEqual([]);
+    expect(actions()).toEqual(['previous', 'next']);
   });
 
   it('an installed model can be loaded or deleted', () => {
     open({ phase: 'no-model', installed: true });
     expect(text(root.querySelector('[data-model-state]'))).toBe('The speech model is in this browser. Load it to record.');
-    expect(actions()).toEqual(['load-model', 'delete-model']);
+    expect(actions()).toEqual(['load-model', 'delete-model', 'previous', 'next']);
     expect(text()).toContain('Removing deletes the files of the speech model and nothing else. Learning data, settings and the other versions stay as they are.');
     click('load-model');
     click('delete-model');
@@ -534,13 +538,13 @@ describeExperimental('Pronunciation screen', () => {
     const progress = root.querySelector('progress')!;
     expect([progress.value, progress.max]).toEqual([11_698_150, 46_792_602]);
     expect(text(root.querySelector('[data-model-state]'))).toContain('11.7 of 46.8 MB');
-    expect(actions()).toEqual(['cancel-install']);
+    expect(actions()).toEqual(['cancel-install', 'previous', 'next']);
     click('cancel-install');
     expect(fake.calls).toContain('cancelPrepare');
 
     fake.set({ phase: 'loading', progress: null });
     expect(text(root.querySelector('[data-model-state]'))).toBe('Loading the speech model…');
-    expect(actions()).toEqual(['cancel-install']);
+    expect(actions()).toEqual(['cancel-install', 'previous', 'next']);
   });
 
   it('explains a failed preparation and an unsupported browser', () => {
@@ -550,7 +554,7 @@ describeExperimental('Pronunciation screen', () => {
 
     fake.set({ phase: 'unsupported', notice: 'This browser has no Workers.' });
     expect(text(root.querySelector('[data-model-state]'))).toBe('Recording is not available here. This browser has no Workers.');
-    expect(actions()).toEqual([]);
+    expect(actions()).toEqual(['previous', 'next']);
     expect(root.querySelector('.notice--error')).toBeNull();
   });
 
