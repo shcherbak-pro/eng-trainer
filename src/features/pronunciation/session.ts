@@ -1,6 +1,6 @@
 import { CaptureCancelled, CaptureError, type Capture, type MicrophoneInfo, type Recorder } from './capture/capture';
-import { LEVEL_MESSAGES, MAX_SECONDS, checkLevels } from './capture/levels';
-import { InvalidAudioError, prepareForRecognition, type NoActivityReason } from './capture/preprocess';
+import { LEVEL_MESSAGES, MAX_SECONDS, MIN_SECONDS, MIN_WORD_SECONDS, WORD_TOO_SHORT_MESSAGE, checkLevels } from './capture/levels';
+import { InvalidAudioError, PHRASE_POLICY, WORD_POLICY, prepareForRecognition, type NoActivityReason, type PreparationPolicy } from './capture/preprocess';
 import { describeCapacity, type PersistenceAnswer } from './models/capacity';
 import { ModelBusyError, NoCoordinationError } from './models/exclusive';
 import { InstallError } from './models/install';
@@ -65,6 +65,18 @@ import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from
  *   the microphones that the browser lists, and the learner's choice. A chosen microphone
  *   that cannot be used fails the recording. No other one is taken in its place, and the
  *   choice is not changed behind the learner's back.
+ *
+ * One word (ENG-V3-03A).
+ *
+ * - **A recording of one word is prepared as a word.** The screen says whether the text to
+ *   say is a single word. Then the silence around the sound is cut closer (WORD_POLICY in
+ *   capture/preprocess.ts), because the recognizer's model answers a short word less often
+ *   the more silence stands before it. Everything else is the same recording, the same checks
+ *   and the same recognizer. A recording of a phrase is prepared exactly as before.
+ * - **A recording of one word may be shorter**: from 0.6 s instead of one second (capture/levels.ts).
+ * - **The recognizer is told nothing about the text.** The session knows only "one word" or
+ *   "several". The expected word never reaches the preparation, the Worker or the model, and
+ *   no sample is repeated or added.
  */
 export type Outcome =
   /** The recognizer's text. Never empty. */
@@ -155,8 +167,12 @@ export type PracticeSession = {
   askForPersistence(): Promise<void>;
   /** Reads and hashes every installed file, and says what is wrong. */
   checkFiles(): Promise<void>;
-  /** Starts a recording. Call only from the click handler of the record control. */
-  record(): Promise<void>;
+  /**
+   * Starts a recording. Call only from the click handler of the record control. `oneWord`
+   * says that the text to say is a single word: the recording is then prepared as a word.
+   * Nothing else about the text is given.
+   */
+  record(options?: { oneWord?: boolean }): Promise<void>;
   stop(): Promise<void>;
   /** Ends a recording or a recognition without a result. */
   cancel(): void;
@@ -207,6 +223,10 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
   let run: RecognitionRun | null = null;
   let runAbort: AbortController | null = null;
   let deliver: ((samples: Float32Array) => void) | null = null;
+  /** How the recording that runs is prepared: as a phrase, unless its text is one word. */
+  let policy: PreparationPolicy = PHRASE_POLICY;
+  /** The least length of the recording that runs: a second, or less for one word. */
+  let least = MIN_SECONDS;
   /** Set when the recognizer stopped while the screen was still being prepared. */
   let stoppedWhilePreparing: string | null = null;
   /** Resolves when the preparation that runs has ended and its installer has let go of the model cache. */
@@ -423,10 +443,12 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
       set({ working: null, fileProblems: problems, ...(await readStorage()) });
     },
 
-    async record() {
+    async record(options = {}) {
       if (state.phase !== 'ready') return;
       endAttempt();
       const mine = attempt;
+      policy = options.oneWord === true ? WORD_POLICY : PHRASE_POLICY;
+      least = options.oneWord === true ? MIN_WORD_SECONDS : MIN_SECONDS;
       set({ phase: 'starting', outcome: null });
       deps.stopPlayback?.();
 
@@ -598,18 +620,18 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
 
     const samples = await recording.stop();
     if (mine !== attempt) return;
-    const levels = checkLevels(samples, reachedLimit);
+    const levels = checkLevels(samples, reachedLimit, least);
     if (levels.problem) {
       endAttempt();
       // A recording without sound is no usable activity. The other problems are recordings that cannot be used.
-      set({ phase: 'ready', outcome: levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: LEVEL_MESSAGES[levels.problem] } });
+      set({ phase: 'ready', outcome: levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: levels.problem === 'too-short' && least === MIN_WORD_SECONDS ? WORD_TOO_SHORT_MESSAGE : LEVEL_MESSAGES[levels.problem] } });
       return;
     }
 
     // The preparation: the offset is removed and the silence around the speech is cut away.
     let prepared;
     try {
-      prepared = prepareForRecognition(samples);
+      prepared = prepareForRecognition(samples, policy);
     } catch (error) {
       endAttempt();
       set({ phase: 'ready', outcome: { kind: 'failed', message: `The recording could not be prepared for the recognizer: ${error instanceof InvalidAudioError ? error.message : String(error)}` } });

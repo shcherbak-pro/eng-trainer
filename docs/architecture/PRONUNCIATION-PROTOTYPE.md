@@ -8,7 +8,9 @@ This is a prototype. Since ENG-V3-PREVIEW-01 it is published as a **test preview
 
 | It does | It does not |
 |---|---|
-| Record one phrase from the microphone, after a click | Score, grade or judge pronunciation |
+| Record one phrase or one word from the microphone, after a click | Score, grade or judge pronunciation |
+| Show the text to say with the transcription and the translation that the learning material has | Write a transcription that the material does not have, or look one up |
+| Read the text aloud with a voice of this device, where the browser has one | Use a voice that sends the text to a server |
 | Name the microphone that is recorded, and let the learner choose one | Take another microphone in place of a chosen one |
 | Show the level of the sound that arrives while recording | Show that level as a mark of how the learner speaks |
 | Cut the silence before and after the speech away before recognition | Change the model, the Worker or the way the recognizer decodes |
@@ -86,7 +88,8 @@ Everything is in `src/features/pronunciation/`, which only the experimental prod
 
 | Part | Files | Role |
 |---|---|---|
-| Screen | `PronunciationPage.svelte`, `session.ts`, `practiceItems.ts` | States, the order of things, retry and cancel |
+| Screen | `PronunciationPage.svelte`, `session.ts`, `practiceItems.ts` | States, the order of things, retry and cancel, what the reference card shows |
+| Reference voice | `referenceSpeech.ts` | Listen, with a voice of this device only. See [Pronunciation practice](#pronunciation-practice-eng-v3-03a) |
 | Spoken targets | `spokenTarget.js` | What an entry asks the learner to say, and the revision of that |
 | Recording | `capture/capture.ts`, `capture/levels.ts`, `capture/pcm-collector.worklet.js` | Microphone and its name, the list of microphones, 16 kHz mono samples, the input level, level checks, release |
 | Preparation | `capture/preprocess.ts` | Offset removal and trimming of a finished recording, before the recognizer. See [Speech input](#speech-input-eng-v3-02a-r2) |
@@ -109,7 +112,7 @@ click "Record again"     the same, with a new recording
 leave the screen         microphone, audio context and Worker are released
 ```
 
-A recording that is silent, shorter than one second, distorted or cut by the time limit is not recognized; the screen says why. So is a recording in which the preparation finds no speech. A result that arrives after Cancel, after a new recording started or after the screen was left is dropped.
+A recording that is silent, shorter than one second (0.6 s when the text to say is one word), distorted or cut by the time limit is not recognized; the screen says why. So is a recording in which the preparation finds no speech. A result that arrives after Cancel, after a new recording started or after the screen was left is dropped.
 
 ## Speech input (ENG-V3-02A-R2)
 
@@ -129,7 +132,7 @@ This does not say why the owner's two real recordings were empty: they were not 
 2. **Offset.** The mean of the recording is subtracted.
 3. **Activity.** Blocks of 20 ms, every 10 ms, are measured twice: by how far their samples move around the mean of the block, and the same for their fast changes, which is where quiet consonants such as "s", "f" and "th" show. A block is active when either measure is more than twice that of the quiet blocks of the same recording (its tenth percentile). Where the quiet blocks are digital silence, a block is active from a thousandth of the loudest lasting part on. There is no fixed threshold.
 4. **Sounds.** Active blocks that are no more than 0.2 s apart are one sound. A sound counts when it has six active blocks or more, which a sound of about 50 ms has. A click is shorter.
-5. **Cut.** Everything from the first to the last sound that counts is kept, with 0.3 s before and 0.3 s after. Pauses inside are not touched, whatever their length. The cut edges fade over 5 ms.
+5. **Cut.** Everything from the first to the last sound that counts is kept, with 0.3 s before and 0.3 s after (0.2 s before when the text to say is one word: [One word](#one-word)). Pauses inside are not touched, whatever their length. The cut edges fade over 5 ms.
 6. **At least one second.** A short word keeps more of what follows it, then of what precedes it, until the result is one second long or the recording ends.
 7. **Check of the result.** What is handed on must hold at least one sample, and every sample must lie between −1 and 1. The steps above give nothing else. It is checked all the same, and a result that fails is a technical failure.
 
@@ -260,6 +263,90 @@ Since ENG-V3-R1B the installer also asks for room before each file, handles a wr
 
 Loading and installing are two operations of the recognizer: `prepare` loads what the cache holds and never requests a model file, and `install` is the only way to the installer. The installer refuses a download that was not confirmed, and it changes nothing in a browser that has no Web Locks. See [Model storage safety](MODEL-STORAGE-SAFETY.md).
 
+## Pronunciation practice (ENG-V3-03A)
+
+The owner's first sessions with the published preview: phrases are recognized well, single words poorly, and the learner needs to know how a word sounds before recording it. This milestone changes the screen around the recording and the preparation of a recording of one word. The model, the Worker, the decoding, the model files, the download rules and the storage rules are unchanged.
+
+### The reference card
+
+The card above the Record button is the **reference**: the text to say, under the heading "Reference: the word to say" or "Reference: the phrase to say". What the recognizer answered is another card below it, under its own heading and with a dashed edge. Neither is laid over the other, and there is no comparison, mark or score.
+
+The card shows what the learning material already says about the text (`practiceItems.ts`):
+
+- **The transcription is the material's own, or there is none.** Nothing writes, completes or looks up a transcription. Where the material has none, the card says "The learning material has no transcription for this phrase."
+- **RC1 excludes only known placeholders.** The built-in `logical-200` provenance, `iv200-` ID namespace and exact three-form spelling template identify that known content. Matching letters alone never reject a supplied field: imported `/pen/`, `/test/` and other same-letter IPA stay visible. Content packs and stable screens are unchanged.
+- **A transcription is shown for the text it belongs to.** For the fixed beginning of a sentence or an example, the entry's transcription stands with the entry, under "From", unless the part is the whole entry without its closing ellipsis.
+- **The translation** is the entry's, or the example's own where the material gives one.
+
+What the material holds today:
+
+| Content | Transcription |
+|---|---|
+| 638 phrases | 343 have one. 295 have none |
+| 100 verbs of the set `essential-100` | A line for all three forms, read back form by form |
+| 200 verbs of the set `logical-200` | **Placeholders**: all 600 parts repeat the spelling ("be /be/ — was/were /was/were/ — been /been/"). None is shown in v3. The stable Irregular Verbs screen still shows them: a defect of the content, not corrected here |
+| 39 contextual verbs | None |
+| Phrases of the workplace and personal topics | Some mix phonetic symbols with plain spelled words. They are shown as the material has them: also a defect of the content |
+
+### Entries with several spoken forms
+
+An irregular verb is offered as its three forms together, as before, and as each spoken form by itself: "be", "was", "were", "been". `verbFormTargets` in `spokenTarget.js` makes the targets; the kinds are `verb-base`, `verb-past-simple` and `verb-past-participle`. A form that is written and transcribed like another one is offered once ("cut"). A single form gets the part of the material's line that belongs to it; where the material does not say which transcription belongs to which of two forms, its text is shown whole.
+
+The targets that existed before keep their kind, text and revision, and the contract number stays 1: nothing is stored under a revision yet, and the new kinds add targets without changing one.
+
+### The reference voice
+
+"Listen" reads the text with the browser's speech synthesis, as the Listen buttons of the other screens do, with one difference (`referenceSpeech.ts`). The Pronunciation screen says that speech is processed on this device. So the reference is read only with an English voice that the browser itself reports as running on this device (`localService`), and that voice is named on what is spoken, so the browser cannot take another one. The browser's default voice is never used unnamed, because it may be one that sends the text to a server. Where no such voice exists there is no Listen button, and the card says why. The screen names the voice and says that it is synthetic.
+
+What is read is the learning text. No recording and no recognized text reaches that module. Listen cannot be chosen while capture starts, records or recognizes. Navigation, disposal, page hiding and Stop listening cancel playback; the session stops it before requesting the microphone.
+
+RC1 disables playback when supplied isolated forms have the same spelling but different transcriptions. The real `iv-016-read` keeps `/riːd/`, `/red/` and its grammatical labels, while its individual and combined references explain why playback is unavailable. Other references containing a known ambiguous spelling are also withheld conservatively. Browser text-only synthesis has no verified local pronunciation-selection mechanism in this implementation; there is no phonetic substitution, remote TTS or invented IPA. This is not a general audit of pronunciation quality.
+
+Learning-group/item/form selection, IPA, translation, Previous/Next and eligible local playback are available before installation, while loading, and with an installed but unloaded model. Only microphone recording requires readiness. Reading and playback cannot initiate installation; storage checks and explicit installation consent remain in place.
+
+`localService` is the browser's statement and is not verified here.
+
+### After a result
+
+Under every result there are two ways on: "Record this word again" and "Next". The microphone, its choice and the input level are unchanged.
+
+### One word
+
+`session.record({ oneWord: true })` is what the screen calls when the text to say is one word. Two numbers differ then, and nothing else:
+
+| | Phrase, as before | One word |
+|---|---|---|
+| Silence kept before the sound (`capture/preprocess.ts`) | 0.3 s | 0.2 s |
+| Silence kept after the sound | 0.3 s | 0.3 s |
+| Least length handed to the recognizer | 1 s | 1 s |
+| Least length of the recording (`capture/levels.ts`) | 1 s | 0.6 s |
+
+The recognizer learns nothing about the text: the Worker gets the same message with samples and no word of the target. Nothing is repeated or added to the audio. The policy is chosen by the text on the card and not by the recording: a recording of a phrase is prepared exactly as before, which the final-source signal-identity check shows sample for sample for 8,427 recordings. That check and its results are local-only evidence, not committed documentation or tests. The three forms of a verb together are a phrase. RC1 counts the words after the same slash normalization used for reference speech. Explicit punctuation separators such as `yes/no` and `one,two` keep the phrase capture minimum and preprocessing; contractions and genuine internal hyphens stay single words.
+
+### What was measured for single words
+
+Synthetic speech only: 66 words (monosyllables, quiet consonants, similar-sounding pairs, verb forms, longer words), two Windows voices, three speaking rates, 0.5 s and 2 s of silence before the word, full level and a quarter of it, with and without a noise floor. Every recording went to the page's own recognizer in Chromium 159 and Firefox 159, which gave the same answer for every recording of the final set. A recording counts as "the word" when the recognizer's words, in lower case and without punctuation, are the word that was said.
+
+| 1,056 recordings of one word | The word | No words | Another answer |
+|---|---|---|---|
+| As recorded | 211 | 787 | 58 |
+| Prepared as before (0.3 s before the sound) | 608 | 130 | 318 |
+| Prepared as one word (0.2 s) | 676 | 41 | 339 |
+
+- **Less silence before the word helps, down to a point.** 0.25 s: 650 the word. 0.2 s: 676. 0.15 s: 671. 0.1 s: 686. 0.05 s: 627. From 0.15 s down the cut reaches into a quiet first consonant (2, 19 and 26 recordings). 0.2 s is the shortest margin that cut into none of them.
+- **More silence does not**: 0.5 s before the word 546, 0.6 s after it 578, at least two seconds 466. Bringing the level to 0.9 of full scale: 604. A least length of zero: 601.
+- **Individual changes**: 108 recordings became the word and 40 stopped being it, among them "Bet." to "That." (6), "Ship." to "Chip." (4), "Gone." to "Gun." (4), "Thanks." to "Things." (3). Of the 130 that had no words, 47 became the word, 48 became another answer and 35 stayed empty. The per-recording change list is retained as local-only evidence and is not committed.
+- **Slower and faster speech** (another 1,056): 472 to 527 the word, 268 to 101 without words; 107 gained, 52 lost. Here the word policy cut into the faint edge of 4 recordings (at most 0.06 s, never above 1.5 % of the loudest part), and the phrase policy into 2.
+- **Short recordings**: of 364 recordings of one word that last 0.6 s to under one second, 192 were the word (52.7%), compared with 92 of 115 raw exact in the longer bin (80.0%; 93 with word policy). Different words and conditions occupy the bins; they do not establish a causal duration threshold or equal reliability. Under 0.6 s: 18 of 49. Before, all of them were refused as "shorter than one second".
+- **Saying the word two or three times in one recording did not help** with these voices: the word was among the recognizer's words in 314 of 528 recordings said once, 276 said twice and 241 said three times (word policy; 270, 192 and 166 as before). The screen therefore gives no advice to repeat a word. The owner observed the opposite with a real voice; that is not reproduced and not explained.
+
+### Limits of single words
+
+- **About a third of the synthetic single words are still not recognized as the word.** Nine of the 66 never were: be, been, begun, bought, set, staff, taught, tin, written. The model answers a short sound with a word that sounds alike ("Set." as "Said.", "Bought." as "But.", "Be." as "B."). The nine-word observation holds for the two final policies only. Other retained preparation experiments do recognize “Taught”, “Written” and “Set”; the data does not rule out improvement through preparation. The model and thresholds are not changed in RC1.
+- **Fewer empty results means more results with another word.** A learner who got "no words" before may now get a similar word. The screen says in its known limits that a single short word is recognized less often than a phrase.
+- **A phrase of two or three short words is prepared as a phrase.** On 192 recordings of 12 short phrases the margins of the word policy gave 125 exact against 115, and 1 loss. That is too little to change the preparation that phrases have been measured with, so it is not changed.
+- **All of it is synthetic speech.** Nothing here was measured with a real voice, a real microphone or a real room.
+
 ## Network boundary
 
 GitHub Pages cannot send a policy header. A Worker that is loaded from an address has the policy of that address's response, so on Pages it would have none. The boundary therefore has these parts:
@@ -285,13 +372,14 @@ The policy is written into the built page only. The development server needs inl
 
 | Check | Command | Runs in CI |
 |---|---|---|
-| Unit and integration tests of the feature, 349 | `npm run test:v3` | yes |
+| Unit and integration tests of the feature, 413 | `npm run test:v3` | yes |
 | Source rules: each sensitive interface in one file, the Worker's first import, the pinned runtime | `npm test` | yes |
 | Page policy and the prototype tools | `npm test` | yes |
 | Gates on both builds | `npm run check:products` | yes |
 | Deliberate faults against the gates, 83 | `npm run check:negative` | yes |
 | Browser acceptance test, 78 checks in Chromium and 79 in Firefox | `scripts/acceptance/pronunciation.mjs` | no |
 | Browser acceptance test of speech input, 68 checks | `scripts/acceptance/speech-input.mjs` | no |
+| Browser acceptance test of pronunciation practice, 49 checks | `scripts/acceptance/practice.mjs` | no |
 | Browser acceptance test of model storage | `scripts/acceptance/model-storage.mjs`, see [Model storage safety](MODEL-STORAGE-SAFETY.md#checks) | no |
 
 The browser acceptance test needs an installed Playwright, the local model and a synthetic speech clip:
@@ -310,9 +398,17 @@ PROBE_PLAYWRIGHT=<folder of a "playwright" package> node scripts/acceptance/spee
 
 It plays each case into the page as the microphone and reads the screen. Each recording also goes to the page's own recognizer as it was recorded, so the result holds "before" next to "after". It checks silence of 0.5 to 5 s before the speech, silence after it, short and long phrases, quiet speech, pauses, an offset, a hum, noise, recordings without speech, the four results, the input level, the name and the choice of a microphone with the browser's own test devices, a chosen device that does not exist, and recognition after a reload. Part W plays quiet first and last words next to a louder sentence, among them recordings of the review. It finds the samples that the recognizer got in the recording, and checks that the quiet word, the pause and the sentence are inside them. Two more parts are measurements and run only when they are named. `--only Q`: very quiet speech, the same clips four times each. `--only O`: the recording on an offset, many times, with how each one begins.
 
-The microphone of this test is a player in the page, and in Chromium it is not a steady one: every recording begins with 20 to 40 ms of zeros, and in 8 of 20 that were kept the stream fell to zero once more between 50 ms and 0.3 s. In Firefox all 20 were on the offset from their first sample on. Only the check with an offset is touched by that, because a fall to zero is a sound there. That check looks at the recording first and makes it again, at most six times, when the offset was interrupted in that stretch. Whether the words came back plays no part in that, and every attempt is in the result file.
+The microphone of this test is a player in the page, and in Chromium it is not a steady one: every recording begins with 20 to 40 ms of zeros, and in 8 of 20 that were kept the stream fell to zero once more between 50 ms and 0.3 s. In Firefox all 20 were on the offset from their first sample on. Only the check with an offset is touched by that, because a fall to zero is a sound there. On 2026-12-06 the check with a mains hum (S10) failed in Chromium in the same way, in four runs of four, one of them on the unchanged build of the commit before ENG-V3-03A: under a hum a fall to zero is a sound too. Firefox passed. The cause is in the test's microphone and is open. That check looks at the recording first and makes it again, at most six times, when the offset was interrupted in that stretch. Whether the words came back plays no part in that, and every attempt is in the result file.
 
 The first test checks, in new browser profiles: the boundary on the page and inside the real Worker; the installer under a wrong hash, a redirect, a missing file, an interruption, a cancellation and a restart; a recording with the network cut and no request from the click to the text; retry; release of the microphone on stop, cancel, a hidden page and leaving the screen; that deleting the model leaves made-up v1, v2 and v3 data unchanged; that the other screens and the stable product load no speech code; and the waits and the failure of the section above, with the audio device and the recorder's script held back by the test and a Worker that throws while it recognizes. Firefox's own test device gives a steady tone, which is not given to the recognizer since ENG-V3-02A-R2. Where a check needs a recognition, the test plays the clip in Firefox too. Cancelling while the recognizer works is checked in Chromium, in Firefox in the profile that plays the clip, and in the unit tests.
+
+The test of pronunciation practice (ENG-V3-03A) needs the same set of clips:
+
+```text
+PROBE_PLAYWRIGHT=<folder of a "playwright" package> node scripts/acceptance/practice.mjs chromium --speech-set .local/acceptance/speech-set
+```
+
+It reads the reference card of every item next to the learning material that the build serves, the forms of an irregular verb, the voice that Listen names, what the recognizer is handed for a phrase and for one word, and the ways on after a result. The speech synthesis is replaced by a record of what the page asks it to say, so nothing is played aloud.
 
 ## How the stable product stays unchanged
 
@@ -328,6 +424,9 @@ The first test checks, in new browser profiles: the boundary on the page and ins
 | Why a recording after a reload sometimes gave no words in Chromium: unresolved ([Model storage safety](MODEL-STORAGE-SAFETY.md#open-observation-a-recording-after-a-reload)). The preparation of ENG-V3-02A-R2 does not explain it: in the one measured failure the speech began at 0.82 s, where the model answers | Any profile with real data, or an explicit acceptance of the risk |
 | Why the owner's two real recordings gave no words: not established. Late speech is a measured cause of the same symptom, and it is corrected for a quiet room. Late speech after a breath or a movement gives the same symptom, and that is not corrected | A new recording with a real voice, which needs the owner's approval |
 | Speech input with a real voice, a real microphone and a real room, and with the browser's own audio processing | The same |
+| Single words: about a third of the synthetic recordings are not recognized as the word, and nine of 66 words never are under the two final policies ([Limits of single words](#limits-of-single-words)). Other retained preparation experiments improve some of those words; these results do not rule out preparation effects | A decision about further single-word investigation |
+| Whether saying a word several times helps with a real voice, as the owner observed. With synthetic voices it did not | A recording with a real voice, which needs the owner's approval |
+| The placeholders in place of transcriptions in the verb set `logical-200`, and the topic phrases that mix phonetic symbols with plain words | A correction of the content, which changes the stable product |
 | Storage limits, eviction and the browser's answers on phones and on Safari | Offering the feature there |
 | Memory and speed on phones and on Safari; the boundary in Safari | Stage B |
 | Whether a `blob:` Worker inherits the policy in other browsers | Offering the feature there |
@@ -337,3 +436,9 @@ The first test checks, in new browser profiles: the boundary on the page and ins
 | Spoken hints, attempt history, the overlay's per-target effect | V3-04 |
 | Level limits (silence, clipping, 20 seconds), and the numbers of the preparation | Real devices |
 | A sound before the speech, noise that swells, speech close to the level of the noise ([Limits](#limits)). Telling such sounds from words is not possible by their level. Ways that do not need it: a second attempt from the next sound on when the recognizer gave no words, a trained detector of speech, another model | A decision of the owner |
+
+### RC1 steady-hum verification and the existing quiet-floor limitation
+
+Local-only evidence, retained outside Git, records the original Chromium speech-input run as 67/68. Astra reproduced failures on the baseline and candidate and isolated 0.972–0.998 s of trailing digital silence in failing captures. That tail makes the tenth-percentile quiet reference zero; hum then counts as lasting sound. Removing only the tail, with startup samples unchanged, restores the leading cut in both versions. The finite test source explains this fixture shape; the detector itself has a pre-existing sensitivity to silence mixed with hum. Similar real-stream dropouts were not measured. No production preprocessing change addresses it here.
+
+The committed S10 acceptance tool (`scripts/acceptance/speech-input.mjs --only H`, also used by part S) uses an independent 50 Hz oscillator active through Stop. It qualifies the captured PCM by leading/trailing tone, quiet floor, digital tail, speech span and margins, allows at most three fixture attempts, retains every attempt, and reports fixture exhaustion. Selection never depends on recognition success. A separate local-only signal diagnostic, not committed, preserves the original failures and measures adding/removing only digital silence. Unique result paths refuse overwrites. The local handoff records the earlier overwritten intermediate practice results as unavailable evidence; the handoff, review reports and raw results are not committed.

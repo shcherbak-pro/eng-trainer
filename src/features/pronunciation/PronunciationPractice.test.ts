@@ -1,0 +1,433 @@
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createCatalog } from '../../content/catalog';
+import { realMaterials } from '../../test/content';
+import { describeExperimental } from '../../test/product';
+import PronunciationPage from './PronunciationPage.svelte';
+import { VERBS_GROUP_ID, practiceGroups } from './practiceItems';
+import type { ReferenceSpeech, ReferenceState } from './referenceSpeech';
+import type { PracticeSession, PracticeState } from './session';
+
+/**
+ * Practice on the Pronunciation screen (ENG-V3-03A): the reference card with what the
+ * learning material says about the text, the reference voice, the single forms of a verb,
+ * the two ways on after a result, and the line between the reference and what the
+ * recognizer heard. The session and the voice are under the test's control.
+ */
+const BASE: PracticeState = { phase: 'ready', installed: true, installation: null, storage: null, fileProblems: null, working: null, askingPersistence: false, downloadOffered: true, downloadBytes: 46_792_602, progress: null, notice: null, outcome: null, microphones: [], chosenMicrophone: null, activeMicrophone: null };
+const TIMING = { recordedSeconds: 3.2, processedSeconds: 1.0, elapsedMs: 150 };
+
+function fakeSession(initial: Partial<PracticeState> = {}) {
+  let state: PracticeState = { ...BASE, ...initial };
+  const listeners = new Set<(state: PracticeState) => void>();
+  const calls: string[] = [];
+  const note = (name: string) => async (): Promise<void> => void calls.push(name);
+  const session: PracticeSession = {
+    subscribe(run) {
+      listeners.add(run);
+      run(state);
+      return () => listeners.delete(run);
+    },
+    init: note('init'),
+    prepare: note('prepare'),
+    install: note('install'),
+    cancelPrepare: () => void calls.push('cancelPrepare'),
+    removeModel: note('removeModel'),
+    refreshStorage: note('refreshStorage'),
+    askForPersistence: note('askForPersistence'),
+    checkFiles: note('checkFiles'),
+    record: async (options) => void calls.push(`record ${JSON.stringify(options ?? null)}`),
+    stop: note('stop'),
+    cancel: () => void calls.push('cancel'),
+    clearOutcome: () => void calls.push('clearOutcome'),
+    pageHidden: () => void calls.push('pageHidden'),
+    recordedSeconds: () => 1.5,
+    inputLevel: () => 0,
+    chooseMicrophone: () => undefined,
+    refreshMicrophones: note('refreshMicrophones'),
+    dispose: () => void calls.push('dispose')
+  };
+  return {
+    session,
+    calls,
+    set(next: Partial<PracticeState>): void {
+      state = { ...state, ...next };
+      for (const listener of listeners) listener(state);
+      flushSync();
+    }
+  };
+}
+
+function fakeReference(initial: Partial<ReferenceState> = {}) {
+  let state: ReferenceState = { availability: 'ready', voice: 'Device voice', speaking: false, ...initial };
+  const listeners = new Set<(state: ReferenceState) => void>();
+  const calls: string[] = [];
+  const set = (next: Partial<ReferenceState>): void => {
+    state = { ...state, ...next };
+    for (const listener of listeners) listener(state);
+  };
+  const reference: ReferenceSpeech = {
+    subscribe(run) {
+      listeners.add(run);
+      run(state);
+      return () => listeners.delete(run);
+    },
+    speak(text) {
+      if (state.availability !== 'ready') return false;
+      calls.push(`speak ${text}`);
+      set({ speaking: true });
+      return true;
+    },
+    stop() {
+      calls.push('stop');
+      set({ speaking: false });
+    },
+    dispose: () => void calls.push('dispose')
+  };
+  return { reference, calls, set: (next: Partial<ReferenceState>): void => { set(next); flushSync(); } };
+}
+
+describeExperimental('Pronunciation screen: practice', () => {
+  const catalog = createCatalog(realMaterials);
+  const groups = practiceGroups(catalog);
+  const vocabulary = groups.find((group) => group.id === 'phrases:Agent Framework Vocabulary')!;
+  let root: HTMLElement;
+  let component: ReturnType<typeof mount> | null;
+  let fake: ReturnType<typeof fakeSession>;
+  let voice: ReturnType<typeof fakeReference>;
+
+  const text = (node: ParentNode | null = root): string => (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const one = (selector: string): HTMLElement | null => root.querySelector<HTMLElement>(selector);
+  const action = (name: string): HTMLButtonElement | null => root.querySelector<HTMLButtonElement>(`[data-action="${name}"]`);
+  const click = (node: HTMLElement | null): void => {
+    node!.click();
+    flushSync();
+  };
+  const variants = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('[data-control="variant"] button')];
+
+  function open(initial: Partial<PracticeState> = {}, reference: Partial<ReferenceState> = {}, material = catalog): void {
+    fake = fakeSession(initial);
+    voice = fakeReference(reference);
+    component = mount(PronunciationPage, { target: root, props: { catalog: material, createSession: () => fake.session, createReference: () => voice.reference } });
+    flushSync();
+  }
+  function topic(id: string, position = 0): void {
+    const select = one('[data-control="group"]') as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    for (let step = 0; step < position; step += 1) click(action('next'));
+  }
+
+  beforeEach(() => {
+    root = document.createElement('div');
+    document.body.appendChild(root);
+    component = null;
+  });
+
+  afterEach(() => {
+    if (component) unmount(component);
+    root.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('the reference card shows the phrase, its transcription and its translation from the learning material', () => {
+    open();
+    topic(vocabulary.id);
+    const first = vocabulary.items[0];
+    expect(first.target.text).toBe('cost optimization');
+    const card = one('[data-reference]')!;
+    expect(text(card.querySelector('h3'))).toBe('Reference: the phrase to say');
+    expect(text(one('[data-target-text]'))).toBe('cost optimization');
+    expect(text(one('[data-target-transcription]'))).toBe('/kɔːst ˌɑːptəmaɪˈzeɪʃən/');
+    expect(one('[data-target-transcription]')!.getAttribute('translate')).toBe('no');
+    expect(text(one('[data-target-translation]'))).toBe('оптимізація витрат');
+    expect(one('[data-target-translation]')!.getAttribute('lang')).toBe('uk');
+    expect(one('[data-no-transcription]')).toBeNull();
+    // One way to say it: nothing to choose between.
+    expect(one('[data-control="variant"]')).toBeNull();
+  });
+
+  it('a single word is called a word, on the card, in the recording line and for the session', () => {
+    open();
+    const position = vocabulary.items.findIndex((item) => item.target.text === 'orchestrator');
+    expect(position).toBeGreaterThan(0);
+    topic(vocabulary.id, position);
+    expect(text(one('[data-reference] h3'))).toBe('Reference: the word to say');
+    expect(text(one('[data-target-transcription]'))).toBe('/ˈɔːrkəstreɪtər/');
+    click(action('record'));
+    expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":true}']);
+
+    fake.set({ phase: 'recording' });
+    expect(text(one('[data-record-status]'))).toMatch(/^Recording: \d\.\d s\. Say the word, then choose Stop\.$/);
+  });
+
+  it('a phrase of several words is recorded as a phrase', () => {
+    open();
+    topic(vocabulary.id);
+    click(action('record'));
+    expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":false}']);
+  });
+
+  it('F3: imported alternatives use phrase session options after navigation; contractions and hyphenated words stay words', () => {
+    const terms = ['pen', 'yes/no', 'one,two', "don't", 'event-driven'];
+    const imported = createCatalog({ ...realMaterials, phrases: [], irregularVerbs: [], wordIndex: terms.map((term, index) => ({ id: `import-${index}`, collectionId: 'import', term, category: 'Imported', meaning: '', pronunciation: '', examples: [] })) });
+    open({}, {}, imported);
+    for (let index = 0; index < terms.length; index += 1) {
+      expect(text(one('[data-target-text]'))).toBe(terms[index]);
+      expect(one('[data-reference]')!.dataset.targetEntry).toBe(`import-${index}`);
+      click(action('record'));
+      expect(fake.calls.slice(-1)[0]).toBe(`record ${JSON.stringify({ oneWord: ![1, 2].includes(index) })}`);
+      click(action('next'));
+    }
+  });
+
+  it.each(['checking', 'no-model', 'installing', 'loading', 'unsupported'] as const)('references work during %s without requesting model installation or loading', (phase) => {
+    open({ phase, installed: false });
+    expect(action('record')).toBeNull();
+    expect(one('[data-record-unavailable]')).not.toBeNull();
+    topic(vocabulary.id);
+    expect(text(one('[data-target-transcription]'))).toBe('/kɔːst ˌɑːptəmaɪˈzeɪʃən/');
+    expect(text(one('[data-target-translation]'))).toBe('оптимізація витрат');
+    click(action('listen'));
+    expect(voice.calls).toContain('speak cost optimization');
+    click(action('stop-reference'));
+    expect(action('stop-reference')).toBeNull();
+    click(action('next'));
+    click(action('previous'));
+    expect(text(one('[data-target-text]'))).toBe('cost optimization');
+    topic(VERBS_GROUP_ID);
+    click(variants()[3]);
+    expect(text(one('[data-target-transcription]'))).toBe('/wɜːr/');
+    click(action('listen'));
+    expect(voice.calls.slice(-1)[0]).toBe('speak were');
+    expect(fake.calls.some((call) => /^(install|prepare|record)/.test(call))).toBe(false);
+    fake.set({ phase: 'ready', installed: true });
+    click(action('record'));
+    expect(fake.calls.slice(-1)[0]).toBe('record {"oneWord":true}');
+  });
+
+  it('F1: the real read entry keeps its IPA and labels but disables individual and combined references', () => {
+    open({ phase: 'no-model', installed: false });
+    topic(VERBS_GROUP_ID, groups.find((group) => group.id === VERBS_GROUP_ID)!.items.findIndex((item) => item.target.entryId === 'iv-016-read'));
+    expect(variants().map(text)).toEqual(['All three forms', 'Base form: read', 'Past simple and past participle: read']);
+    for (const [index, ipa] of ['read /riːd/ — read /red/ — read /red/', '/riːd/', '/red/'].entries()) {
+      click(variants()[index]);
+      expect(text(one('[data-target-transcription]'))).toBe(ipa);
+      expect(action('listen')!.disabled).toBe(true);
+      expect(text(one('[data-reference-unavailable]'))).toContain('cannot select the intended pronunciation');
+      click(action('listen'));
+    }
+    expect(voice.calls.some((call) => call.startsWith('speak'))).toBe(false);
+  });
+
+  it('hiding a reference-only page stops playback and retains capture cancellation', () => {
+    open({ phase: 'no-model', installed: false });
+    click(action('listen'));
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    flushSync();
+    expect(voice.calls.slice(-1)[0]).toBe('stop');
+    expect(fake.calls.slice(-1)[0]).toBe('pageHidden');
+    expect(action('stop-reference')).toBeNull();
+  });
+
+  it('says so when the learning material has no transcription, and writes none', () => {
+    open();
+    const group = groups.find((candidate) => candidate.id === 'phrases:AI Certification Vocabulary')!;
+    expect(group.items[0].transcription).toBe('');
+    topic(group.id);
+    expect(one('[data-target-transcription]')).toBeNull();
+    expect(text(one('[data-no-transcription]'))).toBe('The learning material has no transcription for this phrase.');
+    expect(root.querySelector('.ipa')).toBeNull();
+  });
+
+  it('a part of an entry names the entry it comes from, with the entry\'s meaning', () => {
+    open();
+    const group = groups.find((candidate) => candidate.id === 'phrases:Hedging Phrases')!;
+    topic(group.id);
+    expect(text(one('[data-target-text]'))).toBe('I would say');
+    expect(text(one('[data-target-transcription]'))).toBe('/aɪ wʊd seɪ/');
+    expect(text(one('[data-target-source]'))).toBe('From: I would say … · Я б сказав…');
+    expect(one('[data-target-translation]')).toBeNull();
+  });
+
+  it('Listen reads the reference with the voice of this device, and names that voice', () => {
+    open();
+    topic(vocabulary.id);
+    expect(text(action('listen'))).toBe('Listen');
+    expect(text(one('[data-reference-voice]'))).toBe('Listen reads the phrase aloud with a voice of this device (Device voice). It is a synthetic voice, not a recording of a speaker.');
+    click(action('listen'));
+    expect(voice.calls).toContain('speak cost optimization');
+    expect(text(action('listen'))).toBe('Listen again');
+    // Reading the reference records nothing and asks the session for nothing.
+    expect(fake.calls).toEqual(['init', 'cancel', 'clearOutcome']);
+  });
+
+  it('offers no Listen where no English voice runs on this device, and says why', () => {
+    open({}, { availability: 'no-voice', voice: null });
+    expect(action('listen')).toBeNull();
+    expect(text(one('[data-reference-voice]'))).toBe('There is nothing to listen to here: this browser offers no English voice that runs on this device. A voice that would send the text to a server is not used.');
+    voice.set({ availability: 'ready', voice: 'Late voice' });
+    expect(action('listen')).not.toBeNull();
+
+    voice.set({ availability: 'unsupported', voice: null });
+    expect(action('listen')).toBeNull();
+    expect(text(one('[data-reference-voice]'))).toBe('There is nothing to listen to here: this browser cannot read text aloud.');
+  });
+
+  it('the reference cannot be played while the microphone is open, and another text ends a reading', () => {
+    open();
+    click(action('listen'));
+    const stopsBefore = voice.calls.filter((call) => call === 'stop').length;
+    click(action('next'));
+    expect(voice.calls.filter((call) => call === 'stop').length).toBe(stopsBefore + 1);
+
+    for (const phase of ['starting', 'recording', 'recognizing'] as const) {
+      fake.set({ phase });
+      expect(action('listen')!.disabled, phase).toBe(true);
+    }
+    const spoken = voice.calls.filter((call) => call.startsWith('speak')).length;
+    action('listen')!.click();
+    flushSync();
+    expect(voice.calls.filter((call) => call.startsWith('speak')).length).toBe(spoken);
+  });
+
+  it('leaving the screen ends a reading', () => {
+    open();
+    click(action('listen'));
+    unmount(component!);
+    component = null;
+    expect(voice.calls.slice(-1)).toEqual(['dispose']);
+  });
+
+  it('an irregular verb offers its three forms together and each form by itself, with the transcription of that form', () => {
+    open();
+    topic(VERBS_GROUP_ID);
+    expect(text(one('.prompt-card .muted'))).toBe('Verb forms 1 of 339');
+    expect(variants().map((button) => `${text(button)} [${button.getAttribute('aria-pressed')}]`)).toEqual(['All three forms [true]', 'Base form: be [false]', 'Past simple: was [false]', 'Past simple: were [false]', 'Past participle: been [false]']);
+    expect(text(one('[data-target-text]'))).toBe('be, was/were, been');
+    expect(text(one('[data-target-transcription]'))).toBe('be /biː/ — was/were /wəz, wɜːr/ — been /bɪn/');
+    expect(text(one('[data-target-translation]'))).toBe('бути');
+    expect(text(one('[data-reference] h3'))).toBe('Reference: the phrase to say');
+
+    click(variants()[3]);
+    expect(variants().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false']);
+    expect(text(one('[data-target-text]'))).toBe('were');
+    expect(text(one('[data-target-transcription]'))).toBe('/wɜːr/');
+    expect(one('[data-reference]')!.getAttribute('data-target-kind')).toBe('verb-past-simple');
+    expect(one('[data-reference]')!.getAttribute('data-target-entry')).toBe('iv-001-be');
+    expect(text(one('[data-reference] h3'))).toBe('Reference: the word to say');
+    // The meaning is the verb's, whichever form is said.
+    expect(text(one('[data-target-translation]'))).toBe('бути');
+    // The position in the list is the verb's: a form is not another entry.
+    expect(text(one('.prompt-card .muted'))).toBe('Verb forms 1 of 339');
+
+    click(action('listen'));
+    expect(voice.calls).toContain('speak were');
+    click(action('record'));
+    expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":true}']);
+  });
+
+  it('another form ends a recording and clears the last result; the next verb starts with its three forms', () => {
+    open({ outcome: { kind: 'heard', text: 'Were.', ...TIMING } });
+    topic(VERBS_GROUP_ID);
+    fake.calls.length = 0;
+    click(variants()[1]);
+    expect(fake.calls).toEqual(['cancel', 'clearOutcome']);
+    expect(text(one('[data-target-text]'))).toBe('be');
+    click(action('next'));
+    expect(text(one('.prompt-card .muted'))).toBe('Verb forms 2 of 339');
+    expect(variants()[0].getAttribute('aria-pressed')).toBe('true');
+    expect(text(one('[data-target-text]'))).toBe(groups.find((group) => group.id === VERBS_GROUP_ID)!.items[1].target.text);
+  });
+
+  it('a verb of a set without transcriptions shows none for any form', () => {
+    open();
+    topic(VERBS_GROUP_ID);
+    const verbs = groups.find((group) => group.id === VERBS_GROUP_ID)!.items;
+    const position = verbs.findIndex((item) => item.target.entryId.startsWith('iv200-'));
+    expect(position).toBeGreaterThan(0);
+    for (let step = 0; step < position; step += 1) click(action('next'));
+    expect(one('[data-target-transcription]')).toBeNull();
+    for (const button of variants()) {
+      click(button);
+      expect(one('[data-target-transcription]')).toBeNull();
+      expect(one('[data-no-transcription]')).not.toBeNull();
+    }
+  });
+
+  it('the forms cannot be changed while a recording runs', () => {
+    open();
+    topic(VERBS_GROUP_ID);
+    fake.set({ phase: 'recording' });
+    expect(variants().every((button) => button.disabled)).toBe(true);
+  });
+
+  it('under a result: the same text again, or the next one', () => {
+    open({ outcome: { kind: 'heard', text: 'Cost optimization.', ...TIMING } });
+    topic(vocabulary.id);
+    // Choosing the topic cleared the result of the screen's first text: a result belongs to one text.
+    expect(fake.calls).toEqual(['init', 'cancel', 'clearOutcome']);
+    fake.set({ outcome: { kind: 'heard', text: 'Cost optimization.', ...TIMING } });
+    expect(text(one('[data-result-actions]'))).toBe('Record this phrase again Next');
+
+    click(action('record-again'));
+    expect(fake.calls.slice(-1)).toEqual(['record {"oneWord":false}']);
+
+    click(action('next-after-result'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel', 'clearOutcome']);
+    expect(text(one('[data-target-text]'))).toBe(vocabulary.items[1].target.text);
+  });
+
+  it('the two ways on follow every kind of result, and are absent without one and while a recording runs', () => {
+    open();
+    expect(one('[data-result-actions]')).toBeNull();
+    const outcomes: PracticeState['outcome'][] = [
+      { kind: 'heard', text: 'Let me explain.', ...TIMING },
+      { kind: 'empty', ...TIMING },
+      { kind: 'no-activity', reason: 'brief', message: 'No speech was found in this recording.', recordedSeconds: 3 },
+      { kind: 'failed', message: 'The recognizer stopped working.' },
+      { kind: 'unable', message: 'The recording is shorter than one second. Record the whole phrase.' }
+    ];
+    for (const outcome of outcomes) {
+      fake.set({ outcome });
+      expect(action('record-again'), outcome!.kind).not.toBeNull();
+      expect(action('next-after-result'), outcome!.kind).not.toBeNull();
+    }
+    fake.set({ phase: 'recording', outcome: null });
+    expect(one('[data-result-actions]')).toBeNull();
+    fake.set({ phase: 'recognizing' });
+    expect(one('[data-result-actions]')).toBeNull();
+    // Also where an earlier result is still in the state: a second Record button next to Stop would start nothing good.
+    for (const phase of ['starting', 'recording', 'recognizing'] as const) {
+      fake.set({ phase, outcome: outcomes[0] });
+      expect(one('[data-result-actions]'), phase).toBeNull();
+    }
+    fake.set({ phase: 'ready' });
+    expect(one('[data-result-actions]')).not.toBeNull();
+  });
+
+  it('the reference and what the recognizer heard are two cards, and nothing lays one over the other', () => {
+    open({ outcome: { kind: 'heard', text: 'Coast optimization.', ...TIMING } });
+    const reference = one('[data-reference]')!;
+    const recognized = one('[data-recognized]')!;
+    expect(reference.contains(recognized)).toBe(false);
+    expect(recognized.contains(reference)).toBe(false);
+    expect(reference.querySelector('[data-heard-text]')).toBeNull();
+    expect(recognized.querySelector('[data-target-text]')).toBeNull();
+    // Each says what it is.
+    expect(text(reference.querySelector('h3'))).toMatch(/^Reference: /);
+    expect(text(recognized.querySelector('.heard__label'))).toBe('The recognizer heard:');
+    // The reference shows nothing of the recognizer's text, and the result nothing of the reference.
+    expect(text(reference)).not.toContain('Coast');
+    expect(text(recognized)).not.toContain(text(one('[data-target-text]')));
+    // No marking of differences, and no mark for the speaker: no highlighted words, no number, no verdict.
+    expect(root.querySelector('mark, ins, del, [data-diff], [data-score], [data-match]')).toBeNull();
+    // The one sentence that names such words says what the result is not.
+    const caution = 'A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.';
+    const panel = text(one('section[aria-labelledby="say-this"]'));
+    expect(panel).toContain(caution);
+    expect(panel.replace(caution, '')).not.toMatch(/\d\s?%|\bpoints?\b|\bscore\b|\bcorrect\b|\bincorrect\b|\bwrong\b|\bwell done\b|\bmatch(?:es|ed)?\b|\bmistakes?\b/i);
+  });
+});

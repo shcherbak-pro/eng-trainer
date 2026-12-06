@@ -12,6 +12,8 @@
 //
 // One more part, Q, measures very quiet speech. It runs only when it is named: --only Q
 // Part O measures how a recording on an offset begins: --only O [--rounds 8] [--keep <folder for the recordings>]
+// Part H runs only corrected S10: continuous hum through Stop, captured-input qualification, at most
+// three attempts per clip, all retained. --keep saves synthetic PCM under unique run/attempt names.
 //
 // Playwright is not a dependency of this repository. Name an installed copy:
 //   PROBE_PLAYWRIGHT=<folder of a "playwright" package>   and, if needed, PLAYWRIGHT_BROWSERS_PATH
@@ -44,6 +46,7 @@ import { fileURLToPath } from 'node:url';
 import { TEST_SITE_DIR } from '../generated-dirs.mjs';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
 import { repoRoot } from '../site-config.mjs';
+import { capturedSamples, qualifySteadyHum } from './steady-hum-fixture.mjs';
 
 // ---- Arguments -----------------------------------------------------------------------
 
@@ -51,6 +54,8 @@ const [engine, ...rest] = process.argv.slice(2);
 const option = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
 const setDir = option('--speech-set');
 const outFile = option('--out');
+if (outFile && existsSync(outFile)) throw new Error(`Refusing to overwrite evidence: ${outFile}`);
+const runId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + process.pid;
 const only = option('--only')?.split(',') ?? ['S', 'W', 'N', 'E', 'L', 'M', 'R'];
 if (!['chromium', 'firefox'].includes(engine) || !setDir || !process.env.PROBE_PLAYWRIGHT) {
   console.error('Usage: PROBE_PLAYWRIGHT=<playwright package> node scripts/acceptance/speech-input.mjs <chromium|firefox> --speech-set <folder of clips> [--out <result.json>] [--only S,W,N,E,L,M,R]');
@@ -177,6 +182,7 @@ const instrumentation = `(() => {
   const realGetUserMedia = devices.getUserMedia.bind(devices);
   const realEnumerate = devices.enumerateDevices.bind(devices);
   window.__speech = null;
+  window.__continuousHum = false;
   window.__ghost = null;
   window.__requests = [];
   window.__tracks = [];
@@ -211,6 +217,15 @@ const instrumentation = `(() => {
       source.buffer = buffer;
       const destination = player.createMediaStreamDestination();
       source.connect(destination);
+      if (window.__continuousHum) {
+        // Independent oscillator: it cannot end when the finite speech buffer ends.
+        const hum = player.createOscillator();
+        const gain = player.createGain();
+        hum.frequency.value = 50;
+        gain.gain.value = 0.01;
+        hum.connect(gain).connect(destination);
+        hum.start();
+      }
       source.start();
       window.__players.push(player);
       stream = destination.stream;
@@ -234,7 +249,9 @@ const instrumentation = `(() => {
       super(context, name, options);
       window.__raw = [];
       const mine = window.__raw;
-      this.port.addEventListener('message', (event) => { if (event.data instanceof Float32Array) mine.push(event.data.slice()); });
+      // Match the recorder's lifetime: it clears onmessage on release. Late queued blocks are
+      // not part of the recording and must not enter a captured-input qualification or comparison.
+      this.port.addEventListener('message', (event) => { if (this.port.onmessage && event.data instanceof Float32Array) mine.push(event.data.slice()); });
     }
   };
   window.__handed = [];
@@ -529,9 +546,7 @@ async function partSpeech(browser) {
     const zerosFirst = shifted.filter((item) => item.recorded.first === null || Math.abs(item.recorded.first - 0.1) > 0.02);
     if (zerosFirst.length > 0) notes.push(`S9: ${zerosFirst.length} of the ${shifted.length} recordings that the check took do not begin on the offset: the microphone of this test gave ${zerosFirst.map((entry) => entry.recorded.first).join(' and ')} first, and the offset some tens of milliseconds later. The beginning of each is in the result file.`);
 
-    const hum = [];
-    for (const id of ['clarify', 'started']) hum.push(await speechCase(page, 'S', id, 'hum of 50 Hz at 0.01 under it, 3 s before, 2 s after', withHum(around(clip(id).speech, 3, 2), 0.01), clip(id).text));
-    check('S10', 'A mains hum under the recording: the words are heard', exact(hum), tell(hum));
+    const hum = await steadyHumCases(page);
 
     // Noise at a tenth of the speech's level. The recognizer mishears some of these whatever is done:
     // what is checked is that the speech is found and reaches the recognizer.
@@ -554,6 +569,42 @@ async function partSpeech(browser) {
   } finally {
     await context.close();
   }
+}
+
+/** S10 qualification depends only on captured PCM, never on the recognizer's answer. */
+async function steadyHumCases(page) {
+  const selected = [];
+  for (const id of ['clarify', 'started']) {
+    let accepted = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await page.evaluate(() => { window.__continuousHum = true; });
+      const entry = await speechCase(page, 'S10', id, 'continuous 50 Hz hum at 0.01 through Stop; attempt ' + attempt, around(clip(id).speech, 3, 2), clip(id).text);
+      const samples = await capturedSamples(page);
+      const handed = await capturedSamples(page, true);
+      entry.fixture = { attempt, limit: 3, ...qualifySteadyHum(samples, clip(id).speech.length / RATE), capturedSha256: createHash('sha256').update(Buffer.from(samples.buffer)).digest('hex'), handedSha256: createHash('sha256').update(Buffer.from(handed.buffer)).digest('hex') };
+      const keep = option('--keep');
+      if (keep) {
+        mkdirSync(resolve(keep), { recursive: true });
+        const name = engine + '-' + runId + '-' + id + '-attempt-' + attempt + '.f32';
+        writeFileSync(resolve(keep, name), Buffer.from(samples.buffer), { flag: 'wx' });
+        entry.fixture.syntheticPcm = name;
+      }
+      await page.evaluate(async () => { window.__continuousHum = false; await Promise.all(window.__players.map(player => player.close().catch(() => {}))); window.__players = []; });
+      if (entry.fixture.qualified) { accepted = entry; break; }
+      // Retained in recordings before the next attempt. An exact answer cannot qualify bad input.
+    }
+    check('S10-fixture-' + id, 'Captured steady-hum fixture qualifies (' + id + ')', Boolean(accepted), accepted ? JSON.stringify(accepted.fixture) : 'FIXTURE EXHAUSTED: all 3 captured inputs failed qualification; every attempt is retained.');
+    if (!accepted) notes.push('S10 ' + id + ': FIXTURE EXHAUSTED after 3 captures. No recognition-success retry.');
+    else selected.push(accepted);
+  }
+  check('S10', 'A mains hum active through Stop: both qualified recordings give their words', selected.length === 2 && selected.every(entry => entry.after.kind === 'heard' && entry.after.distance === 0), JSON.stringify(selected.map(entry => ({ clip: entry.clip, after: entry.after }))));
+  return selected;
+}
+
+async function partSteadyHum(browser) {
+  const { context, page } = await newProfile(browser);
+  try { await install(page); await steadyHumCases(page); }
+  finally { await context.close(); }
 }
 
 // ---- W: quiet words next to louder speech (ENG-V3-02A-R2-RC1) -----------------------------------
@@ -975,7 +1026,7 @@ async function partOffsetStart(browser) {
   }
 }
 
-const parts = { S: partSpeech, W: partQuietWords, N: partNoSpeech, E: partAnswers, L: partLevel, M: partMicrophone, R: partReload, Q: partQuiet, O: partOffsetStart };
+const parts = { S: partSpeech, H: partSteadyHum, W: partQuietWords, N: partNoSpeech, E: partAnswers, L: partLevel, M: partMicrophone, R: partReload, Q: partQuiet, O: partOffsetStart };
 let crashed = null;
 try {
   for (const name of only) {

@@ -376,6 +376,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'recognition/recognizer.worker.ts',
     'recognition/tokenDecoder.ts',
     'recognition/types.ts',
+    'referenceSpeech.ts',
     'session.ts',
     'spokenTarget.js'
   ]);
@@ -459,11 +460,12 @@ test('ENG-V3-02A-R2: the preparation of a recording is a pure module, used once,
   assert.deepEqual(users, ['session.ts']);
   const session = code.get('session.ts');
   assert.equal(session.split('prepareForRecognition(').length - 1, 1);
+  assert.ok(session.includes('prepared = prepareForRecognition(samples, policy);'), 'with the policy of the recording that runs');
   assert.deepEqual([...session.matchAll(/\bhand\(([^)]*)\)/g)].map((match) => match[1]), ['prepared.samples']);
   assert.ok(session.includes('hand(prepared.samples);'), 'the recognizer gets the prepared samples');
   assert.doesNotMatch(session, /\bhand\(samples\)/, 'never the recording as it was made');
   // In this order: the level check, the preparation, the recognizer.
-  const order = ['checkLevels(samples', 'prepareForRecognition(samples)', "prepared.activity === 'none'", 'hand(prepared.samples)', 'current.finish()'].map((step) => session.indexOf(step));
+  const order = ['checkLevels(samples', 'prepareForRecognition(samples, policy)', "prepared.activity === 'none'", 'hand(prepared.samples)', 'current.finish()'].map((step) => session.indexOf(step));
   assert.ok(order.every((at) => at > 0), `every step is there: ${order.join(', ')}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 
@@ -555,6 +557,114 @@ test('ENG-V3-02A-R2: the input level is a level, results are told apart, and not
   assert.doesNotMatch(withoutComments(page), /<audio\b|new Audio\(|\.play\(\)|createObjectURL|MediaRecorder|download=/);
   assert.doesNotMatch(session, /attempts|history|recordings\b|\.push\(\{ kind/);
   assert.doesNotMatch(withoutComments(page), /attempts|history/i);
+});
+
+// ---- Practice and single words (ENG-V3-03A): the source-level boundary ----------------------
+
+test('ENG-V3-03A: a word is prepared with other margins and nothing else, and the recognizer learns nothing about the text', async () => {
+  const code = new Map();
+  for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
+  const preprocess = code.get('capture/preprocess.ts');
+  const session = code.get('session.ts');
+  const page = code.get('PronunciationPage.svelte');
+
+  // The phrase policy is the reviewed one, by its three numbers: 0.3 s, 0.3 s, at least 1 s.
+  assert.match(preprocess, /export const PADDING_SECONDS = 0\.3;/);
+  assert.match(preprocess, /export const MIN_PROCESSED_SECONDS = 1;/);
+  assert.match(preprocess, /export const PHRASE_POLICY: PreparationPolicy = Object\.freeze\(\{ paddingBeforeSeconds: PADDING_SECONDS, paddingAfterSeconds: PADDING_SECONDS, minProcessedSeconds: MIN_PROCESSED_SECONDS \}\);/);
+  assert.match(preprocess, /export function prepareForRecognition\(recording: Float32Array, policy: PreparationPolicy = PHRASE_POLICY\): PreparedAudio \{/);
+  // A policy is three margins. It reaches the cut and nothing before it: what counts as sound is the same for a word and a phrase.
+  assert.match(preprocess, /export type PreparationPolicy = \{\s*paddingBeforeSeconds: number;\s*paddingAfterSeconds: number;\s*minProcessedSeconds: number;\s*\};/);
+  const cut = preprocess.indexOf('const before = Math.round(policy.paddingBeforeSeconds * SAMPLE_RATE);');
+  assert.ok(cut > preprocess.indexOf("if (first < 0) return nothing('brief');"), 'the policy is read after the sounds were found');
+  assert.equal(preprocess.slice(0, cut).split('policy.').length - 1, 0, 'nothing before the cut reads the policy');
+  assert.equal(preprocess.split('policy.').length - 1, 3, 'three numbers, each read once');
+  // The preparation repeats no sample and adds none: one slice of the recording, and no second copy into the result.
+  assert.equal(preprocess.split('.slice(').length - 1, 1);
+  assert.doesNotMatch(preprocess, /\.set\(|concat|\.fill\(|copyWithin|\.repeat\(/);
+  // It knows no text: nothing of a target, a word list or an expected answer.
+  assert.doesNotMatch(preprocess, /target|expected|transcript|vocabulary|\btext\b/i);
+
+  // The session chooses between the two policies from one fact, whether the text is a single word.
+  assert.match(session, /policy = options\.oneWord === true \? WORD_POLICY : PHRASE_POLICY;/);
+  assert.equal(session.split('WORD_POLICY').length - 1, 2, 'the import and the one choice');
+  // The same fact allows a shorter recording, and changes no other check of the recording.
+  assert.ok(session.includes('least = options.oneWord === true ? MIN_WORD_SECONDS : MIN_SECONDS;'));
+  assert.equal(session.split('options.oneWord').length - 1, 2, 'read twice, in one place: the margins and the least length');
+  assert.ok(session.includes('const levels = checkLevels(samples, reachedLimit, least);'));
+  const levels = code.get('capture/levels.ts');
+  assert.ok(levels.includes('export const MIN_SECONDS = 1;'));
+  assert.ok(levels.includes('export const MIN_WORD_SECONDS = 0.6;'));
+  assert.ok(levels.includes('export function checkLevels(samples: Float32Array, reachedLimit = false, minSeconds: number = MIN_SECONDS): LevelReport {'));
+  assert.equal(levels.split('minSeconds').length - 1, 2, 'the least length decides "too short" and nothing else');
+  assert.match(session, /record\(options\?: \{ oneWord\?: boolean \}\): Promise<void>;/);
+  // That fact is all the session gets of the text, and the recognizer gets none of it.
+  assert.doesNotMatch(session, /spokenTarget|practiceItems|target\.text|\.transcription\b/);
+  assert.deepEqual([...session.matchAll(/deps\.recognizer\.begin\(([^;]*)\);/g)].map((match) => match[1]), ['{ track: started.track, pcm: () => samples }, { signal: runAbort.signal }']);
+  for (const file of ['recognition/recognizer.worker.ts', 'recognition/moonshine.ts', 'recognition/tokenDecoder.ts', 'recognition/localMl.ts', 'recognition/protocol.ts', 'recognition/bootstrap.ts', 'recognition/types.ts', 'capture/capture.ts', 'capture/levels.ts', 'capture/pcm-collector.worklet.js']) {
+    assert.doesNotMatch(code.get(file), /oneWord|WORD_POLICY|PreparationPolicy|spokenTarget|practiceItems|referenceSpeech/, file);
+  }
+  // The screen gives that one fact, in the one place that starts a recording.
+  assert.equal(page.split('session.record(').length - 1, 1);
+  assert.ok(page.includes('void session.record({ oneWord });'));
+});
+
+test('ENG-V3-03A: the reference is read aloud by a voice of this device only, in one module, and never while the microphone is open', async () => {
+  const code = new Map();
+  for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
+  const filesWith = (pattern) => [...code.entries()].filter(([, source]) => pattern.test(source)).map(([path]) => path);
+  const reference = code.get('referenceSpeech.ts');
+  const page = code.get('PronunciationPage.svelte');
+
+  // One module of the feature touches the browser's speech synthesis. The shared Listen helper, which takes
+  // whatever voice the browser picks, is not used here.
+  assert.deepEqual(filesWith(/speechSynthesis|SpeechSynthesisUtterance/), ['referenceSpeech.ts']);
+  assert.deepEqual(filesWith(/shared\/speech\/speech'|SpeakButton|SectionSpeechControl/), []);
+  // The voice: English, and on this device by the browser's own word. A voice that does not say so is not taken.
+  assert.ok(reference.includes("voices.filter((voice) => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang))"));
+  assert.equal(reference.split('localService').length - 1, 2, 'the type and the one test');
+  // Nothing is spoken without that voice, and the utterance names it.
+  assert.match(reference, /if \(disposed \|\| !synthesis \|\| !createUtterance \|\| !voice \|\| !words\) return false;/);
+  assert.ok(reference.includes('utterance.voice = voice;'));
+  assert.equal(reference.split('synthesis.speak(').length - 1, 1);
+  // It requests nothing, keeps nothing, and gets no recording and no recognized text.
+  assert.doesNotMatch(reference, /\bfetch\b|XMLHttpRequest|WebSocket|caches|indexedDB|localStorage|sessionStorage|getUserMedia|Float32Array|outcome|heard/);
+  assert.deepEqual([...reference.matchAll(/^import .*$/gm)].map((match) => match[0]), ["import { stopSectionSpeech } from '../../shared/speech/sectionSpeech';", "import { spokenText } from './spokenTarget.js';"]);
+
+  // The screen: one control reads the reference, on a click, with the text to say. It does nothing while a recording runs.
+  assert.equal(page.split('reference.speak(').length - 1, 1);
+  assert.match(page, /function listen\(\): void \{\s*if \(busy \|\| !variant \|\| variant\.referenceUnavailable\) return;\s*reference\.speak\(variant\.target\.text\);\s*\}/);
+  assert.doesNotMatch(page, /reference\.speak\([^)]*(?:outcome|heard)/);
+  // A recording ends a reading first, and so does leaving the screen.
+  assert.ok(page.includes('stopPlayback: () => reference.stop()'));
+  assert.ok(code.get('session.ts').includes('deps.stopPlayback?.();'));
+  assert.ok(page.includes('reference.dispose();'));
+});
+
+test('ENG-V3-03A: transcriptions come from the learning material, and the screen gives no mark for a pronunciation', async () => {
+  const code = new Map();
+  for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
+  const items = code.get('practiceItems.ts');
+  const page = code.get('PronunciationPage.svelte');
+
+  // No dictionary and no rule that writes a transcription: the module imports the catalog's types and the
+  // spoken-target rules, requests nothing, and holds no phonetic character of its own.
+  assert.deepEqual([...items.matchAll(/^import .*$/gm)].map((match) => match[0].replace(/\{[^}]*\}/, '{…}')), ["import type {…} from '../../content/catalog';", "import type {…} from '../../content/types';", "import {…} from './spokenTarget.js';"]);
+  assert.doesNotMatch(items, /\bfetch\b|import\(|https?:/);
+  assert.doesNotMatch(items, /[\u0250-\u02ff\u1d00-\u1dbf]/, 'no phonetic character is written in the source');
+  assert.doesNotMatch(page, /[\u0250-\u02ff\u1d00-\u1dbf]/);
+  // The reference and the recognizer's text are shown in two places, and neither is put next to the other for a comparison.
+  assert.equal(page.split('data-target-text').length - 1, 1);
+  assert.equal(page.split('data-heard-text').length - 1, 2, 'a text, and "(no words)"');
+  const referenceCard = page.slice(page.indexOf('<article class="prompt-card"'), page.indexOf('</article>'));
+  assert.doesNotMatch(referenceCard, /state\.outcome|heard/);
+  const result = page.slice(page.indexOf('data-outcome={state.outcome?.kind'), page.indexOf('</section>', page.indexOf('data-outcome={state.outcome?.kind')));
+  assert.doesNotMatch(result, /variant\.target|item\.target|transcription/);
+  // No number for a pronunciation, and no verdict: nothing computes one, and no word of one is on the screen.
+  for (const [path, source] of code) {
+    assert.doesNotMatch(source, /levenshtein|similarity|accuracy|\bpercent(?:age)?\b|wordErrorRate/i, path);
+  }
+  assert.doesNotMatch(page.replace(/It is not a score of your pronunciation\./g, ''), /\bscore\b|\bgrade\b|\bpoints\b|\bwell done\b/i);
 });
 
 // ---- Model storage (ENG-V3-R1B): the source-level boundary --------------------------------
@@ -744,7 +854,7 @@ test('ENG-V3-R1B: the screen never advises clearing the site\'s data, and never 
   assert.match(page, /<p role="status" data-persistence-answer="granted">The browser agreed to keep this site's data\. That is not a backup\.<\/p>/);
   assert.match(page, /<p data-not-a-backup>None of this is a backup\./);
   // The paragraph is inside the panel without a condition of its own: it shows in every state of the panel.
-  const panel = page.slice(page.indexOf('data-storage-panel'), page.indexOf('{#if modelLoaded && item && group}'));
+  const panel = page.slice(page.indexOf('data-storage-panel'), page.indexOf('{#if item && group}'));
   const before = panel.slice(0, panel.indexOf('<p data-not-a-backup>'));
   assert.equal((before.match(/\{#if/g) ?? []).length, (before.match(/\{\/if\}/g) ?? []).length);
   for (const [file, source] of code) {

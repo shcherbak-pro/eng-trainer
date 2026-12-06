@@ -5,7 +5,7 @@ import { describeExperimental } from '../../test/product';
 import { last } from './testing';
 import { KIND_LABELS, VERBS_GROUP_ID, practiceGroups } from './practiceItems';
 import { APPROVED_DEPLOYMENT, isApprovedDeployment, isLoopbackHost, mayOfferDownload } from './downloadLocation';
-import { MAX_IMPORTED_LENGTH, TARGET_CONTRACT, isPlainText, normalizeTargetText, phraseTargets, selectedExample, targetRevision, verbTargets, wordTargets, type PhraseEntry, type SpokenTarget } from './spokenTarget.js';
+import { MAX_IMPORTED_LENGTH, TARGET_CONTRACT, VERB_FORM_KINDS, isPlainText, normalizeTargetText, phraseTargets, selectedExample, spokenForms, targetRevision, verbFormTargets, verbTargets, wordTargets, type PhraseEntry, type SpokenTarget } from './spokenTarget.js';
 
 /**
  * The spoken-target contract, version 1 (ENG-V3-02, stage A): what an entry asks the
@@ -53,6 +53,35 @@ describeExperimental('spoken targets: derivation', () => {
 
   it('an irregular verb is its three forms, joined by a comma and a space', () => {
     expect(verbTargets({ id: 'iv-001-be', base: 'be', pastSimple: 'was/were', pastParticiple: 'been' })).toEqual([{ contract: 1, entryId: 'iv-001-be', kind: 'verb-forms', text: 'be, was/were, been' }]);
+  });
+
+  it('ENG-V3-03A: each form of an irregular verb is a target of its own, named by its principal form', () => {
+    const be = { id: 'iv-001-be', base: 'be', pastSimple: 'was/were', pastParticiple: 'been' };
+    expect(verbFormTargets(be)).toEqual([
+      { contract: 1, entryId: 'iv-001-be', kind: 'verb-base', text: 'be' },
+      { contract: 1, entryId: 'iv-001-be', kind: 'verb-past-simple', text: 'was' },
+      { contract: 1, entryId: 'iv-001-be', kind: 'verb-past-simple', text: 'were' },
+      { contract: 1, entryId: 'iv-001-be', kind: 'verb-past-participle', text: 'been' }
+    ]);
+    expect(VERB_FORM_KINDS).toEqual(['verb-base', 'verb-past-simple', 'verb-past-participle']);
+    expect(spokenForms('got/gotten')).toEqual(['got', 'gotten']);
+    expect(spokenForms(' was / were ')).toEqual(['was', 'were']);
+    expect(spokenForms('been')).toEqual(['been']);
+    // Equal forms stay apart here: which of them the screen shows once is the screen's matter.
+    expect(verbFormTargets({ id: 'v', base: 'cut', pastSimple: 'cut', pastParticiple: 'cut' }).map((target) => target.kind)).toEqual(['verb-base', 'verb-past-simple', 'verb-past-participle']);
+  });
+
+  it('ENG-V3-03A: the single forms change no earlier target: the three forms together keep their text, their kind and their revision', async () => {
+    const be = { id: 'iv-001-be', base: 'be', pastSimple: 'was/were', pastParticiple: 'been' };
+    const [together] = verbTargets(be);
+    expect(together).toEqual({ contract: 1, entryId: 'iv-001-be', kind: 'verb-forms', text: 'be, was/were, been' });
+    // The revision as contract 1 gave it before the single forms existed.
+    expect(await targetRevision(together)).toBe(await targetRevision({ contract: 1, entryId: 'iv-001-be', kind: 'verb-forms', text: 'be, was/were, been' }));
+    const revisions = await Promise.all([together, ...verbFormTargets(be)].map((target) => targetRevision(target)));
+    expect(new Set(revisions).size).toBe(5);
+    // "read" as a base form and as a past form: one spelling, two targets.
+    const read = verbFormTargets({ id: 'v', base: 'read', pastSimple: 'read', pastParticiple: 'read' });
+    expect(new Set(await Promise.all(read.map((target) => targetRevision(target)))).size).toBe(3);
   });
 
   it('a linked word is practised under its phrase, by the explicit link only', () => {
@@ -205,7 +234,7 @@ describeExperimental('spoken targets: the released catalog', () => {
     expect(text.source).toBe('');
     const example = items.find((item) => item.target.entryId === 'phrase-077')!;
     expect(example).toMatchObject({ translation: '', source: 'may have + V3' });
-    expect(Object.keys(KIND_LABELS).sort()).toEqual(['example', 'frame', 'text', 'verb-forms']);
+    expect(Object.keys(KIND_LABELS).sort()).toEqual(['example', 'frame', 'text', 'verb-base', 'verb-forms', 'verb-past-participle', 'verb-past-simple']);
   });
 });
 

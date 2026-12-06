@@ -194,7 +194,10 @@ describeExperimental('experimental-v3: the Pronunciation screen', () => {
     // so and offers nothing to download, load or record.
     expect(placeholder(app)!.getAttribute('data-phase')).toBe('unsupported');
     expect(text(placeholder(app)!)).toContain('Recording is not available here.');
-    expect(placeholder(app)!.querySelectorAll('[data-action], audio, video')).toHaveLength(0);
+    // RC1: an unsupported recognizer still permits reading and reference navigation.
+    expect([...placeholder(app)!.querySelectorAll<HTMLElement>('[data-action]')].map((button) => button.dataset.action)).toEqual(['previous', 'next']);
+    expect(placeholder(app)!.querySelector('[data-reference]')).not.toBeNull();
+    expect(placeholder(app)!.querySelector('[data-action="record"], audio, video')).toBeNull();
   });
 
   it('names its product and database, and links to the other versions from the route list', async () => {

@@ -9,7 +9,11 @@
  * use the same rules later. It reads no storage and no network, and it compares nothing
  * with a transcript.
  *
- * @typedef {'text' | 'frame' | 'example' | 'verb-forms'} SpokenTargetKind
+ * Since ENG-V3-03A an irregular verb also yields each of its forms as a target of its own
+ * (`verbFormTargets`). That adds kinds and changes no target that contract 1 already gave:
+ * every earlier target keeps its text and its revision, so the contract number stays.
+ *
+ * @typedef {'text' | 'frame' | 'example' | 'verb-forms' | 'verb-base' | 'verb-past-simple' | 'verb-past-participle'} SpokenTargetKind
  * @typedef {{ contract: 1, entryId: string, kind: SpokenTargetKind, text: string }} SpokenTarget
  * @typedef {{ id: string, phrase: string, example?: string, examples?: { en: string }[], collectionId?: string }} PhraseEntry
  * @typedef {{ id: string, term: string, sourcePhraseId?: string, collectionId?: string }} WordEntry
@@ -117,6 +121,37 @@ export function wordTargets(word, findPhrase, hint) {
  */
 export function verbTargets(verb) {
   return [target(verb.id, 'verb-forms', `${verb.base}, ${verb.pastSimple}, ${verb.pastParticiple}`)];
+}
+
+/** The kinds of a verb's single forms, in the order of its principal forms. */
+export const VERB_FORM_KINDS = /** @type {const} */ (['verb-base', 'verb-past-simple', 'verb-past-participle']);
+
+/**
+ * The spoken forms that one principal form names: "was/were" names two, "been" one.
+ * @param {string} form
+ * @returns {string[]}
+ */
+export function spokenForms(form) {
+  return form.split('/').map((part) => part.trim()).filter(Boolean);
+}
+
+/** The text as a voice should read it: "was/were" names two words. Does not change target identity.
+ * @param {string} text
+ */
+export function spokenText(text) {
+  return text.replace(/\s*\/\s*/g, ', ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Each form of an irregular verb as a target of its own, one word to say: for every
+ * principal form, in order, each spoken form that it names. The kind says which principal
+ * form it is, so "read" as a base form and "read" as a past form are two targets with two
+ * revisions. Nothing is left out here: the screen decides which equal forms it shows once.
+ * @param {VerbEntry} verb
+ * @returns {SpokenTarget[]}
+ */
+export function verbFormTargets(verb) {
+  return [verb.base, verb.pastSimple, verb.pastParticiple].flatMap((form, index) => spokenForms(form).map((text) => target(verb.id, VERB_FORM_KINDS[index], text)));
 }
 
 /**
