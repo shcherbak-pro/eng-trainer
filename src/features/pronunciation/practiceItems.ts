@@ -141,9 +141,12 @@ export function verbTranscriptions(verb: IrregularVerb): [string, string, string
  * Known generated placeholders in content/packs/logical-200.json. Require the pack's
  * provenance, built-in ID namespace and exact placeholder template. A corrected field,
  * another set, or an imported word with matching letters must keep its supplied IPA.
+ * The content-quality ledger can verify a formerly generated value (e.g. bet /bet/).
+ * That authored provenance is additive; unverified legacy templates stay excluded.
  */
 export function hasKnownPlaceholder(verb: IrregularVerb): boolean {
   return verb.verbSet === 'logical-200' && /^iv200-\d{3}-/.test(verb.id)
+    && verb.transcriptionSource !== 'eng-content-quality-01'
     && verb.transcription === [verb.base, verb.pastSimple, verb.pastParticiple].map((form) => `${form} /${form}/`).join(' — ');
 }
 

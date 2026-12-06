@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "status": "proposed-only-not-applied",
+  "reason": "English learning text is immutable in this milestone. These editorial improvements require separate review of target revisions and example selection. They are not runtime overrides.",
+  "compatibility": "Retain entry/pack IDs, links, progress, collections, Learn Pass and flashcard associations. Compare phraseTargets/wordTargets before a future edit. Changed target text must receive the existing contract's new targetRevision; never associate an earlier recognition result with the new text. An unselected example edit does not currently change a target, but its mirrored vocabulary record and selectedExample behavior must still be checked. Do not silently merge duplicates or renumber entries.",
+  "entries": [
+    {
+      "pack": "personal-topics",
+      "id": "topic-tell-me-about-yourself-013-i-care-about-clean-communica",
+      "field": "phrase",
+      "old": "I care about clean communication because it saves time and prevents confusion.",
+      "proposed": "I care about clear communication because it saves time and prevents confusion.",
+      "reason": "Clear communication is the natural collocation for the stated intelligibility meaning; clean can suggest a different meaning.",
+      "currentTargetImpact": "The text target and its linked word target would change revision. English copies in examples would also need explicit review."
+    },
+    {
+      "pack": "workplace-topics",
+      "id": "topic-stress-management-013-stress-can-be-useful-if-it-p",
+      "field": "phrase",
+      "old": "Stress can be useful if it pushes action, but harmful if it becomes constant.",
+      "proposed": "Stress can be useful if it prompts action, but harmful if it becomes constant.",
+      "reason": "Prompts action expresses the intended causal meaning more naturally than pushes action.",
+      "currentTargetImpact": "The text target and its linked word target would change revision. English copies in examples would also need explicit review."
+    },
+    {
+      "pack": "presentations",
+      "id": "presentation-phrase-049",
+      "field": "examples.en",
+      "exampleIndex": 1,
+      "old": "Early results are useful, but they should not be overpromised.",
+      "proposed": "Early results are useful, but we should not promise too much on their basis.",
+      "reason": "Overpromising concerns future promises; the passive wording about results already observed is unclear.",
+      "currentTargetImpact": "No current target change: this plain-text phrase uses its phrase text. Recheck derivation and both example mirrors before applying."
+    },
+    {
+      "pack": "presentations",
+      "id": "presentation-phrase-056",
+      "field": "examples.en",
+      "exampleIndex": 0,
+      "old": "We need to validate this with real PR data before making conclusions.",
+      "proposed": "We need to validate this with real PR data before drawing conclusions.",
+      "reason": "Draw conclusions is the idiomatic collocation to teach here.",
+      "currentTargetImpact": "No current target change: this plain-text phrase uses its phrase text. Recheck derivation and both example mirrors before applying."
+    },
+    {
+      "pack": "presentations",
+      "id": "presentation-phrase-083",
+      "field": "examples.en",
+      "exampleIndex": 1,
+      "old": "In other words, fewer repeated explanations means lower cost.",
+      "proposed": "In other words, fewer repeated explanations mean lower cost.",
+      "reason": "Use plural verb agreement with explanations for an unambiguous learner example.",
+      "currentTargetImpact": "The first complete example is currently selected, so this second-example edit alone would not change a target. Preserve that selection and check both mirrors."
+    }
+  ]
+}

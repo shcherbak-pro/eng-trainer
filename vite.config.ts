@@ -36,6 +36,7 @@ function experimentalEntryPage(): Plugin {
     '<p class="preview-banner" data-preview-banner>',
     '<strong>Experimental v3.</strong> A public test preview, not the stable trainer. ',
     '<a href="#pronunciation">Speech practice and first-use notes</a>',
+    ` · <a href="${product.base}licenses/content/">Content sources and licences</a>`,
     stable ? ` · <a href="${stable.href}">Stable version</a>` : '',
     '</p>'
   ].join('');

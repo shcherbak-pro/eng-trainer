@@ -21,13 +21,13 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readGeneratedContent } from './content-build.mjs';
+import { buildProductContent, CONTENT_NOTICES } from './product-content.mjs';
 import { assembleRoutes } from './site-assembly.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, validateSiteConfig } from './site-config.mjs';
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const sourceRoot = join(scriptsDir, '..');
 const committed = JSON.parse(await readFile(join(sourceRoot, 'site.config.json'), 'utf8'));
-const catalogLock = JSON.parse(await readFile(join(sourceRoot, 'src', 'test', 'fixtures', 'released-catalog-v2.lock.json'), 'utf8'));
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
 const STAGED = '.variant/experimental-v3/public';
@@ -73,6 +73,7 @@ async function fixture(t, { config = () => {} } = {}) {
     if (name.endsWith('.mjs') && !name.endsWith('.test.mjs')) await cp(join(scriptsDir, name), join(root, 'scripts', name));
   }
   await cp(join(sourceRoot, 'content'), join(root, 'content'), { recursive: true });
+  await cp(join(sourceRoot, 'docs/content-quality'), join(root, 'docs/content-quality'), { recursive: true });
   await write(root, { 'src/content/packFormat.js': await readFile(join(sourceRoot, 'src', 'content', 'packFormat.js'), 'utf8') });
   await write(root, SENTINELS);
   const raw = structuredClone(committed);
@@ -331,10 +332,17 @@ test('the staged folder of the experimental product is regenerated: complete, se
   const outside = async () => (await snapshot(base)).filter((row) => !row.path.startsWith('repo/.variant'));
   const before = await outside();
 
+  const effective = await buildProductContent(EXPERIMENTAL_PRODUCT, join(root, 'content'));
+  const manifestText = JSON.stringify(effective.manifest, null, 2) + '\n';
+  const notices = await Promise.all(CONTENT_NOTICES.map(async name => {
+    const bytes = await readFile(join(root, 'docs/content-quality', name));
+    return { path: `licenses/content/${name}`, bytes: bytes.length, sha256: sha256(bytes) };
+  }));
   const expected = [
     ...filesOf(await snapshot(join(root, 'public'))).filter((file) => !file.path.startsWith('data/')),
-    { path: 'data/manifest.json', bytes: catalogLock.manifestBytes, sha256: catalogLock.manifestSha256 },
-    ...catalogLock.packs.map((pack) => ({ path: `data/${pack.url}`, bytes: pack.bytes, sha256: pack.sha256 }))
+    { path: 'data/manifest.json', bytes: Buffer.byteLength(manifestText), sha256: sha256(manifestText) },
+    ...effective.assets.map(asset => ({ path: `data/${asset.url}`, bytes: Buffer.byteLength(asset.text), sha256: sha256(asset.text) })),
+    ...notices
   ].sort((a, b) => (a.path < b.path ? -1 : 1));
 
   // Twice: the first run replaces the stale folder, the second one a folder it wrote itself.

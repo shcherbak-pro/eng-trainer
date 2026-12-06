@@ -55,7 +55,7 @@
   import { MODEL, RUNTIME, TOTAL_BYTES } from './models/pinned';
   import { KIND_LABELS, practiceGroups, wordCount } from './practiceItems';
   import { mayOfferDownload } from './downloadLocation';
-  import { LICENCE_NOTICES, REPORT_ADDRESS, TESTED_BROWSERS } from './previewGuide';
+  import { CONTENT_LICENCES_URL, LICENCE_NOTICES, REPORT_ADDRESS, TESTED_BROWSERS } from './previewGuide';
   import { runtimeWasmUrl, workerModuleUrl, workletModuleUrl } from './recognition/assets';
   import { createBrowserModelStorage, createBrowserRecognizer } from './recognition/localMl';
   import { createReferenceSpeech, type ReferenceSpeech, type ReferenceState } from './referenceSpeech';
@@ -389,6 +389,7 @@
       <dt>Licences</dt>
       <dd data-model-fact="licences">
         {#each LICENCE_NOTICES as notice, index (notice.id)}{index > 0 ? ' · ' : ''}<a href={notice.href} target="_blank" rel="noopener" data-licence={notice.id}>{notice.label}</a>{/each}
+        <p><a href={CONTENT_LICENCES_URL} data-content-licences>Learning content sources and licences: CMUdict and Wiktionary</a></p>
       </dd>
     </dl>
   </section>

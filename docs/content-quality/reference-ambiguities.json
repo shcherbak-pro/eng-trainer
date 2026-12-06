@@ -1,0 +1,33 @@
+{
+  "allowed": [
+    {
+      "spelling": "read",
+      "transcriptions": [
+        "/red/",
+        "/riːd/"
+      ],
+      "reason": "Genuine base versus past/participle distinction; text-only synthesis cannot select it. Keep all affected references disabled."
+    }
+  ],
+  "rc1RestoredReferences": [
+    "phrase-008|example|AI can automate routine tasks. On top of that, it can support decision-making.",
+    "phrase-084|text|consequently",
+    "presentation-phrase-016|text|Finally, I’ll summarize the next steps.",
+    "presentation-phrase-071|text|Let me summarize the main points.",
+    "presentation-phrase-090|example|The point is not to automate everything.",
+    "agent-vocab-030|text|classify",
+    "agent-vocab-036|text|automate",
+    "agent-vocab-039|text|summarize",
+    "agent-vocab-041|text|escalate",
+    "advanced-linking-004-consequently|frame|Consequently,",
+    "ai-certification-phrase-049|text|refuse or escalate",
+    "iv-ai-certification-008-automate|verb-forms|automate, automated, automated",
+    "iv-ai-certification-008-automate|verb-base|automate",
+    "iv-ai-certification-025-classify|verb-forms|classify, classified, classified",
+    "iv-ai-certification-025-classify|verb-base|classify",
+    "iv-ai-certification-026-summarize|verb-forms|summarize, summarized, summarized",
+    "iv-ai-certification-026-summarize|verb-base|summarize",
+    "iv-ai-certification-039-escalate|verb-forms|escalate, escalated, escalated",
+    "iv-ai-certification-039-escalate|verb-base|escalate"
+  ]
+}
