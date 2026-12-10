@@ -1,9 +1,12 @@
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createCatalog } from '../../content/catalog';
-import { realMaterials } from '../../test/content';
+// Load the browser component only inside the product-scoped suite's setup.
+let flushSync: typeof import('svelte').flushSync;
+let mount: typeof import('svelte').mount;
+let unmount: typeof import('svelte').unmount;
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+let createCatalog: typeof import('../../content/catalog').createCatalog;
+let realMaterials: typeof import('../../test/content').realMaterials;
 import { describeExperimental } from '../../test/product';
-import PronunciationPage from './PronunciationPage.svelte';
+let PronunciationPage: typeof import('./PronunciationPage.svelte').default;
 import { VERBS_GROUP_ID, practiceGroups } from './practiceItems';
 import type { ReferenceSpeech, ReferenceState } from './referenceSpeech';
 import type { PracticeSession, PracticeState } from './session';
@@ -89,9 +92,18 @@ function fakeReference(initial: Partial<ReferenceState> = {}) {
 }
 
 describeExperimental('Pronunciation screen: practice', () => {
-  const catalog = createCatalog(realMaterials);
-  const groups = practiceGroups(catalog);
-  const vocabulary = groups.find((group) => group.id === 'phrases:Agent Framework Vocabulary')!;
+  beforeAll(async () => {
+    ({ flushSync, mount, unmount } = await import('svelte'));
+    ({ createCatalog } = await import('../../content/catalog'));
+    ({ realMaterials } = await import('../../test/content'));
+    ({ default: PronunciationPage } = await import('./PronunciationPage.svelte'));
+    catalog = createCatalog(realMaterials); groups = practiceGroups(catalog);
+    vocabulary = groups.find(group => group.id === 'phrases:Agent Framework Vocabulary')!;
+  });
+
+  let catalog: ReturnType<typeof createCatalog>;
+  let groups: ReturnType<typeof practiceGroups>;
+  let vocabulary: ReturnType<typeof practiceGroups>[number];
   let root: HTMLElement;
   let component: ReturnType<typeof mount> | null;
   let fake: ReturnType<typeof fakeSession>;
@@ -126,8 +138,8 @@ describeExperimental('Pronunciation screen: practice', () => {
     component = null;
   });
 
-  afterEach(() => {
-    if (component) unmount(component);
+  afterEach(async () => {
+    if (component) await unmount(component);
     root.remove();
     vi.restoreAllMocks();
   });
@@ -456,5 +468,14 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(one('[data-relation="substituted"]')).toBeNull();
     fake.set({ phase: 'recording' });
     expect(one('[data-comparison]')).toBeNull();
+  });
+  it('describes an empty recognition using the actual Practice target kind', () => {
+    open(); topic(vocabulary.id);
+    fake.set({ outcome: { kind: 'empty', ...TIMING } });
+    expect(text(one('[data-empty-meaning]'))).toContain('how you said the phrase');
+    topic(VERBS_GROUP_ID);
+    click(variants()[1]);
+    fake.set({ outcome: { kind: 'empty', ...TIMING } });
+    expect(text(one('[data-empty-meaning]'))).toContain('how you said the word');
   });
 });

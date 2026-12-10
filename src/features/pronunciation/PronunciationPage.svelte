@@ -47,9 +47,12 @@
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
   import Notice from '../../shared/ui/Notice.svelte';
-  import { settings, setReferencePreferences } from '../../state/settings';
-  import { DEFAULT_REFERENCE_RATE, MAX_REFERENCE_RATE, MIN_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
+  import { settings } from '../../state/settings';
+  import { DEFAULT_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
   import RecognitionComparison from './RecognitionComparison.svelte';
+  import ReferenceControls from './ReferenceControls.svelte';
+  import PhoneticTraining from './phonetic/PhoneticTraining.svelte';
+  import { PHONETIC_EXERCISES, type PhoneticWord } from './phonetic/exercises';
   import { browserCaptureEnvironment, createRecorder } from './capture/capture';
   import { MAX_SECONDS } from './capture/levels';
   import { MODEL, RUNTIME, TOTAL_BYTES } from './models/pinned';
@@ -106,7 +109,28 @@
   let variantIndex = 0;
   $: variant = item?.variants[Math.min(variantIndex, item.variants.length - 1)];
   /** One word is asked for: the screen says "word", and the recording is prepared as a word. */
-  $: oneWord = variant ? wordCount(variant.target.text) === 1 : false;
+  let training = false;
+  let phoneticMode: 'learn' | 'listen' | 'speak' = 'learn';
+  let phoneticWord: PhoneticWord = PHONETIC_EXERCISES[0].words[0];
+  let nextPhonetic: (() => void) | undefined;
+  $: selectedReference = training ? phoneticWord.text : variant?.target.text ?? '';
+  $: oneWord = training || (variant ? wordCount(variant.target.text) === 1 : false);
+  function resetExercise(): void {
+    session.cancel();
+    session.clearOutcome();
+    reference.stop();
+  }
+  function switchTraining(next: boolean): void {
+    if (training === next) return;
+    resetExercise();
+    training = next;
+    phoneticMode = 'learn';
+  }
+  function phoneticChange(mode: 'learn' | 'listen' | 'speak', word: PhoneticWord): void {
+    resetExercise();
+    phoneticMode = mode;
+    phoneticWord = word;
+  }
   $: saying = oneWord ? 'word' : 'phrase';
 
   let seconds = 0;
@@ -233,6 +257,7 @@
   function record(): void {
     if (state.phase !== 'ready') return;
     // What the session learns about the text: whether it is one word. Not the word.
+    reference.stop();
     void session.record({ oneWord });
   }
 
@@ -240,6 +265,12 @@
     if (document.visibilityState === 'hidden') {
       reference.stop();
       session.pageHidden();
+      // Phonetic rounds are transient: a pending text result also belongs to the
+      // hidden round. Keep the existing Practice page-hidden behavior unchanged.
+      if (training) {
+        session.cancel();
+        session.clearOutcome();
+      }
     }
   }
 
@@ -278,6 +309,15 @@
     <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere.</p>
     <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
   </Notice>
+
+  <div class="segmented" role="group" aria-label="Pronunciation activity">
+    <button type="button" aria-pressed={!training} on:click={() => switchTraining(false)} data-activity="practice">Pronunciation Practice</button>
+    <button type="button" aria-pressed={training} on:click={() => switchTraining(true)} data-activity="phonetic">Phonetic Training</button>
+  </div>
+
+  {#if training}
+    <PhoneticTraining {reference} {referenceState} {busy} onChange={phoneticChange} bind:nextExercise={nextPhonetic} />
+  {/if}
 
   <section class="panel" aria-labelledby="first-use" data-first-use>
     <h2 id="first-use" class="panel__title">Before you start</h2>
@@ -475,10 +515,11 @@
     </section>
   {/if}
 
-  {#if item && group}
+  {#if (item && group && !training) || (training && phoneticMode === 'speak')}
     <section class="panel" aria-labelledby="say-this">
       <h2 id="say-this" class="panel__title">Say this</h2>
 
+      {#if !training && item && group}
       <label class="group-choice">
         <span>Topic</span>
         <select value={group.id} on:change={(event) => choose(event.currentTarget.value, 0)} disabled={busy} data-control="group">
@@ -506,24 +547,7 @@
         {#if item.source}
           <p class="muted" data-target-source>From: <span lang="en" translate="no">{item.source}</span>{#if item.sourceTranscription}{' '}<span class="ipa" translate="no" data-source-transcription>{item.sourceTranscription}</span>{/if}{#if item.sourceTranslation}{' · '}<span lang="uk" data-source-translation>{item.sourceTranslation}</span>{/if}</p>
         {/if}
-        <div class="reference-settings">
-          <label class="group-choice">
-            <span>Reference voice</span>
-            <select value={referenceState.preferredId} on:change={(event) => setReferencePreferences({ referenceVoice: event.currentTarget.value })} disabled={busy || referenceState.availability === 'unsupported'} data-control="reference-voice">
-              <option value="">Default local English voice</option>
-              {#each referenceState.voices as voice (voice.id)}
-                <option value={voice.id}>{voice.name} ({voice.lang})</option>
-              {/each}
-              {#if savedVoice && referenceState.availability === 'unavailable-voice'}
-                <option value={referenceState.preferredId} disabled>{savedVoice.name} ({savedVoice.lang}) — unavailable</option>
-              {/if}
-            </select>
-          </label>
-          <label class="group-choice">
-            <span>Reference speed: <span data-reference-rate>{referenceState.rate.toFixed(2)}×</span></span>
-            <input type="range" min={MIN_REFERENCE_RATE} max={MAX_REFERENCE_RATE} step="0.01" value={referenceState.rate} aria-valuetext={`${referenceState.rate.toFixed(2)} times normal speed`} on:input={(event) => setReferencePreferences({ referenceRate: Number(event.currentTarget.value) })} disabled={busy} data-control="reference-rate" />
-          </label>
-        </div>
+        <ReferenceControls {referenceState} {busy} />
         <div class="row-actions">
           {#if referenceState.availability === 'ready'}
             <Button size="sm" icon="listen" onClick={listen} disabled={busy || Boolean(variant.referenceUnavailable)} aria-describedby={variant.referenceUnavailable ? 'reference-unavailable' : undefined} data-action="listen">{referenceState.speaking ? 'Listen again' : 'Listen'}</Button>
@@ -551,6 +575,14 @@
           {/if}
         </p>
       </article>
+      {:else}
+        <article class="prompt-card" data-phonetic-reference>
+          <h3 class="card-label">Reference: the word to say</h3>
+          <p class="prompt-card__text" lang="en" translate="no" data-target-text>{phoneticWord.text}</p>
+          <p class="ipa" translate="no">{phoneticWord.ipa}</p>
+          <p lang="uk">{phoneticWord.translation}</p>
+        </article>
+      {/if}
 
       {#if modelLoaded}
       <div class="microphone" data-microphone>
@@ -619,13 +651,13 @@
             <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
           </div>
           {#if !busy}
-            <RecognitionComparison reference={variant.target.text} recognized={state.outcome.text} />
+            <RecognitionComparison reference={selectedReference} recognized={state.outcome.text} />
           {/if}
         {:else if state.outcome?.kind === 'empty'}
           <div class="heard" data-recognized>
             <p class="heard__label">The recognizer gave no words:</p>
             <p class="heard__text heard__text--empty" data-heard-text>(no words)</p>
-            <p data-empty-meaning>The recognition ran to its end and returned nothing. That is a limit of the recognizer. It is not a result about your pronunciation, and it says nothing about how you said the phrase. Record again.</p>
+              <p data-empty-meaning>The recognition ran to its end and returned nothing. That is a limit of the recognizer. It is not a result about your pronunciation, and it says nothing about how you said the {saying}. Record again.</p>
             <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
           </div>
         {:else if state.outcome?.kind === 'no-activity'}
@@ -647,14 +679,14 @@
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
         <div class="row-actions" data-result-actions>
           <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
-          <Button iconEnd="arrow-right" onClick={() => step(1)} data-action="next-after-result">Next</Button>
+          <Button iconEnd="arrow-right" onClick={() => training ? nextPhonetic?.() : step(1)} data-action="next-after-result">Next</Button>
         </div>
       {/if}
       {:else}
         <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read the learning material and play eligible references without installing or loading the model. Use the model controls above when you want to record.</p>
       {/if}
     </section>
-  {:else}
+  {:else if !training}
     <section class="panel"><p>There is no phrase to record in the current learning material.</p></section>
   {/if}
 

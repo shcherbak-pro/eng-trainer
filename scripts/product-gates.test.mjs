@@ -356,6 +356,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
   assert.deepEqual(featureSources.map((file) => file.slice('src/features/pronunciation/'.length)), [
     'PronunciationPage.svelte',
     'RecognitionComparison.svelte',
+    'ReferenceControls.svelte',
     'audio.ts',
     'capture/capture.ts',
     'capture/levels.ts',
@@ -369,6 +370,9 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'models/pinned.ts',
     'models/store.ts',
     'models/verify.ts',
+    'phonetic/PhoneticTraining.svelte',
+    'phonetic/exercises.ts',
+    'phonetic/listening.ts',
     'practiceItems.ts',
     'previewGuide.ts',
     'recognition/assets.ts',
@@ -420,14 +424,22 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/model-cache/), ['recognition/localMl.ts']);
   assert.doesNotMatch(code.get('models/store.ts'), /BASE_URL|location/);
 
-  // No browser recognizer, so no recognition service of a browser vendor. One address of another
-  // site in the whole feature (ENG-V3-PREVIEW-01): where a tester reports a problem. It is the
-  // target of one link on the screen, which leaves the site, and nothing requests it.
+  // No browser recognizer. External addresses are only the issue link and the phonetic
+  // lesson attribution links (ENG-V3-03C-03). No code requests any of these addresses.
   assert.deepEqual(filesWith(/SpeechRecognition/), []);
   // Read with the comments: a comment may not hold an address either.
   const addresses = new Map();
   for (const path of featureSources) addresses.set(path.slice('src/features/pronunciation/'.length), (await sourceText(path)).match(/https?:\/\/[^'"\s]+/g) ?? []);
-  assert.deepEqual([...addresses.entries()].filter(([, found]) => found.length), [['previewGuide.ts', [REPORT_ADDRESS]]]);
+  assert.deepEqual([...addresses.entries()].filter(([, found]) => found.length), [
+    ['phonetic/PhoneticTraining.svelte', ['https://creativecommons.org/licenses/by-sa/4.0/']],
+    ['phonetic/exercises.ts', ['https://en.wiktionary.org/wiki/']],
+    ['previewGuide.ts', [REPORT_ADDRESS]]
+  ]);
+  assert.match(code.get('phonetic/PhoneticTraining.svelte'), /<a href=\{word.source\} target="_blank" rel="noopener noreferrer">/);
+  for (const field of ['history', 'translationSource', 'translationHistory']) {
+    assert.ok(code.get('phonetic/PhoneticTraining.svelte').includes(`<a href={word.${field}} target="_blank" rel="noopener noreferrer">`));
+  }
+  assert.match(code.get('phonetic/exercises.ts'), /if \(!\[\.\.\.entryPaths, \.\.\.translationPaths\]\.includes\(path\)\) throw new Error\('Unreviewed phonetic source'\)/);
   assert.equal(REPORT_ADDRESS, 'https://github.com/shcherbak-pro/eng-trainer/issues');
   assert.deepEqual(filesWith(/\bREPORT_ADDRESS\b/), ['PronunciationPage.svelte', 'previewGuide.ts']);
   const screen = code.get('PronunciationPage.svelte');
@@ -554,7 +566,7 @@ test('ENG-V3-02A-R2: the input level is a level, results are told apart, and not
   }
   // A recognition without words is never shown as a text, and never as a result about the speaker.
   assert.ok(session.includes("outcome: text ? { kind: 'heard', text, ...timing } : { kind: 'empty', ...timing }"));
-  assert.ok(page.includes('It is not a result about your pronunciation, and it says nothing about how you said the phrase.'));
+  assert.ok(page.includes('It is not a result about your pronunciation, and it says nothing about how you said the {saying}.'));
   // Three times, told apart: the recording, what the recognizer got, and how long it took.
   assert.equal(page.split('s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in').length - 1, 2);
 
@@ -660,12 +672,12 @@ test('ENG-V3-03A: transcriptions come from the learning material, and the screen
   assert.doesNotMatch(items, /[\u0250-\u02ff\u1d00-\u1dbf]/, 'no phonetic character is written in the source');
   assert.doesNotMatch(page, /[\u0250-\u02ff\u1d00-\u1dbf]/);
   // Original texts stay separate. ENG-V3-03B adds one explicitly labeled text comparison.
-  assert.equal(page.split('data-target-text').length - 1, 1);
+  assert.equal(page.split('data-target-text').length - 1, 2, 'one Practice card and one mutually exclusive phonetic Speak card');
   assert.equal(page.split('data-heard-text').length - 1, 2, 'a text, and "(no words)"');
   const referenceCard = page.slice(page.indexOf('<article class="prompt-card"'), page.indexOf('</article>'));
   assert.doesNotMatch(referenceCard, /state\.outcome|heard/);
   const result = page.slice(page.indexOf('data-outcome={state.outcome?.kind'), page.indexOf('</section>', page.indexOf('data-outcome={state.outcome?.kind')));
-  const comparison = '<RecognitionComparison reference={variant.target.text} recognized={state.outcome.text} />';
+  const comparison = '<RecognitionComparison reference={selectedReference} recognized={state.outcome.text} />';
   assert.equal(result.split(comparison).length - 1, 1);
   assert.doesNotMatch(result.replace(comparison, ''), /variant\.target|item\.target|transcription/);
   assert.match(code.get('RecognitionComparison.svelte'), /Matching words do not prove correct pronunciation/);

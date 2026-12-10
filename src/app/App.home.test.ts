@@ -9,7 +9,7 @@ import { PAGE_LABELS } from './navigation';
  * ENG-V2-03 in the application shell (jsdom): the shared header, Home statistics and the
  * learning topic screens. Real-browser checks are in docs/evidence/eng-v2-03.
  */
-type RunningApp = { root: HTMLElement; flush: () => void; saved: () => Promise<void>; close: () => void };
+type RunningApp = { root: HTMLElement; flush: () => void; saved: () => Promise<void>; close: () => Promise<void> };
 let running: RunningApp[] = [];
 const TOPIC_PAGES = ['topic/conditionals', 'topic/small-talk', 'topic/interview-english'];
 const CYRILLIC = /[Ѐ-ӿ]/;
@@ -34,7 +34,12 @@ async function startApp(): Promise<RunningApp> {
   const root = document.createElement('div');
   document.body.appendChild(root);
   const component = svelte.mount(App, { target: root });
-  const app = { root, flush: () => svelte.flushSync(), saved: persistenceSettled, close: () => { svelte.unmount(component); root.remove(); } };
+  let closing: Promise<void> | undefined;
+  const app = { root, flush: () => svelte.flushSync(), saved: persistenceSettled, close: () => closing ??= (async () => {
+    await persistenceSettled();
+    await svelte.unmount(component);
+    root.remove();
+  })() };
   running.push(app);
   return app;
 }
@@ -46,7 +51,7 @@ async function ready(app: RunningApp): Promise<void> {
 
 async function reload(app: RunningApp): Promise<RunningApp> {
   await app.saved();
-  app.close();
+  await app.close();
   running = running.filter((item) => item !== app);
   window.location.hash = '';
   const next = await startApp();
@@ -130,7 +135,7 @@ afterEach(async () => {
   // A lazily loaded screen (experimental product) may still be importing when a test ends.
   // Let it finish inside this test, before the next one resets the module registry.
   await vi.dynamicImportSettled();
-  running.forEach((app) => app.close());
+  for (const app of running) await app.close();
   running = [];
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

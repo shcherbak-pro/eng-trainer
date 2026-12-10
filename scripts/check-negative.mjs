@@ -17,7 +17,7 @@ import { NEGATIVE_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
 import { MODEL_LICENCE_NAME, modelAssetsDir } from './model-assets.mjs';
 import { readPinned } from './prototype/model-files.mjs';
 import { PRODUCTION_SITE_DIR, assemblePublishedSite, assembleRoutes, listFiles } from './site-assembly.mjs';
-import { REPORT_ADDRESS, readLocks, runProductGates } from './product-gates.mjs';
+import { REPORT_ADDRESS, PHONETIC_ATTRIBUTION_ADDRESSES, readLocks, runProductGates } from './product-gates.mjs';
 import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, routeOf, validateSiteConfig } from './site-config.mjs';
 
 // Svelte derives scoped class names from file paths relative to the working directory.
@@ -433,6 +433,19 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
     async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="https://github.com/example/models/releases";`));
   await experimentalCase('report-address-longer', 'an address that only begins like the report link', /assets\/PronunciationPage-[\w-]+\.js names the host "github\.com"/,
     async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="${REPORT_ADDRESS}-mirror/x.onnx";`));
+  for (const [index, address] of PHONETIC_ATTRIBUTION_ADDRESSES.entries()) {
+    const host = new URL(address).hostname.replaceAll('.', '\\.');
+    await experimentalCase(`attribution-${index}-elsewhere`, 'an attribution address outside the Pronunciation chunk', new RegExp(`assets/index-[\\w-]+\\.js names the host "${host}"`),
+      async (dir) => rewrite(dir, await fileOf(dir, /^assets\/index-[\w-]+\.js$/), (code) => `${code}\nconst attribution="${address}";`));
+    await experimentalCase(`attribution-${index}-longer`, 'an address extending a reviewed attribution string', new RegExp(`names the host "${host}"`),
+      async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="${address}model.onnx";`));
+    await experimentalCase(`attribution-${index}-other-path`, 'another path on an attribution host', new RegExp(`names the host "${host}"`),
+      async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="${new URL(address).origin}/models/x.onnx";`));
+  }
+  for (const suffix of ['sin/translations/mirror', 'sin/translations?action=download']) {
+    await experimentalCase(`translation-${suffix.includes('?') ? 'action' : 'extension'}`, 'an unreviewed translation path or action', /names the host "en\.wiktionary\.org"/,
+      async (dir) => rewrite(dir, await fileOf(dir, /^assets\/PronunciationPage-[\w-]+\.js$/), (code) => `${code}\nconst other="https://en.wiktionary.org/wiki/${suffix}";`));
+  }
   await experimentalCase('banner-removed', 'an experimental entry page without its "Experimental v3" banner', /has no "Experimental v3" banner/,
     (dir) => rewrite(dir, 'index.html', (html) => html.replace(/\s*<p class="preview-banner"[^\n]*<\/p>/, '')));
   await experimentalCase('model-hub', 'a script of the experimental build that names a model hub', /contains "huggingface"/,
