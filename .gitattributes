@@ -1,2 +1,14 @@
 # The licence notices are compared by their bytes, and one of them is published as it is.
 src/features/pronunciation/licences/*.txt text eol=lf
+
+# New archive records use deterministic line endings.
+docs/research/** text eol=lf
+scripts/research-archive/** text eol=lf
+
+# Archived research is hash-frozen, including its original line endings.
+scripts/phonetic-assessment/** -text
+scripts/phonetic-contrast/** -text
+docs/architecture/PHONETIC-ASSESSMENT.md -text
+docs/architecture/PHONETIC-CONTRAST-ASSESSMENT.md -text
+docs/research/phonetic-assessment/protocols/** -text
+docs/research/phonetic-assessment/notices/** -text

@@ -1,0 +1,396 @@
+{
+  "plan": {
+    "version": 1,
+    "purpose": "Synthetic engineering contrasts; intended phones are not a human acoustic transcription.",
+    "referenceProvenance": "Manually prepared broad English IPA, independently of recognizer output. Stress is outside scope. Arrays preserve app notation (e for DRESS, r for approximant).",
+    "rates": [
+      -2,
+      0,
+      2
+    ],
+    "maximumVoices": 2,
+    "words": [
+      {
+        "id": "ship",
+        "text": "ship",
+        "variants": [
+          [
+            "ʃ",
+            "ɪ",
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "sheep",
+        "text": "sheep",
+        "variants": [
+          [
+            "ʃ",
+            "iː",
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "thin",
+        "text": "thin",
+        "variants": [
+          [
+            "θ",
+            "ɪ",
+            "n"
+          ]
+        ]
+      },
+      {
+        "id": "sin",
+        "text": "sin",
+        "variants": [
+          [
+            "s",
+            "ɪ",
+            "n"
+          ]
+        ]
+      },
+      {
+        "id": "bad",
+        "text": "bad",
+        "variants": [
+          [
+            "b",
+            "æ",
+            "d"
+          ]
+        ]
+      },
+      {
+        "id": "bed",
+        "text": "bed",
+        "variants": [
+          [
+            "b",
+            "e",
+            "d"
+          ]
+        ]
+      },
+      {
+        "id": "pat",
+        "text": "pat",
+        "variants": [
+          [
+            "p",
+            "æ",
+            "t"
+          ]
+        ]
+      },
+      {
+        "id": "bat",
+        "text": "bat",
+        "variants": [
+          [
+            "b",
+            "æ",
+            "t"
+          ]
+        ]
+      },
+      {
+        "id": "cap",
+        "text": "cap",
+        "variants": [
+          [
+            "k",
+            "æ",
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "cab",
+        "text": "cab",
+        "variants": [
+          [
+            "k",
+            "æ",
+            "b"
+          ]
+        ]
+      },
+      {
+        "id": "cat",
+        "text": "cat",
+        "variants": [
+          [
+            "k",
+            "æ",
+            "t"
+          ]
+        ]
+      },
+      {
+        "id": "cats",
+        "text": "cats",
+        "variants": [
+          [
+            "k",
+            "æ",
+            "t",
+            "s"
+          ]
+        ]
+      },
+      {
+        "id": "at",
+        "text": "at",
+        "variants": [
+          [
+            "æ",
+            "t"
+          ]
+        ]
+      },
+      {
+        "id": "fan",
+        "text": "fan",
+        "variants": [
+          [
+            "f",
+            "æ",
+            "n"
+          ]
+        ]
+      },
+      {
+        "id": "van",
+        "text": "van",
+        "variants": [
+          [
+            "v",
+            "æ",
+            "n"
+          ]
+        ]
+      },
+      {
+        "id": "sip",
+        "text": "sip",
+        "variants": [
+          [
+            "s",
+            "ɪ",
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "zip",
+        "text": "zip",
+        "variants": [
+          [
+            "z",
+            "ɪ",
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "ice",
+        "text": "ice",
+        "variants": [
+          [
+            "aɪ",
+            "s"
+          ]
+        ]
+      },
+      {
+        "id": "eyes",
+        "text": "eyes",
+        "variants": [
+          [
+            "aɪ",
+            "z"
+          ]
+        ]
+      },
+      {
+        "id": "bath",
+        "text": "bath",
+        "variants": [
+          [
+            "b",
+            "æ",
+            "θ"
+          ],
+          [
+            "b",
+            "ɑː",
+            "θ"
+          ]
+        ]
+      },
+      {
+        "id": "either",
+        "text": "either",
+        "variants": [
+          [
+            "iː",
+            "ð",
+            "ə",
+            "r"
+          ],
+          [
+            "aɪ",
+            "ð",
+            "ə",
+            "r"
+          ],
+          [
+            "iː",
+            "ð",
+            "ə"
+          ],
+          [
+            "aɪ",
+            "ð",
+            "ə"
+          ]
+        ]
+      },
+      {
+        "id": "phrase-sheep",
+        "text": "The sheep is thin.",
+        "variants": [
+          [
+            "ð",
+            "ə",
+            "ʃ",
+            "iː",
+            "p",
+            "ɪ",
+            "z",
+            "θ",
+            "ɪ",
+            "n"
+          ]
+        ]
+      },
+      {
+        "id": "phrase-ship",
+        "text": "I see a red ship.",
+        "variants": [
+          [
+            "aɪ",
+            "s",
+            "iː",
+            "ə",
+            "r",
+            "e",
+            "d",
+            "ʃ",
+            "ɪ",
+            "p"
+          ]
+        ]
+      }
+    ],
+    "contrasts": [
+      {
+        "actual": "ship",
+        "target": "sheep",
+        "kind": "vowel-substitution"
+      },
+      {
+        "actual": "sheep",
+        "target": "ship",
+        "kind": "vowel-substitution"
+      },
+      {
+        "actual": "sin",
+        "target": "thin",
+        "kind": "consonant-substitution"
+      },
+      {
+        "actual": "thin",
+        "target": "sin",
+        "kind": "consonant-substitution"
+      },
+      {
+        "actual": "bed",
+        "target": "bad",
+        "kind": "vowel-substitution"
+      },
+      {
+        "actual": "bad",
+        "target": "bed",
+        "kind": "vowel-substitution"
+      },
+      {
+        "actual": "pat",
+        "target": "bat",
+        "kind": "voicing"
+      },
+      {
+        "actual": "cap",
+        "target": "cab",
+        "kind": "voicing"
+      },
+      {
+        "actual": "fan",
+        "target": "van",
+        "kind": "voicing"
+      },
+      {
+        "actual": "sip",
+        "target": "zip",
+        "kind": "voicing"
+      },
+      {
+        "actual": "ice",
+        "target": "eyes",
+        "kind": "voicing"
+      },
+      {
+        "actual": "cat",
+        "target": "cats",
+        "kind": "final-omission"
+      },
+      {
+        "actual": "cats",
+        "target": "cat",
+        "kind": "insertion"
+      },
+      {
+        "actual": "at",
+        "target": "cat",
+        "kind": "initial-omission"
+      }
+    ],
+    "human": {
+      "dataset": "speechocean762",
+      "revision": "613968e3b0b789fc33936fb5eba1973176ba7d11",
+      "licence": "CC-BY-4.0",
+      "split": "test",
+      "selection": "For each test speaker, smallest SHA-256(seed + utterance ID); order speakers by smallest SHA-256(seed + speaker ID), take first 64. No selection on ratings or recognition.",
+      "seed": "eng-v3-03c-01-fixed-v1",
+      "count": 64,
+      "errorLabelMaximum": 0.5,
+      "acceptableLabelMinimum": 1,
+      "ambiguousLabels": "Between 0.5 and 1 excluded from binary metrics, counted separately.",
+      "tuning": "No tuning, threshold fitting or training on this sample. Official train split not downloaded as audio."
+    }
+  },
+  "policy": {
+    "maxSeconds": 20,
+    "minSeconds": 0.15,
+    "minRms": 0.0001,
+    "minPhonePosterior": 0.55
+  },
+  "coreSha256": "1e89e1aefba9252374e6d8a31b73ad6dffd4905fbc33c2fe59e22ab5f3722f13",
+  "evaluationStarted": "2026-12-06T20:24:33.690Z",
+  "note": "No thresholds, mappings, or sample selection tuned using these evaluation outputs."
+}

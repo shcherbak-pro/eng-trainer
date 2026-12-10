@@ -1,0 +1,113 @@
+{
+  "A": {
+    "id": "wav2vec2-espeak-sonari-int8",
+    "description": "Sonari INT8 ONNX conversion of facebook/wav2vec2-lv-60-espeak-cv-ft. The file installed for ENG-V3-03C-01, reused.",
+    "licence": "Apache-2.0",
+    "upstream": "facebook/wav2vec2-lv-60-espeak-cv-ft",
+    "upstreamRevision": "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4",
+    "exporter": "duyentq/sonari-wav2vec2-phoneme-int8",
+    "exportRevision": "f0652c415244e59f472e23fe3c629cea1e694a11",
+    "reuseFrom": "../eng-v3-03c-01/.local/phonetic-assessment/model",
+    "files": [
+      {
+        "name": "model.onnx",
+        "url": "https://huggingface.co/duyentq/sonari-wav2vec2-phoneme-int8/resolve/f0652c415244e59f472e23fe3c629cea1e694a11/wav2vec2_int8.onnx",
+        "bytes": 355352992,
+        "sha256": "cd51f95340d31f72ffefc1b734bb6fae91f2f8b0964eb450a838ef7344a72876"
+      },
+      {
+        "name": "vocab.json",
+        "url": "https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/resolve/ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4/vocab.json",
+        "bytes": 4637,
+        "sha256": "d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0"
+      }
+    ]
+  },
+  "B": {
+    "id": "zipa-small-crctc-300k-int8",
+    "description": "ZIPA-small CR-CTC, 300k steps, the publisher's own INT8 ONNX export.",
+    "licence": "CC-BY-4.0 (weights), MIT (code)",
+    "upstream": "anyspeech/zipa-small-crctc-300k",
+    "upstreamRevision": "2f458a4dd4102d49d2c7e54d9ccf69c660866256",
+    "codeRepository": "lingjzhu/zipa",
+    "codeRevision": "21e9e8aa4cc6c130cb05d836a1979886f9245302",
+    "files": [
+      {
+        "name": "model.int8.onnx",
+        "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/model.int8.onnx",
+        "bytes": 70677672,
+        "sha256": "8f0505173e4606b4afe041f19477b38d6a72a98a19863562749066dc496e86ae"
+      },
+      {
+        "name": "tokens.txt",
+        "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/tokens.txt",
+        "bytes": 769,
+        "sha256": "f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe"
+      },
+      {
+        "name": "README.md",
+        "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/README.md",
+        "bytes": 962,
+        "sha256": "2e1a4962eab533d37f6192f4a82fb6ca247d1564cb892df5e3512f7444d7a9ad"
+      }
+    ],
+    "reference": [
+      {
+        "name": "sample.wav",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/sample.wav",
+        "bytes": 187404,
+        "sha256": "799f78ed4beb4de7ceae3a809262d4ce242394342ccd1d58cef7d49dbc2def46"
+      },
+      {
+        "name": "inference_results_all.txt",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/scripts/onnx_scripts/inference_results_all.txt",
+        "bytes": 9021,
+        "sha256": "50e16522150db824ce1bd075936cf1ee3aa8a41ce995b43dc92365ef008c3835"
+      },
+      {
+        "name": "LICENSE",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/LICENSE",
+        "bytes": 1061,
+        "sha256": "8a17e1829b1e8c410ecb6bb3941b87a4e2e0f0ce50bd2ebf19fbb1a71c35746a"
+      },
+      {
+        "name": "README.repository.md",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/README.md",
+        "bytes": 14742,
+        "sha256": "6ec23bea6e90e20c9a5f327b6de5ffea2906e2a0b5503d51411fb80d4d7a0785"
+      },
+      {
+        "name": "inference_utils.py",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/inference/utils.py",
+        "bytes": 4841,
+        "sha256": "02e69b797543854e472acf7ae007b4cc02e1349b2ae176afe68d10cdf822cc4b"
+      },
+      {
+        "name": "inference.py",
+        "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/inference/inference.py",
+        "bytes": 3825,
+        "sha256": "87d10c06a26c7ee5a38d385258ef963c4b41d0af254a01cef5bf4df4f2cb2308"
+      }
+    ],
+    "frontendReference": [
+      {
+        "name": "lhotse_kaldi_layers.py",
+        "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/lhotse/features/kaldi/layers.py",
+        "bytes": 35073,
+        "sha256": "c4c3b8547eaa7fdf7a0fdd7aabfbe7d8cadeca032bcdd4a0780bce01b984ead0"
+      },
+      {
+        "name": "lhotse_kaldi_extractors.py",
+        "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/lhotse/features/kaldi/extractors.py",
+        "bytes": 17504,
+        "sha256": "95f6b320adf9aeafbae6119b5a9fd15e4b69b6c86cdba4fd58a48992931fe77c"
+      },
+      {
+        "name": "lhotse_LICENSE",
+        "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/LICENSE",
+        "bytes": 11357,
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ]
+  }
+}

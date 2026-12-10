@@ -1,0 +1,12 @@
+{
+  "name": "eng-trainer-phonetic-contrast-research",
+  "private": true,
+  "type": "module",
+  "description": "ENG-V3-03C-02 local research tools only; never part of the application bundle.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.23.2"
+  }
+}

@@ -1,0 +1,881 @@
+{
+  "protocol": "ENG-V3-03C-02",
+  "frozenAt": "2026-12-09T23:19:25.430Z",
+  "statement": "Everything below was fixed on development data only. No held-out audio, rating or outcome had been read when this file was written. The held-out evaluation is run once per arm with exactly these limits and this code.",
+  "arms": {
+    "A": {
+      "id": "wav2vec2-espeak-sonari-int8",
+      "description": "Sonari INT8 ONNX conversion of facebook/wav2vec2-lv-60-espeak-cv-ft. The file installed for ENG-V3-03C-01, reused.",
+      "licence": "Apache-2.0",
+      "upstream": "facebook/wav2vec2-lv-60-espeak-cv-ft",
+      "upstreamRevision": "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4",
+      "exporter": "duyentq/sonari-wav2vec2-phoneme-int8",
+      "exportRevision": "f0652c415244e59f472e23fe3c629cea1e694a11",
+      "reuseFrom": "../eng-v3-03c-01/.local/phonetic-assessment/model",
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/duyentq/sonari-wav2vec2-phoneme-int8/resolve/f0652c415244e59f472e23fe3c629cea1e694a11/wav2vec2_int8.onnx",
+          "bytes": 355352992,
+          "sha256": "cd51f95340d31f72ffefc1b734bb6fae91f2f8b0964eb450a838ef7344a72876"
+        },
+        {
+          "name": "vocab.json",
+          "url": "https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/resolve/ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4/vocab.json",
+          "bytes": 4637,
+          "sha256": "d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0"
+        }
+      ]
+    },
+    "B": {
+      "id": "zipa-small-crctc-300k-int8",
+      "description": "ZIPA-small CR-CTC, 300k steps, the publisher's own INT8 ONNX export.",
+      "licence": "CC-BY-4.0 (weights), MIT (code)",
+      "upstream": "anyspeech/zipa-small-crctc-300k",
+      "upstreamRevision": "2f458a4dd4102d49d2c7e54d9ccf69c660866256",
+      "codeRepository": "lingjzhu/zipa",
+      "codeRevision": "21e9e8aa4cc6c130cb05d836a1979886f9245302",
+      "files": [
+        {
+          "name": "model.int8.onnx",
+          "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/model.int8.onnx",
+          "bytes": 70677672,
+          "sha256": "8f0505173e4606b4afe041f19477b38d6a72a98a19863562749066dc496e86ae"
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/tokens.txt",
+          "bytes": 769,
+          "sha256": "f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe"
+        },
+        {
+          "name": "README.md",
+          "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/README.md",
+          "bytes": 962,
+          "sha256": "2e1a4962eab533d37f6192f4a82fb6ca247d1564cb892df5e3512f7444d7a9ad"
+        }
+      ],
+      "reference": [
+        {
+          "name": "sample.wav",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/sample.wav",
+          "bytes": 187404,
+          "sha256": "799f78ed4beb4de7ceae3a809262d4ce242394342ccd1d58cef7d49dbc2def46"
+        },
+        {
+          "name": "inference_results_all.txt",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/scripts/onnx_scripts/inference_results_all.txt",
+          "bytes": 9021,
+          "sha256": "50e16522150db824ce1bd075936cf1ee3aa8a41ce995b43dc92365ef008c3835"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/LICENSE",
+          "bytes": 1061,
+          "sha256": "8a17e1829b1e8c410ecb6bb3941b87a4e2e0f0ce50bd2ebf19fbb1a71c35746a"
+        },
+        {
+          "name": "README.repository.md",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/README.md",
+          "bytes": 14742,
+          "sha256": "6ec23bea6e90e20c9a5f327b6de5ffea2906e2a0b5503d51411fb80d4d7a0785"
+        },
+        {
+          "name": "inference_utils.py",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/inference/utils.py",
+          "bytes": 4841,
+          "sha256": "02e69b797543854e472acf7ae007b4cc02e1349b2ae176afe68d10cdf822cc4b"
+        },
+        {
+          "name": "inference.py",
+          "url": "https://raw.githubusercontent.com/lingjzhu/zipa/21e9e8aa4cc6c130cb05d836a1979886f9245302/inference/inference.py",
+          "bytes": 3825,
+          "sha256": "87d10c06a26c7ee5a38d385258ef963c4b41d0af254a01cef5bf4df4f2cb2308"
+        }
+      ],
+      "frontendReference": [
+        {
+          "name": "lhotse_kaldi_layers.py",
+          "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/lhotse/features/kaldi/layers.py",
+          "bytes": 35073,
+          "sha256": "c4c3b8547eaa7fdf7a0fdd7aabfbe7d8cadeca032bcdd4a0780bce01b984ead0"
+        },
+        {
+          "name": "lhotse_kaldi_extractors.py",
+          "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/lhotse/features/kaldi/extractors.py",
+          "bytes": 17504,
+          "sha256": "95f6b320adf9aeafbae6119b5a9fd15e4b69b6c86cdba4fd58a48992931fe77c"
+        },
+        {
+          "name": "lhotse_LICENSE",
+          "url": "https://raw.githubusercontent.com/lhotse-speech/lhotse/1de9b8ea73639c5aa19ddb2a7050f6f532721f5d/LICENSE",
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    }
+  },
+  "contrasts": [
+    {
+      "id": "th-t",
+      "example": "three / tree",
+      "phones": [
+        "TH",
+        "T"
+      ],
+      "evidence": "S"
+    },
+    {
+      "id": "eh-er",
+      "example": "bed / bird",
+      "phones": [
+        "EH",
+        "ER"
+      ],
+      "evidence": "S"
+    },
+    {
+      "id": "ih-iy",
+      "example": "ship / sheep",
+      "phones": [
+        "IH",
+        "IY"
+      ],
+      "evidence": "F"
+    },
+    {
+      "id": "th-s",
+      "example": "thin / sin",
+      "phones": [
+        "TH",
+        "S"
+      ],
+      "evidence": "F"
+    },
+    {
+      "id": "ae-eh",
+      "example": "bad / bed",
+      "phones": [
+        "AE",
+        "EH"
+      ],
+      "evidence": "F"
+    },
+    {
+      "id": "r-l",
+      "example": "right / light",
+      "phones": [
+        "R",
+        "L"
+      ],
+      "evidence": "F"
+    }
+  ],
+  "words": {
+    "three": [
+      "TH",
+      "R",
+      "IY1"
+    ],
+    "tree": [
+      "T",
+      "R",
+      "IY1"
+    ],
+    "bed": [
+      "B",
+      "EH1",
+      "D"
+    ],
+    "bird": [
+      "B",
+      "ER1",
+      "D"
+    ],
+    "cat": [
+      "K",
+      "AE1",
+      "T"
+    ],
+    "six": [
+      "S",
+      "IH1",
+      "K",
+      "S"
+    ],
+    "sheila": [
+      "SH",
+      "IY1",
+      "L",
+      "AH0"
+    ],
+    "seven": [
+      "S",
+      "EH1",
+      "V",
+      "AH0",
+      "N"
+    ],
+    "right": [
+      "R",
+      "AY1",
+      "T"
+    ],
+    "left": [
+      "L",
+      "EH1",
+      "F",
+      "T"
+    ]
+  },
+  "weakFormWords": [
+    "A",
+    "AM",
+    "AN",
+    "AND",
+    "ARE",
+    "AS",
+    "AT",
+    "BE",
+    "BEEN",
+    "BUT",
+    "CAN",
+    "COULD",
+    "DO",
+    "DOES",
+    "FOR",
+    "FROM",
+    "HAD",
+    "HAS",
+    "HAVE",
+    "HE",
+    "HER",
+    "HIM",
+    "HIS",
+    "I",
+    "IN",
+    "IS",
+    "IT",
+    "ITS",
+    "ME",
+    "MUST",
+    "MY",
+    "OF",
+    "ON",
+    "OR",
+    "OUR",
+    "SHALL",
+    "SHE",
+    "SHOULD",
+    "SO",
+    "SOME",
+    "THAN",
+    "THAT",
+    "THE",
+    "THEIR",
+    "THEM",
+    "THEN",
+    "THERE",
+    "THEY",
+    "THIS",
+    "TO",
+    "US",
+    "WAS",
+    "WE",
+    "WERE",
+    "WHAT",
+    "WHEN",
+    "WHERE",
+    "WHICH",
+    "WHO",
+    "WILL",
+    "WITH",
+    "WOULD",
+    "YOU",
+    "YOUR"
+  ],
+  "signalLimits": {
+    "minSeconds": 0.3,
+    "maxSeconds": 20,
+    "minRms": 0.002,
+    "maxClippedShare": 0.02,
+    "minDynamicRangeDb": 6
+  },
+  "limits": {
+    "A": {
+      "pairMin": 0,
+      "fitMin": {
+        "word": -3.75,
+        "sentence": -4.5
+      },
+      "margins": {
+        "AE>EH": {
+          "alternativeMargin": 4.45,
+          "expectedMargin": 4.45
+        },
+        "EH>AE": {
+          "alternativeMargin": 4.5,
+          "expectedMargin": 4.5
+        },
+        "EH>ER": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "ER>EH": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "IH>IY": {
+          "alternativeMargin": 3.95,
+          "expectedMargin": 3.95
+        },
+        "IY>IH": {
+          "alternativeMargin": 3.25,
+          "expectedMargin": 3.25
+        },
+        "L>R": {
+          "alternativeMargin": 3.8,
+          "expectedMargin": 3.8
+        },
+        "R>L": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "S>TH": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "T>TH": {
+          "alternativeMargin": 0,
+          "expectedMargin": 6.15
+        },
+        "TH>S": {
+          "alternativeMargin": 5.8,
+          "expectedMargin": 5.8
+        },
+        "TH>T": {
+          "alternativeMargin": 7.55,
+          "expectedMargin": 0
+        }
+      },
+      "targets": {
+        "falsePositiveTarget": 0.01,
+        "falseAcceptTarget": 0.05,
+        "unrelatedTarget": 0.005,
+        "minimum": 100
+      }
+    },
+    "B": {
+      "pairMin": 0,
+      "fitMin": {
+        "word": -3.25,
+        "sentence": -3.75
+      },
+      "margins": {
+        "AE>EH": {
+          "alternativeMargin": 4.45,
+          "expectedMargin": 4.45
+        },
+        "EH>AE": {
+          "alternativeMargin": 3.95,
+          "expectedMargin": 3.95
+        },
+        "EH>ER": {
+          "alternativeMargin": 2.15,
+          "expectedMargin": 0
+        },
+        "ER>EH": {
+          "alternativeMargin": 3.1,
+          "expectedMargin": 0
+        },
+        "IH>IY": {
+          "alternativeMargin": 8.2,
+          "expectedMargin": 8.2
+        },
+        "IY>IH": {
+          "alternativeMargin": 4.15,
+          "expectedMargin": 4.15
+        },
+        "L>R": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "R>L": {
+          "alternativeMargin": 0.3,
+          "expectedMargin": 0.3
+        },
+        "S>TH": {
+          "alternativeMargin": 0,
+          "expectedMargin": 0
+        },
+        "T>TH": {
+          "alternativeMargin": 0,
+          "expectedMargin": 3.85
+        },
+        "TH>S": {
+          "alternativeMargin": 4.75,
+          "expectedMargin": 4.75
+        },
+        "TH>T": {
+          "alternativeMargin": 7.15,
+          "expectedMargin": 0
+        }
+      },
+      "targets": {
+        "falsePositiveTarget": 0.01,
+        "falseAcceptTarget": 0.05,
+        "unrelatedTarget": 0.005,
+        "minimum": 100
+      }
+    }
+  },
+  "fittingTargets": {
+    "falsePositiveTarget": 0.01,
+    "falseAcceptTarget": 0.05,
+    "unrelatedTarget": 0.005,
+    "minimum": 100
+  },
+  "criteria": {
+    "A1": {
+      "what": "false positives on correct speech",
+      "max": 0.02,
+      "maxUpper": 0.05,
+      "attempts": 200,
+      "speakers": 30
+    },
+    "A2": {
+      "what": "false positives on accented but accepted speech",
+      "max": 0.1,
+      "bindingFrom": 50
+    },
+    "A3": {
+      "what": "recall on clear substitutions",
+      "min": 0.8,
+      "minLower": 0.7,
+      "attempts": 100,
+      "speakers": 30
+    },
+    "A4": {
+      "what": "recall on annotated learner errors",
+      "min": 0.5,
+      "cases": 30
+    },
+    "A5": {
+      "what": "abstention",
+      "maxNative": 0.2,
+      "maxLearner": 0.35
+    },
+    "A6": {
+      "what": "non-speech and wrong-word guard",
+      "controls": 0,
+      "maxUnrelated": 0.01,
+      "unrelatedRecordings": 200
+    },
+    "A7": {
+      "what": "whole-attempt false alarm",
+      "max": 0.05,
+      "attempts": 200,
+      "speakers": 30
+    },
+    "A8": {
+      "what": "breadth",
+      "contrasts": 3
+    }
+  },
+  "stopRule": {
+    "minRecall": 0.6,
+    "maxFalsePositives": 0.05
+  },
+  "development": {
+    "A": {
+      "stopRule": {
+        "withStopRuleLimits": {
+          "th-t": {
+            "adequatelySupported": true,
+            "recall": 0.4970873786407767,
+            "falsePositives": 0.01747311827956989,
+            "achieved": false
+          },
+          "eh-er": {
+            "adequatelySupported": true,
+            "recall": 0.6759493670886076,
+            "falsePositives": 0.0037831021437578815,
+            "achieved": true
+          }
+        },
+        "withFrozenLimits": {
+          "th-t": {
+            "adequatelySupported": true,
+            "recall": 0.341747572815534,
+            "falsePositives": 0.002688172043010753,
+            "achieved": false
+          },
+          "eh-er": {
+            "adequatelySupported": true,
+            "recall": 0.6759493670886076,
+            "falsePositives": 0.0037831021437578815,
+            "achieved": true
+          }
+        },
+        "achievedBy": [
+          "eh-er"
+        ]
+      },
+      "checkPartVerdictsWithFrozenLimits": {
+        "th-t": "NO-GO",
+        "eh-er": "NO-GO",
+        "ih-iy": "NO-GO",
+        "th-s": "NO-GO",
+        "ae-eh": "NO-GO",
+        "r-l": "INCONCLUSIVE"
+      }
+    },
+    "B": {
+      "stopRule": {
+        "withStopRuleLimits": {
+          "th-t": {
+            "adequatelySupported": true,
+            "recall": 0.6679611650485436,
+            "falsePositives": 0.01881720430107527,
+            "achieved": true
+          },
+          "eh-er": {
+            "adequatelySupported": true,
+            "recall": 0.7848101265822784,
+            "falsePositives": 0.016414141414141416,
+            "achieved": true
+          }
+        },
+        "withFrozenLimits": {
+          "th-t": {
+            "adequatelySupported": true,
+            "recall": 0.6058252427184466,
+            "falsePositives": 0.006720430107526882,
+            "achieved": true
+          },
+          "eh-er": {
+            "adequatelySupported": true,
+            "recall": 0.6683544303797468,
+            "falsePositives": 0.004419191919191919,
+            "achieved": true
+          }
+        },
+        "achievedBy": [
+          "th-t",
+          "eh-er"
+        ]
+      },
+      "checkPartVerdictsWithFrozenLimits": {
+        "th-t": "NO-GO",
+        "eh-er": "NO-GO",
+        "ih-iy": "NO-GO",
+        "th-s": "NO-GO",
+        "ae-eh": "NO-GO",
+        "r-l": "NO-GO"
+      }
+    }
+  },
+  "heldout": {
+    "speechCommands": {
+      "list": "testing_list.txt of Speech Commands v0.02",
+      "recordingsOnTheList": 11005,
+      "contrastWords": {
+        "three": 405,
+        "tree": 193,
+        "bed": 207,
+        "bird": 185,
+        "cat": 194,
+        "six": 394,
+        "sheila": 212,
+        "seven": 406,
+        "right": 396,
+        "left": 412
+      },
+      "unrelatedWordRecordingsPerOtherWord": 40
+    },
+    "speechocean762": {
+      "revision": "613968e3b0b789fc33936fb5eba1973176ba7d11",
+      "part": "official test split, the speakers not inspected in ENG-V3-03C-01",
+      "utterances": 1220,
+      "speakers": [
+        "0003",
+        "0044",
+        "0049",
+        "0111",
+        "0114",
+        "0306",
+        "0457",
+        "0461",
+        "0563",
+        "0765",
+        "0981",
+        "1030",
+        "1050",
+        "1061",
+        "1075",
+        "1099",
+        "1186",
+        "1228",
+        "1292",
+        "1404",
+        "1420",
+        "1465",
+        "1469",
+        "1501",
+        "1502",
+        "2030",
+        "2031",
+        "2116",
+        "2252",
+        "2355",
+        "2451",
+        "2488",
+        "2740",
+        "2892",
+        "2897",
+        "3007",
+        "3012",
+        "3014",
+        "3060",
+        "3412",
+        "5015",
+        "5029",
+        "5039",
+        "5220",
+        "5406",
+        "5428",
+        "5547",
+        "6099",
+        "6902",
+        "8068",
+        "8153",
+        "8581",
+        "9555",
+        "9558",
+        "9601",
+        "9608",
+        "9610",
+        "9612",
+        "9622",
+        "9633",
+        "9640"
+      ]
+    },
+    "controls": "the same generators as in development with the held-out seed; recorded background sounds from the second half of each file"
+  },
+  "rules": [
+    "Outcomes: \"expected\" (evidence consistent with the expected sound), \"alternative\" (evidence favours the named alternative), \"none\" (insufficient evidence). No numerical score is shown to a learner.",
+    "An attempt without a decision counts as a miss in recall (A3, A4) and as an abstention (A5).",
+    "Intervals: 95 %, the wider of a speaker-resampled percentile bootstrap (2000 resamples, fixed seeds) and the exact binomial interval.",
+    "Verdict per contrast and arm: NO-GO if a gate fails on adequate evidence; GO if A1, A3, A4, A5, A6 pass; CONDITIONAL GO if A1, A3, A5, A6 pass and A4 is not established; otherwise INCONCLUSIVE.",
+    "Speech Commands labels are not expert-verified and its speakers are not known to be native: its \"correct\" attempts are labelled words, and are reported separately from learner phones rated correct by all raters.",
+    "Synthetic speech is not part of any gate."
+  ],
+  "commands": [
+    "node data/speech-commands.mjs heldout",
+    "node data/speechocean.mjs heldout",
+    "node manifests.mjs heldout",
+    "node infer.mjs <arm> heldout",
+    "node score.mjs <arm> heldout",
+    "node evaluate.mjs <arm> heldout"
+  ],
+  "code": [
+    {
+      "path": "lib/ctc.mjs",
+      "kind": "decision",
+      "sha256": "e71eb5bebb8ee17213efe0f9b162cd2b485a439b317abb49a0e3f8078310667f"
+    },
+    {
+      "path": "lib/hypotheses.mjs",
+      "kind": "decision",
+      "sha256": "32af1e8dc4a47c628ae2c45ec331fc4355045e63b46b2a2eb6862d3029a9bd76"
+    },
+    {
+      "path": "lib/phones.mjs",
+      "kind": "decision",
+      "sha256": "f3d08967fabd32a4430a8f7d49f3e9bf7e82c59e917598f654999a6006502d2b"
+    },
+    {
+      "path": "lib/decide.mjs",
+      "kind": "decision",
+      "sha256": "c27729307259bca64fedfab8cb1157436e348e7cd4f1a74e9b78c1bdb632d288"
+    },
+    {
+      "path": "lib/fitting.mjs",
+      "kind": "decision",
+      "sha256": "3da0fbdb3d43b8bb5b1d3cacb73b4a1d8ca229b7b040947114af9a46d0ef9e11"
+    },
+    {
+      "path": "lib/gates.mjs",
+      "kind": "decision",
+      "sha256": "88bdbf2f462477c6ea8f71c2ff0a9f6a387a7442543d917165d8eda293c30251"
+    },
+    {
+      "path": "lib/stats.mjs",
+      "kind": "decision",
+      "sha256": "aff887c9e411116159fdc653151bc14863bd39a95230e46276b1be58052aa7de"
+    },
+    {
+      "path": "lib/attempts.mjs",
+      "kind": "decision",
+      "sha256": "7708b1e3e32d8abd37fa37a19eeb53cb9190ae46456167931a8f6ec4b564f91c"
+    },
+    {
+      "path": "lib/wav.mjs",
+      "kind": "decision",
+      "sha256": "55d6ffc921e9467bedb5cd1ab90a21d5bfa453070aa973e1ec4725f4f47df8e8"
+    },
+    {
+      "path": "lib/fbank.mjs",
+      "kind": "decision",
+      "sha256": "df60fd6966df51e3f5cd893fce579a5c30a9ee66c6c9720fab30d53577f0956a"
+    },
+    {
+      "path": "lib/arms.mjs",
+      "kind": "decision",
+      "sha256": "4228c58c4b5bcd7c357e7795acc576cee3fe07ee5a84d26365fb9fca30ad42c3"
+    },
+    {
+      "path": "lib/labels.mjs",
+      "kind": "decision",
+      "sha256": "0ebd75bb1c3e036a3f32cfa91d00420908295b7ddf8ca226bdbcfe01e7690f30"
+    },
+    {
+      "path": "lib/cache.mjs",
+      "kind": "decision",
+      "sha256": "edaefc5b46c234b07ce1b136f77376f9d8e991ee7282354574ba08d061bf377f"
+    },
+    {
+      "path": "references.mjs",
+      "kind": "decision",
+      "sha256": "16902154a7a3d24c770462431b9231e0f4f60e518658a8282c2e211b5f724e98"
+    },
+    {
+      "path": "manifests.mjs",
+      "kind": "decision",
+      "sha256": "12daa1175b2291686d187f507a09cf522106da3d1f47feab5eebfde3a12ef68a"
+    },
+    {
+      "path": "infer.mjs",
+      "kind": "decision",
+      "sha256": "c867c5b75f72dcf7bdb88eb0339f1c47da5e20fb089d89341072a75bae9dee9e"
+    },
+    {
+      "path": "score.mjs",
+      "kind": "decision",
+      "sha256": "cfe45f475fe2f4663d8af95ea35e490bc3632dd0119d95b95e8e1cbd3b49f396"
+    },
+    {
+      "path": "evaluate.mjs",
+      "kind": "decision",
+      "sha256": "5fac5b894388805f7524da9eb48b127a3646b7aa7882699e48c8c6cfc493e26f"
+    },
+    {
+      "path": "model-lock.json",
+      "kind": "decision",
+      "sha256": "c0870c6f7428085ab2ebd351176ae47a598f5d0b2470efced9837aed57f9b612"
+    },
+    {
+      "path": "package-lock.json",
+      "kind": "decision",
+      "sha256": "b4f8bbec2138289ff373790cc8411b44202cbe6c8c0ee4785642979453ee34f1"
+    },
+    {
+      "path": "data/speechocean-inspected-speakers.json",
+      "kind": "decision",
+      "sha256": "c3c73bfecc079f5c6fda328eedaf6ba8f67e1622df4f4e6266efe17e26e98a49"
+    },
+    {
+      "path": "paths.mjs",
+      "kind": "plumbing",
+      "sha256": "e1d84f322b5389e03815a0b1b1984f82d5d451420760701307ee65d3efa4a7a0"
+    },
+    {
+      "path": "data/speech-commands.mjs",
+      "kind": "plumbing",
+      "sha256": "785221bea7df9ae9d212b12d038c437bfbb072793e9f714999a05b746e826bcc"
+    },
+    {
+      "path": "data/speechocean.mjs",
+      "kind": "plumbing",
+      "sha256": "fce7a4d8044e58e691b66812323d4b7703fb26b6d591a859650b7fd28455b0cb"
+    },
+    {
+      "path": "run-shards.ps1",
+      "kind": "plumbing",
+      "sha256": "e03eb3eaea562703f1f6744f1c37a1b2c8099955a7270498a71165918b7876e5"
+    },
+    {
+      "path": "infer.test.mjs",
+      "kind": "decision",
+      "sha256": "7d33597c785cd59255e81766b55d4a55683beaf45c56d1da7bf54c170bbc919f"
+    },
+    {
+      "path": "lib/ctc.test.mjs",
+      "kind": "decision",
+      "sha256": "281db4104e3c2c6a09a23bb37b373f51e853817c1901d880b0f68ad53446237b"
+    },
+    {
+      "path": "lib/decide.test.mjs",
+      "kind": "decision",
+      "sha256": "685d2fd7ce57252dc18fd78246ccf2830d30db2337abca9e90c21720bfb98277"
+    },
+    {
+      "path": "lib/fitting.test.mjs",
+      "kind": "decision",
+      "sha256": "881d481568e35e8a1b852eb1960b9899b839910cb85aab7a09b0100f1cc1728f"
+    },
+    {
+      "path": "lib/hypotheses.test.mjs",
+      "kind": "decision",
+      "sha256": "8ba377ff0251386692c9603d75c14c7cb4aaf6dca562e97709e34ef7e9fb8fa3"
+    },
+    {
+      "path": "references.test.mjs",
+      "kind": "decision",
+      "sha256": "20fc1ce5db6a60d991f3d899ea828b76b6a5b69c2c3b564d21acc239cd0fb047"
+    }
+  ],
+  "developmentEvidence": [
+    {
+      "path": "manifests/dev-clips.json",
+      "sha256": "527cc907cc6e1b92291778959acac615a46d6649bf7acbb5a41680132fed2678"
+    },
+    {
+      "path": "audit/contrast-evidence.json",
+      "sha256": "a48a7e19e1ab7c8a378bc77f23ed29d36ef955d36613e03df60d90afa7af0111"
+    },
+    {
+      "path": "dev/limits-A.json",
+      "sha256": "b9a16a3abb01e516a385882c3f81ae4a6907143c2ae819e9bad4dc4a9650868f"
+    },
+    {
+      "path": "dev/results-A-check.json",
+      "sha256": "67cbce82501a2ac84c47296d5ab34fa64b0270618879c4c6aa5b0361580e8c30"
+    },
+    {
+      "path": "dev/limits-A-stop-rule.json",
+      "sha256": "90c4a8919481f69d98f5df3918f47790d98ee98257a0d52b00607debcac83f26"
+    },
+    {
+      "path": "dev/results-A-check-stop-rule.json",
+      "sha256": "a20ebb062b07e623042c244ee778ac1a52b97cca800cdadaa3efeacd237c520c"
+    },
+    {
+      "path": "dev/limits-B.json",
+      "sha256": "df3abe7a069eacf27374a7752ce634773a634b8aeb1b082d5fef10422ecd7307"
+    },
+    {
+      "path": "dev/results-B-check.json",
+      "sha256": "6393bb6972e70ba2c865b80fb7eacb0120b0352d18c020b85f5c4e0eb300afd1"
+    },
+    {
+      "path": "dev/limits-B-stop-rule.json",
+      "sha256": "28288b9be6c7e8d6b50326dada69338ae3b5ada06f5d5ace896365103d2ce39c"
+    },
+    {
+      "path": "dev/results-B-check-stop-rule.json",
+      "sha256": "3d08c1e2a9b8892de840ba6d91ae874bd4c845a997e27a1c246a28bb4bcffd4a"
+    }
+  ]
+}

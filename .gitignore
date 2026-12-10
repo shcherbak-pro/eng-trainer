@@ -19,3 +19,11 @@ dist-v3/
 .rehearsal/
 # Raw local evidence: browser profiles, downloaded artifacts, logs and disposable build copies.
 .local/
+
+# Phonetic research archive: raw evidence, recordings, local handoffs/reviews stay local.
+/docs/evidence/eng-v3-03c-01/
+/docs/evidence/eng-v3-03c-02/
+/docs/handoffs/ENG-V3-03C-01.md
+/docs/handoffs/ENG-V3-03C-02.md
+/docs/reviews/ENG-V3-03C-01-OPUS.md
+/docs/reviews/ENG-V3-03C-02-ASTRA.md

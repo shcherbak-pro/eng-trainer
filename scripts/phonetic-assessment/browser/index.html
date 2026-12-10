@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local acoustic phoneme research</title>
+<link rel="stylesheet" href="/browser/style.css">
+<main>
+<h1>Local acoustic phoneme research</h1>
+<p>Engineering prototype. Results are uncertain and are not a pronunciation score.</p>
+<p>This separate localhost tool loads a 355 MB model from disk through the local server. Audio stays in memory on this device. No microphone is requested.</p>
+<button id="load">Load local model (355 MB)</button>
+<p><label for="audio">Consented recording · 16 kHz mono PCM16 WAV · up to 20 seconds</label><br><input id="audio" type="file" accept=".wav"></p>
+<p><label for="reference">Independent IPA variants, as JSON arrays of phones</label><br><textarea id="reference" rows="4" cols="60">[["ʃ", "ɪ", "p"]]</textarea></p>
+<p>Supply a reviewed reference prepared independently of this recording. The example is “ship”. Regional alternatives may be listed separately. Forced alignment does not prove that a phone was produced.</p>
+<button id="run">Analyze recording</button> <button id="cancel">Cancel and stop worker</button> <button id="release">Release model memory</button>
+<p>Observed phones: <output id="phones"></output></p>
+<pre id="result" role="status" aria-live="polite">Model is not loaded.</pre>
+</main><script type="module" src="/browser/client.mjs"></script></html>
