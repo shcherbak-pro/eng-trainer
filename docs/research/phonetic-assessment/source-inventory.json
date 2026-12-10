@@ -1,0 +1,538 @@
+{
+  "description": "Exact source copies; original handoffs, reviews, raw results, third-party code snapshots, weights, vocabularies and recordings are not repository deliverables.",
+  "base": "bf8638bb148b0839cf767e67ea5ad23afbcbcb27",
+  "files": [
+    {
+      "path": "docs/architecture/PHONETIC-ASSESSMENT.md",
+      "source": "../eng-v3-03c-01/docs/architecture/PHONETIC-ASSESSMENT.md",
+      "kind": "historical-architecture",
+      "bytes": 36794,
+      "sha256": "c05838b7c885531d0640b09ec228c5cef889d2c48df5aceee1fdcca899a37347"
+    },
+    {
+      "path": "docs/architecture/PHONETIC-CONTRAST-ASSESSMENT.md",
+      "source": "../eng-v3-03c-02/docs/architecture/PHONETIC-CONTRAST-ASSESSMENT.md",
+      "kind": "historical-architecture",
+      "bytes": 38532,
+      "sha256": "06fa5e1cd6db4929baf5d5fe3400e910a7fe0c6dd6a59b6c71f46cd0288c13f0"
+    },
+    {
+      "path": "docs/research/phonetic-assessment/notices/Apache-2.0.txt",
+      "source": "../eng-v3-03c-02/.local/phonetic-contrast/models/zipa-small-crctc-300k-int8/reference/lhotse_LICENSE",
+      "kind": "licence-text-only",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "docs/research/phonetic-assessment/protocols/ENG-V3-03C-01-FROZEN.json",
+      "source": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/evaluation-final/frozen-policy.json",
+      "kind": "frozen-protocol",
+      "bytes": 7419,
+      "sha256": "a3f47e9883c0a9926de9de3578578745f709f947f61d15b0fa00a5f97ffb0d15"
+    },
+    {
+      "path": "docs/research/phonetic-assessment/protocols/ENG-V3-03C-02-FROZEN.json",
+      "source": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/freeze/FROZEN.json",
+      "kind": "frozen-protocol",
+      "bytes": 23881,
+      "sha256": "5568b9c910364f1b20ac8a0b9242ae46268db16b33dea38976bc4664912ee535"
+    },
+    {
+      "path": "scripts/phonetic-assessment/browser-check.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/browser-check.mjs",
+      "kind": "original-research-source",
+      "bytes": 8786,
+      "sha256": "d35b829d2c4b459c4caa44c0928b2c4d63b06f2d28519016947a6d35a5a42d13"
+    },
+    {
+      "path": "scripts/phonetic-assessment/browser/client.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/browser/client.mjs",
+      "kind": "original-research-source",
+      "bytes": 3674,
+      "sha256": "6cba4d8b083e5329a764a780f1c45456821e9dd71bc93b215f04930549f57dc0"
+    },
+    {
+      "path": "scripts/phonetic-assessment/browser/index.html",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/browser/index.html",
+      "kind": "original-research-source",
+      "bytes": 1441,
+      "sha256": "371e21db78e1a919607a0c72e7b7c197159f320176e2e9cd2e1702083f7326e3"
+    },
+    {
+      "path": "scripts/phonetic-assessment/browser/style.css",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/browser/style.css",
+      "kind": "original-research-source",
+      "bytes": 568,
+      "sha256": "a089ba15e67d446a9743bcbd7896eea1a6f8bf2465fdbc612da343e281568d90"
+    },
+    {
+      "path": "scripts/phonetic-assessment/browser/worker.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/browser/worker.mjs",
+      "kind": "original-research-source",
+      "bytes": 2931,
+      "sha256": "4b59cee6d6c53ae12ec09d52af2a9b14ac7ddf05e09f8fdebcd93e313cdc55d4"
+    },
+    {
+      "path": "scripts/phonetic-assessment/core.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/core.mjs",
+      "kind": "original-research-source",
+      "bytes": 11323,
+      "sha256": "1e89e1aefba9252374e6d8a31b73ad6dffd4905fbc33c2fe59e22ab5f3722f13"
+    },
+    {
+      "path": "scripts/phonetic-assessment/core.test.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/core.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 4272,
+      "sha256": "e63183a5daa4275ddcff0ac671784653bbf91e962ffdc9604b23156e4eee83a8"
+    },
+    {
+      "path": "scripts/phonetic-assessment/corpus-plan.json",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/corpus-plan.json",
+      "kind": "original-research-source",
+      "bytes": 3497,
+      "sha256": "bd99b0ad4f232207f4873703f97a953b970efadc5d3f92648cade85b75a8d6e2"
+    },
+    {
+      "path": "scripts/phonetic-assessment/evaluate.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/evaluate.mjs",
+      "kind": "original-research-source",
+      "bytes": 4095,
+      "sha256": "7790de9d2f3317715c76fbb1560eb233f9f6f97ef72acfb143b26bfea328f8d3"
+    },
+    {
+      "path": "scripts/phonetic-assessment/fetch-human.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/fetch-human.mjs",
+      "kind": "original-research-source",
+      "bytes": 3461,
+      "sha256": "ca4e4d53199f4a197a3f58eda4b58e11994287b454732df2311607e9f96bdc92"
+    },
+    {
+      "path": "scripts/phonetic-assessment/make-corpus.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/make-corpus.mjs",
+      "kind": "original-research-source",
+      "bytes": 3179,
+      "sha256": "899c1bafc2bae09a8760d9789cb958f0407ea2f7d5a2795a956900ac223b8649"
+    },
+    {
+      "path": "scripts/phonetic-assessment/make-synthetic.ps1",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/make-synthetic.ps1",
+      "kind": "original-research-source",
+      "bytes": 1917,
+      "sha256": "f4047240562e1471137d62e6835c3342aa06788b4f19333f4f91c0bf0ba8f023"
+    },
+    {
+      "path": "scripts/phonetic-assessment/model-lock.json",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/model-lock.json",
+      "kind": "original-research-source",
+      "bytes": 908,
+      "sha256": "6bd58073c8e6aba0767fea94f4ba15185b83f50c01c092155eb679b5f2282dfa"
+    },
+    {
+      "path": "scripts/phonetic-assessment/native.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/native.mjs",
+      "kind": "original-research-source",
+      "bytes": 2398,
+      "sha256": "c0a923ae9785eeee1e9b932a9eca8886645556be66712012d38e3dad69a47e20"
+    },
+    {
+      "path": "scripts/phonetic-assessment/package-lock.json",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/package-lock.json",
+      "kind": "original-research-source",
+      "bytes": 11228,
+      "sha256": "9f7b869dd5f74387d4e824b9b87311ccf4ba69f158867679dccae8a864a9f493"
+    },
+    {
+      "path": "scripts/phonetic-assessment/package.json",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/package.json",
+      "kind": "original-research-source",
+      "bytes": 255,
+      "sha256": "d10d0cfe85896560ee6909720d87c06f6df1443ae83c0dc789b132bdb647b884"
+    },
+    {
+      "path": "scripts/phonetic-assessment/paths.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/paths.mjs",
+      "kind": "original-research-source",
+      "bytes": 787,
+      "sha256": "8836848a5d3043763d35542d53fc133fab62ae1171850fda336c1e7fd4dfef2e"
+    },
+    {
+      "path": "scripts/phonetic-assessment/README.md",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/README.md",
+      "kind": "original-research-source",
+      "bytes": 9690,
+      "sha256": "b792647e6509fbc121c775d8c90592715b8d85709b6801d5e2ee010f0d6ea8f4"
+    },
+    {
+      "path": "scripts/phonetic-assessment/reference-ship.json",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/reference-ship.json",
+      "kind": "original-research-source",
+      "bytes": 180,
+      "sha256": "8e9354d891655e66c2126959719789931fdc5c5d7ac9acaae6588ab994556932"
+    },
+    {
+      "path": "scripts/phonetic-assessment/research-snapshot.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/research-snapshot.mjs",
+      "kind": "original-research-source",
+      "bytes": 3578,
+      "sha256": "3e4ab05637e2ce67cfcd9e1bf6cfb7847d5ad69965611eb84b23c285404670f6"
+    },
+    {
+      "path": "scripts/phonetic-assessment/run.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/run.mjs",
+      "kind": "original-research-source",
+      "bytes": 1136,
+      "sha256": "7c7e8772dc713de28acbece05aa15de86699d77932c45195f7db47668e6f6f6d"
+    },
+    {
+      "path": "scripts/phonetic-assessment/server.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/server.mjs",
+      "kind": "original-research-source",
+      "bytes": 3034,
+      "sha256": "b07b67ad2f48d31fc63156a4f19341142053c361b6c5ed9f5116cb6a761aed72"
+    },
+    {
+      "path": "scripts/phonetic-assessment/setup.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/setup.mjs",
+      "kind": "original-research-source",
+      "bytes": 2189,
+      "sha256": "883d21914ba7af9b529121b5c4f17c2b828657be7b0af4d03a8904944dc78a7a"
+    },
+    {
+      "path": "scripts/phonetic-assessment/summarize.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/summarize.mjs",
+      "kind": "original-research-source",
+      "bytes": 9745,
+      "sha256": "dadcb157b63b2b175ff1d4807a89cdceefe2512045a504fb5d5308e3113cd049"
+    },
+    {
+      "path": "scripts/phonetic-assessment/ui-smoke.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/ui-smoke.mjs",
+      "kind": "original-research-source",
+      "bytes": 1969,
+      "sha256": "a9b0ed4b288452b88e28a48034fb280531afec87a69ee06d3f086bb30554461b"
+    },
+    {
+      "path": "scripts/phonetic-assessment/verify-boundaries.mjs",
+      "source": "../eng-v3-03c-01/scripts/phonetic-assessment/verify-boundaries.mjs",
+      "kind": "original-research-source",
+      "bytes": 3322,
+      "sha256": "feffc8fc232cdf61e7a1c4b6de28ba753a4d700a02ce2a38dfa4b4ed4f6c57a1"
+    },
+    {
+      "path": "scripts/phonetic-contrast/audit.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/audit.mjs",
+      "kind": "original-research-source",
+      "bytes": 8113,
+      "sha256": "05eb8c0d9b79c441ab1afd418cb92a489d032146947f5baaf22fa5aab53e6e72"
+    },
+    {
+      "path": "scripts/phonetic-contrast/data/speech-commands.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/data/speech-commands.mjs",
+      "kind": "original-research-source",
+      "bytes": 8657,
+      "sha256": "785221bea7df9ae9d212b12d038c437bfbb072793e9f714999a05b746e826bcc"
+    },
+    {
+      "path": "scripts/phonetic-contrast/data/speechocean-inspected-speakers.json",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/data/speechocean-inspected-speakers.json",
+      "kind": "original-research-source",
+      "bytes": 2294,
+      "sha256": "c3c73bfecc079f5c6fda328eedaf6ba8f67e1622df4f4e6266efe17e26e98a49"
+    },
+    {
+      "path": "scripts/phonetic-contrast/data/speechocean.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/data/speechocean.mjs",
+      "kind": "original-research-source",
+      "bytes": 6720,
+      "sha256": "fce7a4d8044e58e691b66812323d4b7703fb26b6d591a859650b7fd28455b0cb"
+    },
+    {
+      "path": "scripts/phonetic-contrast/evaluate.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/evaluate.mjs",
+      "kind": "original-research-source",
+      "bytes": 8858,
+      "sha256": "5fac5b894388805f7524da9eb48b127a3646b7aa7882699e48c8c6cfc493e26f"
+    },
+    {
+      "path": "scripts/phonetic-contrast/fit.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/fit.mjs",
+      "kind": "original-research-source",
+      "bytes": 1443,
+      "sha256": "477ea520d284ae76de86f963ad34e298dc2184a6ef18a018e393292ff0aec5bb"
+    },
+    {
+      "path": "scripts/phonetic-contrast/free-decoding.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/free-decoding.mjs",
+      "kind": "original-research-source",
+      "bytes": 2903,
+      "sha256": "73e4cb5fca4adc263ee148a0f702e0fd07faa3af2f5ceef149cef4a4a317f7ee"
+    },
+    {
+      "path": "scripts/phonetic-contrast/freeze.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/freeze.mjs",
+      "kind": "original-research-source",
+      "bytes": 6409,
+      "sha256": "62caec5fa8594beb8aec95c3a9f8772a1d611444c1fe0828185a19739e509e08"
+    },
+    {
+      "path": "scripts/phonetic-contrast/frontend-check.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/frontend-check.mjs",
+      "kind": "original-research-source",
+      "bytes": 11166,
+      "sha256": "133f5fce6a87f0f0b347d50c24c25af4c33dba28dab5b9b1404f5ed8c50514ab"
+    },
+    {
+      "path": "scripts/phonetic-contrast/infer.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/infer.mjs",
+      "kind": "original-research-source",
+      "bytes": 3863,
+      "sha256": "c867c5b75f72dcf7bdb88eb0339f1c47da5e20fb089d89341072a75bae9dee9e"
+    },
+    {
+      "path": "scripts/phonetic-contrast/infer.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/infer.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 5614,
+      "sha256": "7d33597c785cd59255e81766b55d4a55683beaf45c56d1da7bf54c170bbc919f"
+    },
+    {
+      "path": "scripts/phonetic-contrast/ledger.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/ledger.mjs",
+      "kind": "original-research-source",
+      "bytes": 3090,
+      "sha256": "18bcdd262948d657a3a977bfeb095c9dafb34677e6a244e935cafcb6078013cf"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/arms.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/arms.mjs",
+      "kind": "original-research-source",
+      "bytes": 2611,
+      "sha256": "4228c58c4b5bcd7c357e7795acc576cee3fe07ee5a84d26365fb9fca30ad42c3"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/attempts.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/attempts.mjs",
+      "kind": "original-research-source",
+      "bytes": 1528,
+      "sha256": "7708b1e3e32d8abd37fa37a19eeb53cb9190ae46456167931a8f6ec4b564f91c"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/cache.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/cache.mjs",
+      "kind": "original-research-source",
+      "bytes": 1327,
+      "sha256": "edaefc5b46c234b07ce1b136f77376f9d8e991ee7282354574ba08d061bf377f"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/ctc.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/ctc.mjs",
+      "kind": "original-research-source",
+      "bytes": 7514,
+      "sha256": "e71eb5bebb8ee17213efe0f9b162cd2b485a439b317abb49a0e3f8078310667f"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/ctc.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/ctc.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 6587,
+      "sha256": "281db4104e3c2c6a09a23bb37b373f51e853817c1901d880b0f68ad53446237b"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/decide.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/decide.mjs",
+      "kind": "original-research-source",
+      "bytes": 2665,
+      "sha256": "c27729307259bca64fedfab8cb1157436e348e7cd4f1a74e9b78c1bdb632d288"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/decide.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/decide.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 3322,
+      "sha256": "685d2fd7ce57252dc18fd78246ccf2830d30db2337abca9e90c21720bfb98277"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/fbank.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/fbank.mjs",
+      "kind": "original-research-source",
+      "bytes": 4611,
+      "sha256": "df60fd6966df51e3f5cd893fce579a5c30a9ee66c6c9720fab30d53577f0956a"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/fbank.reference.py",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/fbank.reference.py",
+      "kind": "original-research-source",
+      "bytes": 2454,
+      "sha256": "f46f5a34fe7636a58e4307ee6066e474ccfb5be30b434a4cfa75229b4bdd9cc1"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/fitting.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/fitting.mjs",
+      "kind": "original-research-source",
+      "bytes": 5376,
+      "sha256": "3da0fbdb3d43b8bb5b1d3cacb73b4a1d8ca229b7b040947114af9a46d0ef9e11"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/fitting.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/fitting.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 6939,
+      "sha256": "881d481568e35e8a1b852eb1960b9899b839910cb85aab7a09b0100f1cc1728f"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/gates.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/gates.mjs",
+      "kind": "original-research-source",
+      "bytes": 6822,
+      "sha256": "88bdbf2f462477c6ea8f71c2ff0a9f6a387a7442543d917165d8eda293c30251"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/hypotheses.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/hypotheses.mjs",
+      "kind": "original-research-source",
+      "bytes": 6392,
+      "sha256": "32af1e8dc4a47c628ae2c45ec331fc4355045e63b46b2a2eb6862d3029a9bd76"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/hypotheses.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/hypotheses.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 7850,
+      "sha256": "8ba377ff0251386692c9603d75c14c7cb4aaf6dca562e97709e34ef7e9fb8fa3"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/labels.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/labels.mjs",
+      "kind": "original-research-source",
+      "bytes": 1675,
+      "sha256": "0ebd75bb1c3e036a3f32cfa91d00420908295b7ddf8ca226bdbcfe01e7690f30"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/phones.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/phones.mjs",
+      "kind": "original-research-source",
+      "bytes": 8199,
+      "sha256": "f3d08967fabd32a4430a8f7d49f3e9bf7e82c59e917598f654999a6006502d2b"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/stats.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/stats.mjs",
+      "kind": "original-research-source",
+      "bytes": 3335,
+      "sha256": "aff887c9e411116159fdc653151bc14863bd39a95230e46276b1be58052aa7de"
+    },
+    {
+      "path": "scripts/phonetic-contrast/lib/wav.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/lib/wav.mjs",
+      "kind": "original-research-source",
+      "bytes": 4245,
+      "sha256": "55d6ffc921e9467bedb5cd1ab90a21d5bfa453070aa973e1ec4725f4f47df8e8"
+    },
+    {
+      "path": "scripts/phonetic-contrast/manifests.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/manifests.mjs",
+      "kind": "original-research-source",
+      "bytes": 9481,
+      "sha256": "12daa1175b2291686d187f507a09cf522106da3d1f47feab5eebfde3a12ef68a"
+    },
+    {
+      "path": "scripts/phonetic-contrast/model-lock.json",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/model-lock.json",
+      "kind": "original-research-source",
+      "bytes": 5171,
+      "sha256": "c0870c6f7428085ab2ebd351176ae47a598f5d0b2470efced9837aed57f9b612"
+    },
+    {
+      "path": "scripts/phonetic-contrast/package-lock.json",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/package-lock.json",
+      "kind": "original-research-source",
+      "bytes": 10317,
+      "sha256": "b4f8bbec2138289ff373790cc8411b44202cbe6c8c0ee4785642979453ee34f1"
+    },
+    {
+      "path": "scripts/phonetic-contrast/package.json",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/package.json",
+      "kind": "original-research-source",
+      "bytes": 297,
+      "sha256": "9f31394ea95fb809d1630169ec7bd133ac5090a3f4894998a2f3404032e4b3c6"
+    },
+    {
+      "path": "scripts/phonetic-contrast/paths.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/paths.mjs",
+      "kind": "original-research-source",
+      "bytes": 3135,
+      "sha256": "e1d84f322b5389e03815a0b1b1984f82d5d451420760701307ee65d3efa4a7a0"
+    },
+    {
+      "path": "scripts/phonetic-contrast/README.md",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/README.md",
+      "kind": "original-research-source",
+      "bytes": 5426,
+      "sha256": "9f3beeaeddd79021b4d2e2d5f6550d011034c1b9c83436185567a26971532597"
+    },
+    {
+      "path": "scripts/phonetic-contrast/references.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/references.mjs",
+      "kind": "original-research-source",
+      "bytes": 6428,
+      "sha256": "16902154a7a3d24c770462431b9231e0f4f60e518658a8282c2e211b5f724e98"
+    },
+    {
+      "path": "scripts/phonetic-contrast/references.test.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/references.test.mjs",
+      "kind": "original-research-source",
+      "bytes": 3749,
+      "sha256": "20fc1ce5db6a60d991f3d899ea828b76b6a5b69c2c3b564d21acc239cd0fb047"
+    },
+    {
+      "path": "scripts/phonetic-contrast/report.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/report.mjs",
+      "kind": "original-research-source",
+      "bytes": 6805,
+      "sha256": "536158d6dfeae40ca4622d0c209fced365d18b11d4899e941f729c400b902ee5"
+    },
+    {
+      "path": "scripts/phonetic-contrast/run-shards.ps1",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/run-shards.ps1",
+      "kind": "original-research-source",
+      "bytes": 1182,
+      "sha256": "e03eb3eaea562703f1f6744f1c37a1b2c8099955a7270498a71165918b7876e5"
+    },
+    {
+      "path": "scripts/phonetic-contrast/score.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/score.mjs",
+      "kind": "original-research-source",
+      "bytes": 9661,
+      "sha256": "cfe45f475fe2f4663d8af95ea35e490bc3632dd0119d95b95e8e1cbd3b49f396"
+    },
+    {
+      "path": "scripts/phonetic-contrast/setup-models.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/setup-models.mjs",
+      "kind": "original-research-source",
+      "bytes": 2679,
+      "sha256": "3d8cf21066fe3f4f7ae434aa29abbeb229afbd364fee8a074cb3f65935994acf"
+    },
+    {
+      "path": "scripts/phonetic-contrast/stability.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/stability.mjs",
+      "kind": "original-research-source",
+      "bytes": 4885,
+      "sha256": "921d572da87ca21ce717dbe2c3cbc7478fac18aa6e0c16af7eb5eda86b13fe5c"
+    },
+    {
+      "path": "scripts/phonetic-contrast/timing.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/timing.mjs",
+      "kind": "original-research-source",
+      "bytes": 3752,
+      "sha256": "4f3909d538491d834fdcd62fc074e58051e4986bc9e529464a342a08cf932ede"
+    },
+    {
+      "path": "scripts/phonetic-contrast/verify-preservation.mjs",
+      "source": "../eng-v3-03c-02/scripts/phonetic-contrast/verify-preservation.mjs",
+      "kind": "original-research-source",
+      "bytes": 2689,
+      "sha256": "6a38b263438e0aaf32f5960ea6f7aaab6e995ef6fdebfed5a915b184948ca6cc"
+    }
+  ]
+}

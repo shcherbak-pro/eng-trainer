@@ -1,0 +1,13 @@
+{
+  "id": "facebook-espeak-sonari-int8",
+  "upstream": "facebook/wav2vec2-lv-60-espeak-cv-ft",
+  "upstreamRevision": "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4",
+  "exporter": "duyentq/sonari-wav2vec2-phoneme-int8",
+  "exportRevision": "f0652c415244e59f472e23fe3c629cea1e694a11",
+  "licenceRevision": "81c336cd62c53a0847861d613b9515d8c701f302",
+  "licence": "Apache-2.0",
+  "files": [
+    { "name": "model.onnx", "url": "https://huggingface.co/duyentq/sonari-wav2vec2-phoneme-int8/resolve/f0652c415244e59f472e23fe3c629cea1e694a11/wav2vec2_int8.onnx", "bytes": 355352992, "sha256": "cd51f95340d31f72ffefc1b734bb6fae91f2f8b0964eb450a838ef7344a72876" },
+    { "name": "vocab.json", "url": "https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/resolve/ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4/vocab.json", "bytes": 4637, "sha256": "d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "eng-trainer-phonetic-research",
+  "private": true,
+  "type": "module",
+  "description": "Optional local research tools only; never part of the application bundle.",
+  "dependencies": { "onnxruntime-node": "1.23.2", "playwright": "1.65.2" }
+}

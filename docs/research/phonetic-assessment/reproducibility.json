@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "milestone": "ENG-V3-03C-RESEARCH-CLOSURE",
+  "reviewDate": "2026-12-10",
+  "timezone": "Europe/Kyiv",
+  "base": "bf8638bb148b0839cf767e67ea5ad23afbcbcb27",
+  "branch": "feature/eng-v3-03c-research-closure",
+  "integrationVerdict": {
+    "ENG-V3-03C-01": "NO-GO",
+    "ENG-V3-03C-02/A": "NO-GO",
+    "ENG-V3-03C-02/B": "NO-GO"
+  },
+  "scope": "Archival metadata and inherited independent-review conclusions; no new acoustic evaluation or post-evaluation threshold fitting.",
+  "sourceInventory": {
+    "path": "source-inventory.json",
+    "files": 76,
+    "bytes": 22931,
+    "sha256": "a0c33431825bf526eade5bd6ab6d49116e0040d68dd19703d0d6bdb78619c935"
+  },
+  "models": {
+    "A": {
+      "id": "wav2vec2-espeak-sonari-int8",
+      "upstream": "facebook/wav2vec2-lv-60-espeak-cv-ft",
+      "upstreamRevision": "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4",
+      "exportRevision": "f0652c415244e59f472e23fe3c629cea1e694a11",
+      "licenceDeclaration": "Apache-2.0",
+      "weights": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/duyentq/sonari-wav2vec2-phoneme-int8/resolve/f0652c415244e59f472e23fe3c629cea1e694a11/wav2vec2_int8.onnx",
+          "bytes": 355352992,
+          "sha256": "cd51f95340d31f72ffefc1b734bb6fae91f2f8b0964eb450a838ef7344a72876"
+        }
+      ]
+    },
+    "B": {
+      "id": "zipa-small-crctc-300k-int8",
+      "upstream": "anyspeech/zipa-small-crctc-300k",
+      "upstreamRevision": "2f458a4dd4102d49d2c7e54d9ccf69c660866256",
+      "licenceDeclaration": "CC-BY-4.0 (weights), MIT (code)",
+      "weights": [
+        {
+          "name": "model.int8.onnx",
+          "url": "https://huggingface.co/anyspeech/zipa-small-crctc-300k/resolve/2f458a4dd4102d49d2c7e54d9ccf69c660866256/model.int8.onnx",
+          "bytes": 70677672,
+          "sha256": "8f0505173e4606b4afe041f19477b38d6a72a98a19863562749066dc496e86ae"
+        }
+      ]
+    }
+  },
+  "datasets": [
+    {
+      "id": "Speech Commands",
+      "version": "v0.02",
+      "licenceDeclaration": "CC-BY-4.0",
+      "labels": "Intended words, not verified phones/native status"
+    },
+    {
+      "id": "speechocean762",
+      "revision": "613968e3b0b789fc33936fb5eba1973176ba7d11",
+      "licenceDeclaration": "CC-BY-4.0",
+      "labels": "Pronunciation-quality ratings and sparse alternatives, Mandarin-L1 read speech"
+    }
+  ],
+  "protocols": [
+    {
+      "path": "protocols/ENG-V3-03C-01-FROZEN.json",
+      "sha256": "a3f47e9883c0a9926de9de3578578745f709f947f61d15b0fa00a5f97ffb0d15"
+    },
+    {
+      "path": "protocols/ENG-V3-03C-02-FROZEN.json",
+      "sha256": "5568b9c910364f1b20ac8a0b9242ae46268db16b33dea38976bc4664912ee535"
+    }
+  ],
+  "limitations": [
+    "Previously inspected evaluation sets are spent.",
+    "One recorded evaluation per arm in 03C-02 is supported by local evidence, not independently notarized execution history.",
+    "Complete ratings/archive bytes existed before freeze; reviewed use was partition-restricted.",
+    "Model-training overlap and actual phonetic-label error remain unresolved.",
+    "R2-R5 unmeasured for both 03C-02 arms.",
+    "C15 unresolved."
+  ],
+  "closureChecks": {
+    "node": "v24.18.0",
+    "tests03c01": {
+      "pass": 7,
+      "fail": 0,
+      "skip": 0
+    },
+    "tests03c02": {
+      "pass": 43,
+      "fail": 0,
+      "skip": 0
+    },
+    "stableBuildFiles": 33,
+    "stableBuildMatches": 33,
+    "acousticCampaignRerun": false
+  },
+  "localPreservation": {
+    "directory": ".local/research-closure",
+    "beforeSummary": "preservation-before.json",
+    "beforeDetail": "preservation-before.json.gz",
+    "beforeDetailSha256": "b753cc1a67cf62c44557436ddc9036106f0d60d2f80185ae7bc28d1cfa49e9b4",
+    "afterSummary": "preservation-after.json",
+    "afterDetail": "preservation-after.json.gz",
+    "scope": "All files in both original worktrees; originals stay outside this candidate.",
+    "afterDetailSha256": "b753cc1a67cf62c44557436ddc9036106f0d60d2f80185ae7bc28d1cfa49e9b4",
+    "originalFiles": 227828,
+    "originalBytes": 16405069888,
+    "unchanged": true,
+    "originalGitStatesUnchanged": true,
+    "indexEmptyInBothOriginals": true,
+    "detailsSha256": "b753cc1a67cf62c44557436ddc9036106f0d60d2f80185ae7bc28d1cfa49e9b4"
+  },
+  "sourceRecords": [
+    {
+      "location": "../eng-v3-03c-01/docs/architecture/PHONETIC-ASSESSMENT.md",
+      "bytes": 36794,
+      "sha256": "c05838b7c885531d0640b09ec228c5cef889d2c48df5aceee1fdcca899a37347"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/handoffs/ENG-V3-03C-01.md",
+      "bytes": 12116,
+      "sha256": "fb374dbd2d4e164f1010f146015b63136d04d870737ae66c351e242846745059"
+    },
+    {
+      "location": "../eng-v3-03c-01/scripts/phonetic-assessment/README.md",
+      "bytes": 9690,
+      "sha256": "b792647e6509fbc121c775d8c90592715b8d85709b6801d5e2ee010f0d6ea8f4"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/reviews/ENG-V3-03C-01-OPUS.md",
+      "bytes": 36207,
+      "sha256": "bdec6f1db6d7ace8fe505b8cad9ea5d31d4ccc8ad5f23f2ab690ae0826a0417c"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/opus-review/README.md",
+      "bytes": 3230,
+      "sha256": "ce66f39b2b14f8719bec6186c32e5f5ba60e691edc4986db77b9bced0f96a383"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/evaluation-final/summary.json",
+      "bytes": 25565,
+      "sha256": "666b1c969ebe9fc0067a51bb2f52d00d944ad08dfecc23f8b58c90ff620fea36"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/evaluation-final/results.json",
+      "bytes": 2776440,
+      "sha256": "bb923c1d3a890a1b4a0c9b3c9d2df93b7954624e7590b2e100c4171a618b22c8"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/evaluation-final/frozen-policy.json",
+      "bytes": 7419,
+      "sha256": "a3f47e9883c0a9926de9de3578578745f709f947f61d15b0fa00a5f97ffb0d15"
+    },
+    {
+      "location": "../eng-v3-03c-01/docs/evidence/eng-v3-03c-01/corpus/human/manifest.json",
+      "bytes": 186584,
+      "sha256": "69dd6f77c201cf93ed6ffb35ce8bf0b13f7111ba4cf1640a7116d0770e5d55d1"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/architecture/PHONETIC-CONTRAST-ASSESSMENT.md",
+      "bytes": 38532,
+      "sha256": "06fa5e1cd6db4929baf5d5fe3400e910a7fe0c6dd6a59b6c71f46cd0288c13f0"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/handoffs/ENG-V3-03C-02.md",
+      "bytes": 8751,
+      "sha256": "f10cd46e029062f559e2676318749bcaa80bb9aa86c2e63e38b840f2a44019c2"
+    },
+    {
+      "location": "../eng-v3-03c-02/scripts/phonetic-contrast/README.md",
+      "bytes": 5426,
+      "sha256": "9f3beeaeddd79021b4d2e2d5f6550d011034c1b9c83436185567a26971532597"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/reviews/ENG-V3-03C-02-ASTRA.md",
+      "bytes": 28051,
+      "sha256": "5e6181ae248fab25717b4688e156aecc9f24d7e76e50a95bbcef7688877d94cf"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/README.md",
+      "bytes": 4861,
+      "sha256": "0ccdb85d3c000fcd1bbe6421c8ba9ae556e09e1dbbc1354260898707d6396675"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/astra-review/README.md",
+      "bytes": 2848,
+      "sha256": "1f73392927e01ad16101472cbb5ffb48bcaa04045eed9204a8d7f8633c753af0"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/freeze/FROZEN.json",
+      "bytes": 23881,
+      "sha256": "5568b9c910364f1b20ac8a0b9242ae46268db16b33dea38976bc4664912ee535"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/heldout/results-A.json",
+      "bytes": 235488,
+      "sha256": "d399171e8f798e9af46d420f7238b8ba314874679cf76dc4e55168b243adc165"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/heldout/results-B.json",
+      "bytes": 245741,
+      "sha256": "4f6dabeebf6a263c2036b2408ab222cb1a4a3fb14226090da45f52cfe85225c9"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/resources/native-timing.json",
+      "bytes": 1211,
+      "sha256": "13ff09f9a96f826ba32b47fa75275b96805725193a0c7c1ccb7af23e7477c227"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/data/speech-commands-lists.json",
+      "bytes": 719719,
+      "sha256": "4b59b0f7db34ad901583bc4e63fba8a254064b99bcf4d399f514eed7655e16ff"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/data/speechocean762-meta.json",
+      "bytes": 5061,
+      "sha256": "d732b5dd0b6c96f9f8a232a10962dff8bae5bef39d47a13f8d6139fe7a91194d"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/audit/contrast-evidence.json",
+      "bytes": 32036,
+      "sha256": "a48a7e19e1ab7c8a378bc77f23ed29d36ef955d36613e03df60d90afa7af0111"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/dev/limits-A.json",
+      "bytes": 4910,
+      "sha256": "b9a16a3abb01e516a385882c3f81ae4a6907143c2ae819e9bad4dc4a9650868f"
+    },
+    {
+      "location": "../eng-v3-03c-02/docs/evidence/eng-v3-03c-02/dev/limits-B.json",
+      "bytes": 4871,
+      "sha256": "df3abe7a069eacf27374a7752ce634773a634b8aeb1b082d5fef10422ecd7307"
+    }
+  ],
+  "localVerificationReceipts": [
+    {
+      "location": ".local/research-closure/tests-03c-01.log",
+      "bytes": 756,
+      "sha256": "5f41a6dde18d66ab4c906282075e5ed5b20311304d68448ab7f2dbc5a0b0de85"
+    },
+    {
+      "location": ".local/research-closure/tests-03c-02.log",
+      "bytes": 3699,
+      "sha256": "4c86f52876484f6c8843e57a850c5e47927e9f7f1b268d6a93ec37fcf2f189c0"
+    },
+    {
+      "location": ".local/research-closure/build-root.log",
+      "bytes": 1175,
+      "sha256": "9966d3371c2779e82d4c3ce011aa68335466592aa9ef4d9016ea2f0de347f7b0"
+    },
+    {
+      "location": ".local/research-closure/build-v1.log",
+      "bytes": 482,
+      "sha256": "356d078960fd8fa095dc8b2d3b368b820c83d940794b4c60300abf970dda43ee"
+    },
+    {
+      "location": ".local/research-closure/build-v3.log",
+      "bytes": 2174,
+      "sha256": "92c8f2db29d34f2fa3d36fbfa2971cfa438acd1e5f6e487a9a74ae575f2d9032"
+    },
+    {
+      "location": ".local/research-closure/assemble.log",
+      "bytes": 272,
+      "sha256": "5d0c40fc89561e5ec35234c20d1b1820e5fc552c9fdc9e33eab07edd0935f572"
+    },
+    {
+      "location": ".local/research-closure/check-products.log",
+      "bytes": 1470,
+      "sha256": "ae83b8c5a55f1ac81e250ee7481d7518bcfa61280725ee0d06b212f73acaea68"
+    },
+    {
+      "location": ".local/research-closure/check-site.log",
+      "bytes": 701,
+      "sha256": "6e28de51c03a79fb1bc22b5b65f7f8cba318125c2fafe273b8a5a877d33c964f"
+    },
+    {
+      "location": ".local/research-closure/archive-final.json",
+      "bytes": 344,
+      "sha256": "7e858243db91e7ca6be30656bf30c287adfe239889a1ae34d87b0cf0ee1a5704"
+    },
+    {
+      "location": ".local/research-closure/artifacts-built-complete.json",
+      "bytes": 7387,
+      "sha256": "c001a0673bd2c8085b202897014b8ef9d05fe131438190972b3072a221644ef2"
+    },
+    {
+      "location": ".local/research-closure/artifacts-assembled.json",
+      "bytes": 7477,
+      "sha256": "4719f4007d2830e573ec515e3ef200ef792ad380682320abe881e604c4e0ea0c"
+    },
+    {
+      "location": ".local/research-closure/build-discrepancy.json",
+      "bytes": 7170,
+      "sha256": "0732eb43e332e0d86bd7149589be912cc58b4dcec8654677a4a8316ba83d22b7"
+    },
+    {
+      "location": ".local/research-closure/live-status.json",
+      "bytes": 8255,
+      "sha256": "60a85dc411a14d770e36c9810a5bfba4021f08ebe64e57cc8f3b0c474f2d17bd"
+    },
+    {
+      "location": ".local/research-closure/test-inputs.json",
+      "bytes": 2787,
+      "sha256": "176e4d1ef47fda452fd8e1dbc0b5cde14d0de3f34215ff53bf7acd0bd5fb62f0"
+    },
+    {
+      "location": ".local/research-closure/moonshine-reuse.json",
+      "bytes": 1017,
+      "sha256": "e868d4296daec383282864910030b0fb2da211ca26331ff537fb6e1a391f91a4"
+    },
+    {
+      "location": ".local/research-closure/preserved-model-locks.json",
+      "bytes": 856,
+      "sha256": "7d5d5a571921e0185f34d7a1bbaf46e3ccb394642c8be06a48f606491771e4c1"
+    },
+    {
+      "location": ".local/research-closure/preservation-before.json",
+      "bytes": 2696,
+      "sha256": "02e7997c7deef66a2c825dcf88b8a2b47a31d30c545f291eb7f319d931720d72"
+    },
+    {
+      "location": ".local/research-closure/preservation-after.json",
+      "bytes": 2756,
+      "sha256": "6ffe45981e37fa0d10b49b33cbed7819cc5ce2948010f378c15aabd06e430d49"
+    },
+    {
+      "location": ".local/research-closure/preservation-confirmation.json",
+      "bytes": 245,
+      "sha256": "18df7decfed21a439e2a52f38bad18a127dff94e376f554ba1504eea057b5d60"
+    }
+  ]
+}
