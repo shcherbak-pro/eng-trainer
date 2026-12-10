@@ -62,12 +62,20 @@ export const REMOTE_HOST_TOKENS = ['huggingface', 'jsdelivr', 'unpkg', 'cdnjs', 
 export const KNOWN_TEXT_HOSTS = ['www.w3.org', 'svelte.dev', 'web.dev'];
 
 /**
- * The one address of another site that the experimental build links to (ENG-V3-PREVIEW-01):
+ * The address for reporting a problem (ENG-V3-PREVIEW-01):
  * where a tester reports a problem. It is a link that a person follows. The page policy
  * still allows requests to this origin only. The gate accepts exactly this address, and
  * only in the file of the Pronunciation screen, which holds the first-use guidance.
  */
 export const REPORT_ADDRESS = 'https://github.com/shcherbak-pro/eng-trainer/issues';
+
+/** Reviewed attribution links, used only by the lazy phonetic lesson UI. The dictionary
+ * base is concatenated with reviewed words; these are navigation links, not requests.
+ * CSP and the source-level fetch inventory remain unchanged. */
+export const PHONETIC_ATTRIBUTION_ADDRESSES = [
+  'https://en.wiktionary.org/wiki/',
+  'https://creativecommons.org/licenses/by-sa/4.0/'
+];
 
 /** The marker of the banner that the entry page of the experimental build shows above the application. */
 export const PREVIEW_BANNER = 'data-preview-banner';
@@ -323,14 +331,15 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
   }
 
   // No other host: no model hub, no public script host, and no host name that has not been looked at.
-  // The address for reporting a problem is accepted as that whole address, in the Pronunciation screen's file.
+  // Only exact report/attribution strings are accepted, in the Pronunciation screen's file.
   problems.push(...scanTokens(experimentalDir, experimentalFiles, REMOTE_HOST_TOKENS));
   for (const file of code) {
     const source = text(file);
     for (const match of source.matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) {
       if (KNOWN_TEXT_HOSTS.includes(match[1])) continue;
-      const isReportAddress = source.startsWith(REPORT_ADDRESS, match.index) && !/[\w/.?#%:@-]/.test(source.charAt(match.index + REPORT_ADDRESS.length));
-      if (isReportAddress && source.includes(SPEECH_SCREEN)) continue;
+      const isReviewedLink = [REPORT_ADDRESS, ...PHONETIC_ATTRIBUTION_ADDRESSES].some((address) =>
+        source.startsWith(address, match.index) && !/[\w/.?#%:@-]/.test(source.charAt(match.index + address.length)));
+      if (isReviewedLink && /^assets\/PronunciationPage-[\w-]+\.js$/.test(file.path) && source.includes(SPEECH_SCREEN)) continue;
       problems.push(`${file.path} names the host "${match[1]}"`);
     }
   }
@@ -558,7 +567,7 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
     },
     {
       id: 'experimental-build',
-      title: 'Experimental product: own database and base path, noindex, "Experimental v3" banner, page policy, lazy speech feature, pinned runtime, no model file in the build, no other host but the one report link',
+      title: 'Experimental product: own database and base path, noindex, "Experimental v3" banner, page policy, lazy speech feature, pinned runtime, no model file in the build, only reviewed report and attribution links',
       problems: gateExperimentalBuild({ site, experimentalDir: experimentalPath, experimentalFiles, pinned })
     },
     {

@@ -34,7 +34,7 @@ export type ReferenceSpeech = {
   /** Settings come from the existing v3 store; this module does not persist anything. */
   configure(preferences: ReferencePreferences): void;
   /** Reads the text aloud. Returns false, and says nothing, when there is no voice of this device. */
-  speak(text: string): boolean;
+  speak(text: string, completed?: (result: 'ended' | 'failed' | 'cancelled') => void): boolean;
   /** Ends a reading, also one that another screen's control started. */
   stop(): void;
   dispose(): void;
@@ -71,6 +71,7 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
   let voice: SpeechSynthesisVoice | null = null;
   /** The reading that runs. An ended or replaced one changes nothing any more. */
   let current: SpeechSynthesisUtterance | null = null;
+  let completion: ((result: 'ended' | 'failed' | 'cancelled') => void) | undefined;
   let disposed = false;
 
   function set(next: Partial<ReferenceState>): void {
@@ -98,9 +99,12 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
 
   function stop(): void {
     current = null;
+    const callback = completion;
+    completion = undefined;
     stopSectionSpeech();
     synthesis?.cancel();
     if (state.speaking) set({ speaking: false });
+    callback?.('cancelled');
   }
 
   return {
@@ -120,7 +124,7 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
       readVoices();
     },
 
-    speak(text) {
+    speak(text, completed) {
       // Recheck on every click as well: some browsers change voices without an event.
       readVoices();
       const words = spokenText(text);
@@ -131,16 +135,20 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
       utterance.voice = voice;
       utterance.lang = voice.lang;
       utterance.rate = state.rate;
-      const ended = (): void => {
+      const ended = (result: 'ended' | 'failed'): void => {
         if (current !== utterance) return;
         current = null;
+        completion = undefined;
         set({ speaking: false });
+        completed?.(result);
       };
-      utterance.onend = ended;
-      utterance.onerror = ended;
+      utterance.onend = () => ended('ended');
+      utterance.onerror = () => ended('failed');
       current = utterance;
+      completion = completed;
       set({ speaking: true });
-      synthesis.speak(utterance);
+      try { synthesis.speak(utterance); }
+      catch { ended('failed'); return false; }
       return true;
     },
 

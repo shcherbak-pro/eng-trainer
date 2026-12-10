@@ -1,10 +1,13 @@
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createCatalog } from '../../content/catalog';
-import { realMaterials } from '../../test/content';
+// Load the browser component only inside the product-scoped suite's setup.
+let flushSync: typeof import('svelte').flushSync;
+let mount: typeof import('svelte').mount;
+let unmount: typeof import('svelte').unmount;
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+let createCatalog: typeof import('../../content/catalog').createCatalog;
+let realMaterials: typeof import('../../test/content').realMaterials;
 import { describeExperimental } from '../../test/product';
 import { factsFor, last } from './testing';
-import PronunciationPage from './PronunciationPage.svelte';
+let PronunciationPage: typeof import('./PronunciationPage.svelte').default;
 import type { Installation } from './models/store';
 import { KIND_LABELS, practiceGroups } from './practiceItems';
 import type { PracticeSession, PracticeState, StorageView } from './session';
@@ -79,9 +82,17 @@ function fakeSession(initial: Partial<PracticeState> = {}) {
 }
 
 describeExperimental('Pronunciation screen', () => {
-  const catalog = createCatalog(realMaterials);
+  beforeAll(async () => {
+    ({ flushSync, mount, unmount } = await import('svelte'));
+    ({ createCatalog } = await import('../../content/catalog'));
+    ({ realMaterials } = await import('../../test/content'));
+    ({ default: PronunciationPage } = await import('./PronunciationPage.svelte'));
+    catalog = createCatalog(realMaterials); topic = practiceGroups(catalog)[0];
+  });
+
+  let catalog: ReturnType<typeof createCatalog>;
   /** The first topic, as the screen lists it. Its first entry is a sentence frame with two targets. */
-  const topic = practiceGroups(catalog)[0];
+  let topic: ReturnType<typeof practiceGroups>[number];
   let root: HTMLElement;
   let component: ReturnType<typeof mount> | null;
   let fake: ReturnType<typeof fakeSession>;
@@ -113,8 +124,8 @@ describeExperimental('Pronunciation screen', () => {
     component = null;
   });
 
-  afterEach(() => {
-    if (component) unmount(component);
+  afterEach(async () => {
+    if (component) await unmount(component);
     root.remove();
     vi.useRealTimers();
   });

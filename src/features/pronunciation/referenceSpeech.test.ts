@@ -77,6 +77,23 @@ describeExperimental('reference pronunciation: the voice', () => {
 });
 
 describeExperimental('reference pronunciation: reading aloud', () => {
+  it('reports completion, cancellation and synthesis errors once; ignores stale completions', () => {
+    const fake = fakeEnvironment([DEVICE_US]);
+    const speech = createReferenceSpeech(fake.environment);
+    const results: string[] = [];
+    speech.speak('ship', result => results.push(result));
+    speech.stop();
+    fake.spoken[0].onend!();
+    expect(results).toEqual(['cancelled']);
+    speech.speak('sheep', result => results.push(result));
+    fake.spoken[1].onerror!();
+    fake.spoken[1].onend!();
+    expect(results).toEqual(['cancelled', 'failed']);
+    speech.speak('thin', result => results.push(result));
+    fake.spoken[2].onend!();
+    speech.dispose();
+    expect(results).toEqual(['cancelled', 'failed', 'ended']);
+  });
   it('reads the text with the named voice of this device, at the pace of the other screens', () => {
     const fake = fakeEnvironment([REMOTE_US, DEVICE_US]);
     const speech = createReferenceSpeech(fake.environment);

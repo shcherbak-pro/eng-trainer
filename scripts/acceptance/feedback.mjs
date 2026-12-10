@@ -11,6 +11,8 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
+import { installSyntheticCapture, waitForCapture } from './synthetic-capture.mjs';
+import { phoneticBeforeModel, phoneticAfterModel } from './phonetic-training.mjs';
 
 const [engine, ...args] = process.argv.slice(2);
 const option = key => args[args.indexOf(key) + 1];
@@ -47,11 +49,14 @@ function check(id, pass, detail = '') {
 const server = createServer(createPrototypeHandler());
 await new Promise(done => server.listen(0, HOST, done));
 const origin = `http://${HOST}:${server.address().port}`;
-const browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } : { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } });
-const context = await browser.newContext();
+let browser, context;
+try {
+browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } : { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } });
+context = await browser.newContext();
 const errors = [], requests = [];
 context.on('request', request => requests.push(request.url()));
-await context.addInitScript(({ voices, encoded }) => {
+await context.addInitScript(installSyntheticCapture, { encoded });
+await context.addInitScript(({ voices }) => {
   window.__voices = voices;
   window.__spoken = []; window.__cancels = 0; window.__speaking = false;
   window.__changeVoices = list => { window.__voices = list; speechSynthesis.dispatchEvent(new Event('voiceschanged')); };
@@ -62,52 +67,7 @@ await context.addInitScript(({ voices, encoded }) => {
     window.__spoken.push({ text: utterance.text, id: utterance.voice?.voiceURI, local: utterance.voice?.localService, lang: utterance.lang, rate: utterance.rate });
   };
   speechSynthesis.cancel = () => { window.__cancels++; window.__speaking = false; };
-  const binary = atob(encoded), bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-  const clip = new Float32Array(bytes.buffer);
-  window.__requests = []; window.__streams = []; window.__players = []; window.__collectors = []; window.__reply = { mode: 'text', text: '' }; window.__handed = [];
-  navigator.mediaDevices.getUserMedia = async () => {
-    window.__requests.push({ referencePlaying: window.__speaking });
-    if (window.__rejectMic) throw new DOMException('Synthetic denied microphone', 'NotAllowedError');
-    if (window.__holdMic) await new Promise(done => { window.__releaseMic = done; });
-    const player = new AudioContext({ sampleRate: 16000 });
-    window.__players.push(player);
-    const source = player.createBufferSource();
-    // Fill before assigning: the Firefox probe received no samples with the reverse order.
-    // An extra 0.25 s lead-in covers the source-readiness wait before capture connects.
-    const buffer = player.createBuffer(1, clip.length + 4000, 16000);
-    buffer.copyToChannel(clip, 0, 4000);
-    source.buffer = buffer;
-    const destination = player.createMediaStreamDestination();
-    source.connect(destination); source.start();
-    window.__streams.push(destination.stream);
-    for (const track of destination.stream.getTracks()) {
-      const stop = track.stop.bind(track);
-      track.stop = () => { stop(); void player.close(); };
-    }
-    // Let the synthetic stream start producing before handing it to a different AudioContext,
-    // as in the existing speech-input fixture. Bound readiness; never retry for a desired text.
-    for (let waited = 0; waited < 3000 && player.currentTime < 0.15; waited += 5) await new Promise(done => setTimeout(done, 5));
-    if (player.currentTime < 0.15) {
-      for (const track of destination.stream.getTracks()) track.stop();
-      throw new Error('Synthetic source readiness exhausted.');
-    }
-    return destination.stream;
-  };
-  const RealNode = window.AudioWorkletNode;
-  window.__raw = [];
-  window.AudioWorkletNode = class extends RealNode {
-    constructor(...args) {
-      super(...args);
-      window.__raw = [];
-      const mine = window.__raw;
-      const observation = { context: args[0], messages: 0, activeMessages: 0, dataType: null };
-      window.__collectors.push(observation);
-      this.port.addEventListener('message', event => {
-        observation.messages++; observation.dataType = Object.prototype.toString.call(event.data);
-        if (this.port.onmessage && event.data instanceof Float32Array) { observation.activeMessages++; mine.push(event.data.slice()); }
-      });
-    }
-  };
+  window.__reply = { mode: 'text', text: '' }; window.__handed = [];
   const RealWorker = window.Worker;
   window.Worker = class extends RealWorker {
     postMessage(message, transfer) {
@@ -122,7 +82,7 @@ await context.addInitScript(({ voices, encoded }) => {
       super.postMessage(message, transfer);
     }
   };
-}, { voices: [remote, us, gb, au, other], encoded });
+}, { voices: [remote, us, gb, au, other] });
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(String(error)));
 const control = name => page.locator(`[data-control="${name}"]`);
@@ -146,7 +106,7 @@ async function record(id, reply, expectedRelations) {
   await action('record').click();
   await phase('recording');
   check(`${id}-controls`, await control('reference-voice').isDisabled() && await control('reference-rate').isDisabled() && await action('listen').isDisabled());
-  await page.waitForFunction(length => window.__raw.reduce((n, part) => n + part.length, 0) >= length, samples.length);
+  attempt.fixture = await waitForCapture(page);
   await action('stop').click();
   await phase('ready');
   const result = await page.locator('[data-outcome]').getAttribute('data-outcome');
@@ -167,6 +127,7 @@ try {
   await page.goto(`${origin}/eng-trainer/v3/#pronunciation`);
   await phase('no-model');
   facts.browserVersion = browser.version();
+  if (args.includes('--phonetic')) await phoneticBeforeModel({ page, check, requests, out });
   check('pre-model-recording-gated', await action('record').count() === 0 && await page.locator('[data-record-unavailable]').isVisible());
   check('voice-and-rate-accessible-labels', await page.getByRole('combobox', { name: 'Reference voice', exact: true }).count() === 1 && await page.getByRole('slider', { name: /Reference speed/ }).count() === 1 && await control('reference-rate').getAttribute('aria-valuetext') === '0.88 times normal speed');
   const choices = await control('reference-voice').locator('option').allTextContents();
@@ -238,6 +199,23 @@ try {
   check('installation-consent-still-required', !requests.some(url => url.includes('/models/')) && await action('confirm-install').isDisabled());
   await control('backup-acknowledged').check(); await action('confirm-install').click(); await phase('ready');
   check('ready-enables-recording', await action('record').isEnabled());
+  // Reproduce the review's finite-source shortfall without changing the recorder.
+  if (engine === 'firefox') {
+    await page.evaluate(() => { window.__fixtureConfig = { handoffSeconds: 0.46, finiteBeforeCollector: true }; window.__reply = { mode: 'real' }; });
+    await action('record').click(); await phase('recording');
+    let failure = ''; try { await waitForCapture(page); } catch (error) { failure = String(error); }
+    facts.finiteRegression = await page.evaluate(() => window.__captureStatus());
+    check('finite-delayed-handoff-shortfall-observed', failure.includes('Finite synthetic source exhausted') && facts.finiteRegression.rawSamples < samples.length, facts.finiteRegression);
+    await action('stop').click(); await phase('ready');
+    facts.finiteFinalization = await page.evaluate(() => ({ outcome: document.querySelector('[data-outcome]')?.getAttribute('data-outcome'), handed: window.__handed.at(-1), tracksEnded: window.__streams.every(s => s.getTracks().every(t => t.readyState === 'ended')) }));
+    check('finite-shortfall-stop-finalizes-real-worker', ['heard','empty'].includes(facts.finiteFinalization.outcome) && facts.finiteFinalization.handed?.mode === 'real' && facts.finiteFinalization.tracksEnded, facts.finiteFinalization);
+  }
+  await page.evaluate(() => { window.__fixtureConfig = { handoffSeconds: 0.46 }; });
+  await record('delayed-handoff-real-worker', { mode: 'real' });
+  check('delayed-handoff-real-worker-returned', ['heard','empty'].includes(facts.attempts.at(-1).result),facts.attempts.at(-1).result);
+  check('delayed-handoff-speech-starts-after-collector-connects', facts.attempts.at(-1).fixture.startTime >= facts.attempts.at(-1).fixture.connectedAt && facts.attempts.at(-1).fixture.firstCollector <= facts.attempts.at(-1).fixture.startTime + 0.5 && facts.attempts.at(-1).fixture.completed, facts.attempts.at(-1).fixture);
+  await page.evaluate(() => { window.__fixtureConfig = {}; });
+  if (args.includes('--phonetic')) await phoneticAfterModel({ page, check, phase, out, samples });
   await control('reference-voice').selectOption(identity(gb));
   await control('reference-rate').fill('0.88');
   await record('exact', { mode: 'text', text: 'RED red blue!' }, ['matching', 'matching', 'matching']);
@@ -275,6 +253,13 @@ try {
   check('recording-cancel-clears', await page.locator('[data-outcome]').getAttribute('data-outcome') === 'none');
   await record('real-worker-smoke', { mode: 'real' });
   check('real-worker-returned', ['heard', 'empty'].includes(facts.attempts.at(-1).result), facts.attempts.at(-1));
+  // A broken producer must fail the capture precondition promptly and still allow Stop.
+  await action('record').click(); await phase('recording');
+  await page.evaluate(() => window.__fixtures.at(-1).source.stop());
+  let exhaustion = ''; try { await waitForCapture(page); } catch (error) { exhaustion = String(error); }
+  check('unexpected-exhaustion-is-explicit', exhaustion.includes('source ended before the planned capture window'), exhaustion);
+  await action('stop').click(); await phase('ready');
+  check('exhaustion-stop-releases-tracks', await page.evaluate(() => window.__streams.every(s => s.getTracks().every(t => t.readyState === 'ended'))));
   await action('listen').click();
   const cancelBefore = await page.evaluate(() => window.__cancels);
   await page.evaluate(() => { location.hash = '#index'; });
@@ -297,7 +282,19 @@ try {
   check('harness-completion', false, String(error));
 } finally {
   facts.requests = requests; facts.pageErrors = errors;
+  try {
+    if (await action('stop').isVisible()) { await action('stop').click(); await phase('ready'); }
+  } catch (error) { facts.stopCleanupError = String(error); }
+  facts.cleanup = await page.evaluate(() => window.__cleanupCapture()).catch(error => ({error:String(error)}));
+  check('fixture-graphs-cleaned', facts.cleanup.tracksEnded && facts.cleanup.playersClosed && facts.cleanup.collectorsClosed, facts.cleanup);
   writeFileSync(out, JSON.stringify({ facts, checks, passed: checks.every(c => c.pass) }, null, 2), { flag: 'wx' });
-  await context.close(); await browser.close(); await new Promise(done => server.close(done));
+}
+} catch (error) {
+  check('harness-setup-or-evidence', false, String(error));
+  if (!existsSync(out)) writeFileSync(out, JSON.stringify({facts, checks, passed:false},null,2),{flag:'wx'});
+} finally {
+  await context?.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  await new Promise(done => server.close(done));
 }
 if (checks.some(c => !c.pass)) process.exitCode = 1;

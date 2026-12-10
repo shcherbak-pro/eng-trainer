@@ -33,7 +33,7 @@ const materials = {
 /** An id of a removed collection: its learning state must survive every step. */
 const ABSENT = 'user:99999999-9999-4999-8999-999999999999:entry:99999999-9999-4999-8999-999999999999';
 const EXIT_MS = 250;
-const cleanups: (() => void)[] = [];
+const cleanups = new Set<() => Promise<void>>();
 
 async function openPage(options: { withSettings?: boolean } = {}) {
   vi.resetModules();
@@ -60,16 +60,15 @@ async function openPage(options: { withSettings?: boolean } = {}) {
     : null;
   svelte.flushSync();
 
-  const close = () => {
-    svelte.unmount(page);
-    svelte.unmount(region);
-    if (settingsPage) svelte.unmount(settingsPage);
+  let closing: Promise<void> | undefined;
+  const close = (): Promise<void> => closing ??= (async () => {
+    cleanups.delete(close);
+    await persistence.persistenceSettled();
     toast.dismissToast();
-    main.remove();
-    toastHost.remove();
-    settingsHost.remove();
-  };
-  cleanups.push(close);
+    await Promise.all([svelte.unmount(page), svelte.unmount(region), ...(settingsPage ? [svelte.unmount(settingsPage)] : [])]);
+    main.remove(); toastHost.remove(); settingsHost.remove();
+  })();
+  cleanups.add(close);
 
   const flush = () => svelte.flushSync();
   /** Lets promises, Svelte updates and awaited renders run to the end. */
@@ -134,7 +133,7 @@ async function openPage(options: { withSettings?: boolean } = {}) {
 /** Saves what is pending, closes the page and opens it again from the database, like a reload. */
 async function reload(page: Awaited<ReturnType<typeof openPage>>) {
   await page.persistence.persistenceSettled();
-  page.close();
+  await page.close();
   return openPage();
 }
 
@@ -143,8 +142,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
-afterEach(() => {
-  cleanups.splice(0).forEach((close) => close());
+afterEach(async () => {
+  await vi.dynamicImportSettled();
+  for (const close of [...cleanups]) await close();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -162,7 +162,17 @@ describe('Learn again Undo validity (F1)', () => {
     expect(page.progress().learnedPhrases).toEqual([]);
     await page.undoFromMessage();
     expect(await page.saved()).toEqual(before);
+    const warning = vi.spyOn(console, 'warn');
     const reloaded = await reload(page);
+    // Reload has already closed the old fixture. Repeated cleanup shares its completed
+    // promise, and only the new fixture remains registered for afterEach.
+    const closed = page.close();
+    expect(page.close()).toBe(closed);
+    await closed;
+    expect(cleanups.size).toBe(1);
+    expect(page.main.isConnected).toBe(false);
+    expect(page.settingsHost.isConnected).toBe(false);
+    expect(warning).not.toHaveBeenCalled();
     expect(await reloaded.saved()).toEqual(before);
     expect(reloaded.progress().learnedPhrases).toEqual(['p1']);
   });

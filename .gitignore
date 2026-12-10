@@ -27,3 +27,6 @@ dist-v3/
 /docs/handoffs/ENG-V3-03C-02.md
 /docs/reviews/ENG-V3-03C-01-OPUS.md
 /docs/reviews/ENG-V3-03C-02-ASTRA.md
+
+# Phonetic training: raw browser and verification evidence stays local.
+/docs/evidence/eng-v3-03c-03/
