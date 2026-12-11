@@ -10,6 +10,7 @@ import { RecognitionCancelled, type LiveCapture, type Recognition, type Recogniz
 import { createPracticeSession, type PracticeSession, type PracticeState } from './session';
 import { wordCount } from './practiceItems';
 import { PHRASE_POLICY, WORD_POLICY, prepareForRecognition } from './capture/preprocess';
+import { analyzeTiming } from './speechTiming';
 
 /**
  * The practice session with a fake recognizer and a fake recorder (ENG-V3-02, stage A):
@@ -157,11 +158,12 @@ describeExperimental('practice session', () => {
   let history: PracticeState['phase'][];
   let playbackStopped: number;
 
-  function create(downloadOffered = true): void {
+  let timingScope: symbol | null;
+  function create(downloadOffered = true, analyzer = analyzeTiming): void {
     storage = fakeModelStorage();
     // What the cache holds follows the fake recognizer: the session takes "installed" from the cache.
     storage.like.inspect = async () => (fake.status() === 'needs-download' || fake.status() === 'unsupported' ? ABSENT : INSTALLED);
-    session = createPracticeSession({ recognizer: fake.recognizer, modelStorage: storage.like, recorder: fake.recorder, downloadOffered, stopPlayback: () => { playbackStopped += 1; } });
+    session = createPracticeSession({ recognizer: fake.recognizer, modelStorage: storage.like, recorder: fake.recorder, downloadOffered, timingScope: () => timingScope, analyzeTiming: analyzer, stopPlayback: () => { playbackStopped += 1; } });
     history = [];
     session.subscribe((next) => {
       state = next;
@@ -187,9 +189,154 @@ describeExperimental('practice session', () => {
   }
 
   beforeEach(() => {
+    timingScope = null;
     fake = fakes();
     playbackStopped = 0;
     create();
+  });
+
+  it('times the original PCM after recognition receives byte-identical prepared input from one capture', async () => {
+    timingScope = Symbol();
+    const observed: Float32Array[] = [];
+    create(true, (samples, rate) => {
+      observed.push(samples);
+      fake.log.push('timing');
+      return analyzeTiming(samples, rate);
+    });
+    await ready();
+    await session.record();
+    const raw = speechLike(4, { lead: 0.8, tail: 1 });
+    fake.captures[0].samples = raw;
+    const baseline = prepareForRecognition(raw, PHRASE_POLICY).samples;
+    const stopping = session.stop();
+    await tick();
+    expect(observed).toHaveLength(1);
+    expect(observed[0]).toBe(raw);
+    expect(fake.captures).toHaveLength(1);
+    expect(fake.log.indexOf('recognizer.finish')).toBeLessThan(fake.log.indexOf('timing'));
+    const sent = new Uint8Array(fake.runs[0].samples!.buffer);
+    const expected = new Uint8Array(baseline.buffer);
+    expect(sent.length).toBe(expected.length);
+    expect(sent.every((byte, i) => byte === expected[i])).toBe(true);
+    fake.runs[0].resolve({ text: 'one two three four', uncertainty: null, audioSeconds: 4, elapsedMs: 100 });
+    await stopping;
+    expect(state.outcome?.speechTiming).toMatchObject({ energy: { seconds: 4, leading: 0.8, trailing: 1 }, pace: { words: 4 }, previous: null });
+  });
+
+  it('still transcribes when the analyzer fails and bypasses the analyzer for an isolated word', async () => {
+    timingScope = Symbol();
+    let calls = 0;
+    create(true, () => { calls++; throw new Error('synthetic timing failure'); });
+    await ready();
+    await recordAndHear('the words remain');
+    expect(state.outcome).toMatchObject({ kind: 'heard', text: 'the words remain' });
+    expect(state.outcome?.speechTiming).toBeUndefined();
+    await session.record({ oneWord: true });
+    const stopping = session.stop();
+    await tick();
+    last(fake.runs).resolve({ text: 'hello', uncertainty: null, audioSeconds: 2, elapsedMs: 10 });
+    await stopping;
+    expect(calls).toBe(1);
+    expect(state.outcome?.speechTiming).toBeUndefined();
+  });
+
+  it('compares consecutive eligible results only within the same visit and revision', async () => {
+    timingScope = Symbol();
+    await ready();
+    await recordAndHear('one two three');
+    const first = state.outcome?.speechTiming!;
+    expect(first.pace).toHaveProperty('words', 3);
+    expect(first.previous).toBeNull();
+    await recordAndHear('');
+    expect(state.outcome?.speechTiming?.pace).toHaveProperty('reason');
+    expect(state.outcome?.speechTiming?.previous).toBeNull();
+    await session.record();
+    const failed = session.stop();
+    await tick();
+    last(fake.runs).reject(new Error('fixture failure'));
+    await failed;
+    expect(state.outcome?.kind).toBe('failed');
+    expect(state.outcome?.speechTiming?.pace).toHaveProperty('reason');
+    await recordAndHear('four five six seven');
+    expect(state.outcome?.speechTiming?.previous?.wpm).toBe('wpm' in first.pace && first.pace.wpm);
+    const second = state.outcome?.speechTiming?.pace;
+    await recordAndHear('eight nine ten');
+    expect(state.outcome?.speechTiming?.previous?.wpm).toBe(second && 'wpm' in second && second.wpm);
+    timingScope = Symbol();
+    await recordAndHear('same reference spelling');
+    expect(state.outcome?.speechTiming?.previous).toBeNull();
+    session.clearOutcome();
+    await recordAndHear('back to phrase');
+    expect(state.outcome?.speechTiming?.previous).toBeNull();
+  });
+
+  it('publishes only measurements matching the capture and keeps the prior eligible summary through invalid attempts', async () => {
+    timingScope = Symbol();
+    let mode = '';
+    create(true, (samples, rate) => {
+      if (mode === 'different recording') return analyzeTiming(samples.subarray(320), rate);
+      const valid = analyzeTiming(samples, rate)!;
+      if (mode === 'negative gap') return { ...valid, pauseSeconds: -1 };
+      if (mode === 'invented gap') return { ...valid, pauseCount: valid.pauseCount + 1 };
+      if (mode === 'different clock') return analyzeTiming(samples, rate / 2);
+      return valid;
+    });
+    await ready();
+    await recordAndHear('first eligible transcript');
+    const first = state.outcome!.speechTiming!;
+    for (mode of ['different recording', 'negative gap', 'invented gap', 'different clock']) {
+      await recordAndHear('still heard four words');
+      expect(state.outcome).toMatchObject({ kind: 'heard', text: 'still heard four words' });
+      expect(state.outcome?.speechTiming).toBeUndefined();
+    }
+    mode = '';
+    await recordAndHear('another eligible phrase');
+    expect(state.outcome?.speechTiming?.previous).toEqual({
+      seconds: first.energy.seconds, pauseCount: first.energy.pauseCount, pauseSeconds: first.energy.pauseSeconds,
+      wpm: 'wpm' in first.pace && first.pace.wpm
+    });
+  });
+
+  it('retains the transcript when an optional timing value fails during rate calculation', async () => {
+    timingScope = Symbol();
+    create(true, (samples, rate) => ({
+      ...analyzeTiming(samples, rate)!,
+      get span(): number { throw new Error('unavailable span'); }
+    }));
+    await ready();
+    await recordAndHear('a completed transcript');
+    expect(state.outcome).toMatchObject({ kind: 'heard', text: 'a completed transcript' });
+    expect(state.outcome?.speechTiming).toBeUndefined();
+  });
+
+  it('drops interrupted, cancelled, stale and disposed timing results', async () => {
+    timingScope = Symbol();
+    await ready();
+    await session.record();
+    last(fake.captures).options.onLost();
+    expect(state.outcome?.kind).toBe('unable');
+    expect(state.outcome?.speechTiming).toBeUndefined();
+    await session.record();
+    const cancelled = session.stop();
+    await tick();
+    session.cancel();
+    await cancelled;
+    expect(state.outcome).toBeNull();
+    await session.record();
+    const stale = session.stop();
+    await tick();
+    timingScope = Symbol();
+    last(fake.runs).resolve({ text: 'late text result', uncertainty: null, audioSeconds: 2, elapsedMs: 10 });
+    await stale;
+    expect(state.outcome?.speechTiming).toBeUndefined();
+    await recordAndHear('first eligible attempt');
+    expect(state.outcome?.speechTiming?.previous).toBeNull();
+    await session.record();
+    const leaving = session.stop();
+    await tick();
+    session.dispose();
+    await leaving;
+    session.subscribe(current => { expect(current.outcome).toBeNull(); })();
   });
 
   it('starts by reading the model\'s state: no model, with the exact download size', async () => {

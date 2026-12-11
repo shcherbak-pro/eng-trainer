@@ -11,6 +11,10 @@ function tokens(text: string): { text: string; key: string }[] {
   }));
 }
 
+export function recognizedWordCount(text: string): number {
+  return tokens(text).length;
+}
+
 /**
  * Minimum unit edit cost; among ties retain the most matching words. Remaining ties use
  * diagonal, missing, additional, in that order, walking from the start of both sequences.

@@ -357,6 +357,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'PronunciationPage.svelte',
     'RecognitionComparison.svelte',
     'ReferenceControls.svelte',
+    'SpeechTiming.svelte',
     'audio.ts',
     'capture/capture.ts',
     'capture/levels.ts',
@@ -386,6 +387,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'recognition/types.ts',
     'referenceSpeech.ts',
     'session.ts',
+    'speechTiming.ts',
     'spokenTarget.js',
     'wordAlignment.ts'
   ]);

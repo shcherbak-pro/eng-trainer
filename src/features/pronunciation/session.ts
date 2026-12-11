@@ -8,6 +8,8 @@ import type { ModelStorage, StorageFacts } from './models/management';
 import type { Installation } from './models/store';
 import { DownloadNotOffered, ModelFilesError } from './recognition/localMl';
 import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from './recognition/types';
+import { SAMPLE_RATE } from './audio';
+import { analyzeTiming, recognizedPace, validatedTiming, type AttemptTiming, type EnergyTiming, type TimingSummary } from './speechTiming';
 
 /**
  * One practice session on the Pronunciation screen (ENG-V3-02, stage A): the model's
@@ -78,7 +80,7 @@ import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from
  *   "several". The expected word never reaches the preparation, the Worker or the model, and
  *   no sample is repeated or added.
  */
-export type Outcome =
+export type Outcome = (
   /** The recognizer's text. Never empty. */
   | { kind: 'heard'; text: string; recordedSeconds: number; processedSeconds: number; elapsedMs: number }
   /** The recognition ran to its end and gave no words. Not a result about the speaker. */
@@ -88,7 +90,8 @@ export type Outcome =
   /** No recording that could be used: too short, too long, distorted, or no microphone. */
   | { kind: 'unable'; message: string }
   /** A technical failure of the recognizer or of the preparation. */
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string }
+) & { speechTiming?: AttemptTiming };
 
 /** Why a recording holds nothing to recognize, in words. */
 const NO_ACTIVITY_MESSAGES: Record<NoActivityReason | 'quiet', string> = {
@@ -199,10 +202,22 @@ export type PracticeDependencies = {
   downloadOffered: boolean;
   /** Reference playback elsewhere in the application is stopped before recording, so it is not recorded. */
   stopPlayback?: () => void;
+  /** Opaque identity for this visit to a phrase and revision. Absent for other exercises. */
+  timingScope?: () => symbol | null;
+  analyzeTiming?: typeof analyzeTiming;
 };
 
 /** How long a removal waits for an installation of this screen that it has just ended. */
 export const ENDING_TIMEOUT_MS = 10_000;
+
+// Timing is optional at capture, measurement and result publication.
+function optionalTiming<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+}
 
 /** Said when a failure concerns the model: what was not touched, and what must not be done to make room. */
 const LEARNING_DATA_UNTOUCHED = 'Your learning data was not changed. Do not clear the data of this site to make room: that would remove your learning data too.';
@@ -217,6 +232,8 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
   let preparing: AbortController | null = null;
   /** Each recording has a number. Whatever belongs to an older number is ignored. */
   let attempt = 0;
+  let scope: symbol | null = null;
+  let lastEligible: TimingSummary | null = null;
   /** Ends the recorder's start, also while it still waits for the permission or the audio device. */
   let starting: AbortController | null = null;
   let capture: Capture | null = null;
@@ -404,6 +421,7 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     async removeModel() {
       if (state.working) return;
       endAttempt();
+      lastEligible = null;
       const ending = preparation;
       preparing?.abort();
       preparing = null;
@@ -448,6 +466,9 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
       endAttempt();
       const mine = attempt;
       policy = options.oneWord === true ? WORD_POLICY : PHRASE_POLICY;
+      const nextScope = policy === PHRASE_POLICY ? optionalTiming(() => deps.timingScope?.()) ?? null : null;
+      if (scope !== nextScope) lastEligible = null;
+      scope = nextScope;
       least = options.oneWord === true ? MIN_WORD_SECONDS : MIN_SECONDS;
       set({ phase: 'starting', outcome: null });
       deps.stopPlayback?.();
@@ -509,6 +530,8 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     },
 
     clearOutcome() {
+      lastEligible = null;
+      scope = null;
       if (state.outcome) set({ outcome: null });
     },
 
@@ -531,6 +554,9 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
 
     dispose() {
       endAttempt();
+      scope = null;
+      lastEligible = null;
+      state = { ...state, outcome: null };
       preparing?.abort();
       preparing = null;
       disposed = true;
@@ -620,11 +646,32 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
 
     const samples = await recording.stop();
     if (mine !== attempt) return;
+    const measurementScope = scope;
+    function measure(): EnergyTiming | null {
+      if (!measurementScope) return null;
+      return optionalTiming(() => validatedTiming((deps.analyzeTiming ?? analyzeTiming)(samples, SAMPLE_RATE), samples.length, SAMPLE_RATE)) ?? null;
+    }
+    function timingFor(energy: EnergyTiming | null, text = '', clearActivity = false): AttemptTiming | undefined {
+      if (!energy || !measurementScope || measurementScope !== scope) return;
+      return optionalTiming(() => {
+        if (scope !== deps.timingScope?.()) return;
+        const pace = recognizedPace(energy, text, clearActivity);
+        const previous = 'wpm' in pace ? lastEligible : null;
+        if ('wpm' in pace) {
+          lastEligible = { seconds: energy.seconds, pauseCount: energy.pauseCount, pauseSeconds: energy.pauseSeconds, wpm: pace.wpm };
+        }
+        return { energy, pace, previous };
+      });
+    }
+    function rejectRecording(outcome: Outcome): void {
+      const speechTiming = timingFor(measure());
+      endAttempt();
+      set({ phase: 'ready', outcome: { ...outcome, speechTiming } });
+    }
     const levels = checkLevels(samples, reachedLimit, least);
     if (levels.problem) {
-      endAttempt();
       // A recording without sound is no usable activity. The other problems are recordings that cannot be used.
-      set({ phase: 'ready', outcome: levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: levels.problem === 'too-short' && least === MIN_WORD_SECONDS ? WORD_TOO_SHORT_MESSAGE : LEVEL_MESSAGES[levels.problem] } });
+      rejectRecording(levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: levels.problem === 'too-short' && least === MIN_WORD_SECONDS ? WORD_TOO_SHORT_MESSAGE : LEVEL_MESSAGES[levels.problem] });
       return;
     }
 
@@ -633,29 +680,35 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     try {
       prepared = prepareForRecognition(samples, policy);
     } catch (error) {
-      endAttempt();
-      set({ phase: 'ready', outcome: { kind: 'failed', message: `The recording could not be prepared for the recognizer: ${error instanceof InvalidAudioError ? error.message : String(error)}` } });
+      rejectRecording({ kind: 'failed', message: `The recording could not be prepared for the recognizer: ${error instanceof InvalidAudioError ? error.message : String(error)}` });
       return;
     }
     if (prepared.activity === 'none') {
       // Nothing to recognize: the recognizer is not asked, and its run is ended.
-      endAttempt();
-      set({ phase: 'ready', outcome: { kind: 'no-activity', reason: prepared.reason ?? 'steady', message: NO_ACTIVITY_MESSAGES[prepared.reason ?? 'steady'], recordedSeconds: prepared.recordedSeconds } });
+      rejectRecording({ kind: 'no-activity', reason: prepared.reason ?? 'steady', message: NO_ACTIVITY_MESSAGES[prepared.reason ?? 'steady'], recordedSeconds: prepared.recordedSeconds });
       return;
     }
 
+    let energy: EnergyTiming | null = null;
     try {
       hand(prepared.samples);
-      const heard = await current.finish();
+      const recognition = current.finish();
+      if (measurementScope) {
+        // Let the recognizer consume its resolved PCM promise and dispatch the Worker first.
+        await Promise.resolve();
+        if (mine === attempt) energy = measure();
+      }
+      const heard = await recognition;
       if (mine !== attempt) return;
       run = null;
       const text = heard.text.trim();
-      const timing = { recordedSeconds: prepared.recordedSeconds, processedSeconds: prepared.processedSeconds, elapsedMs: heard.elapsedMs };
+      const speechTiming = timingFor(energy, text, prepared.activity === 'found');
+      const timing = { recordedSeconds: prepared.recordedSeconds, processedSeconds: prepared.processedSeconds, elapsedMs: heard.elapsedMs, ...(speechTiming && { speechTiming }) };
       set({ phase: 'ready', outcome: text ? { kind: 'heard', text, ...timing } : { kind: 'empty', ...timing } });
     } catch (error) {
       if (mine !== attempt || error instanceof RecognitionCancelled) return;
       run = null;
-      await recognizerFailed(error);
+      await recognizerFailed(error, timingFor(energy));
     }
   }
 
@@ -664,9 +717,9 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
    * A recognizer that is no longer ready has lost its model: the screen says so and offers
    * to load it again, which starts a new Worker.
    */
-  async function recognizerFailed(error: unknown): Promise<void> {
+  async function recognizerFailed(error: unknown, speechTiming?: AttemptTiming): Promise<void> {
     const reason = error instanceof Error ? error.message : String(error);
-    set({ phase: 'ready', outcome: { kind: 'failed', message: `The recognizer failed: ${reason}` } });
+    set({ phase: 'ready', outcome: { kind: 'failed', message: `The recognizer failed: ${reason}`, speechTiming } });
     await refresh(stoppedNotice(reason)).catch(() => undefined);
   }
 }
