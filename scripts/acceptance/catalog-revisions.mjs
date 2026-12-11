@@ -2,11 +2,12 @@ import { build } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { loadSiteConfig, productBuild, EXPERIMENTAL_PRODUCT } from '../site-config.mjs';
 import { startWriteObservation } from './speech-timing.mjs';
+import { rhythmCatalogChanges } from './rhythm-training.mjs';
 import { waitForCapture } from './synthetic-capture.mjs';
 
 // The normal release page has no catalog-editing control during a recording. Mount the
 // same component with a replaceable catalog in a second tab on the installed model's origin.
-export async function checkCatalogRevisions({ context, origin, check, facts }) {
+export async function checkCatalogRevisions({ context, origin, check, facts, rhythmChecks = false }) {
   const product = productBuild(loadSiteConfig(), EXPERIMENTAL_PRODUCT);
   const { output } = await build({ configFile: false, publicDir: false, base: product.base,
     define: product.define, plugins: [svelte()], worker: { format: 'es' }, logLevel: 'warn',
@@ -145,6 +146,7 @@ export async function checkCatalogRevisions({ context, origin, check, facts }) {
     await page.evaluate(() => window.__releaseReply());
     await phase('ready');
     check('policy-new-generation-receives-own-reply', (await page.locator('[data-heard-text]').innerText()) === 'fresh recording');
+    if (rhythmChecks) await rhythmCatalogChanges(page, check);
     await button('record').click();
     await phase('recording');
     await page.evaluate(() => window.disposeFixture());

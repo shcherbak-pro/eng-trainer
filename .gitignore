@@ -31,3 +31,4 @@ dist-v3/
 # Phonetic training: raw browser and verification evidence stays local.
 /docs/evidence/eng-v3-03c-03/
 /docs/evidence/eng-v3-03d-01/
+/docs/evidence/eng-v3-03d-02/

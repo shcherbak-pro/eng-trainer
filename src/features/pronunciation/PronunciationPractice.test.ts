@@ -8,6 +8,7 @@ let realMaterials: typeof import('../../test/content').realMaterials;
 import { describeExperimental } from '../../test/product';
 let PronunciationPage: typeof import('./PronunciationPage.svelte').default;
 import { VERBS_GROUP_ID, practiceGroups } from './practiceItems';
+import { last } from './testing';
 import { targetRevisionInput } from './spokenTarget.js';
 import type { ReferenceSpeech, ReferenceState } from './referenceSpeech';
 import type { PracticeSession, PracticeState } from './session';
@@ -63,6 +64,7 @@ function fakeSession(initial: Partial<PracticeState> = {}) {
 }
 
 function fakeReference(initial: Partial<ReferenceState> = {}) {
+  let completion: ((result: 'ended' | 'failed' | 'cancelled') => void) | undefined;
   let state: ReferenceState = { availability: 'ready', voice: 'Device voice', voices: [], selectedId: null, preferredId: '', rate: 0.88, speaking: false, ...initial };
   const listeners = new Set<(state: ReferenceState) => void>();
   const calls: string[] = [];
@@ -77,7 +79,8 @@ function fakeReference(initial: Partial<ReferenceState> = {}) {
       run(state);
       return () => listeners.delete(run);
     },
-    speak(text) {
+    speak(text, completed) {
+      completion = completed;
       if (state.availability !== 'ready') return false;
       calls.push(`speak ${text}`);
       set({ speaking: true });
@@ -85,11 +88,21 @@ function fakeReference(initial: Partial<ReferenceState> = {}) {
     },
     stop() {
       calls.push('stop');
+      const done = completion;
+      completion = undefined;
       set({ speaking: false });
+      done?.('cancelled');
     },
     dispose: () => void calls.push('dispose')
   };
-  return { reference, calls, set: (next: Partial<ReferenceState>): void => { set(next); flushSync(); } };
+  function finish(result: 'ended' | 'failed') {
+    const done = completion;
+    completion = undefined;
+    set({ speaking: false });
+    done?.(result);
+    flushSync();
+  }
+  return { reference, calls, finish, set: (next: Partial<ReferenceState>): void => { set(next); flushSync(); } };
 }
 
 describeExperimental('Pronunciation screen: practice', () => {
@@ -196,6 +209,165 @@ describeExperimental('Pronunciation screen: practice', () => {
     flushSync();
     return (next: ReturnType<typeof createCatalog>) => { catalogs.set(next); flushSync(); };
   }
+
+  async function openRhythm() {
+    click(one('[data-activity="rhythm"]'));
+    await vi.waitFor(() => expect(one('[data-rhythm-guide]')).toBeTruthy());
+  }
+  function wholePhrase() {
+    click(action('rhythm-groups'));
+    click(action('rhythm-next'));
+    click(action('rhythm-whole'));
+  }
+
+  it('guides local playback and manual echoes without a model or any microphone request', async () => {
+    open({phase:'no-model'});
+    await openRhythm();
+    click(action('rhythm-play'));
+    expect(last(voice.calls)).toBe('speak Good morning everyone, thank you for joining.');
+    voice.finish('ended');
+    expect(text(one('[data-rhythm-status]'))).toContain('Phrase finished');
+    click(action('rhythm-groups'));
+    click(action('rhythm-play'));
+    expect(last(voice.calls)).toBe('speak Good morning everyone,');
+    expect(text(one('[data-rhythm-status]'))).not.toContain('Your turn');
+    voice.finish('ended');
+    expect(text(one('[data-rhythm-status]'))).toContain('Your turn');
+    click(action('rhythm-sequence'));
+    voice.finish('ended');
+    expect(last(voice.calls)).toBe('speak thank you for joining.');
+    click(action('rhythm-stop'));
+    expect(text(one('[data-rhythm-status]'))).toBe('Playback stopped.');
+    click(action('rhythm-prev'));
+    click(action('rhythm-play'));
+    voice.finish('failed');
+    expect(text(one('[data-rhythm-status]'))).toContain('Playback failed');
+    click(action('rhythm-next'));
+    click(action('rhythm-whole'));
+    expect(action('record')).toBeNull();
+    expect(fake.calls.filter(call => /record|prepare|install/.test(call))).toEqual([]);
+    click(action('rhythm-restart'));
+    expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('listen');
+  });
+
+  it('conceals the reference and groups, then uses the phrase policy and the shared comparison', async () => {
+    open();
+    await openRhythm();
+    click(one('[data-rhythm] input[type="checkbox"]'));
+    wholePhrase();
+    expect(one('[data-rhythm-phrase], [data-rhythm-translation]')).toBeNull();
+    expect(text(one('[data-rhythm]'))).not.toContain('Good morning everyone');
+    click(action('rhythm-play'));
+    click(action('record'));
+    expect(last(voice.calls)).toBe('stop');
+    expect(last(fake.calls)).toBe('record {"oneWord":false}');
+    fake.set({outcome:{kind:'heard',text:'welcome back',...TIMING}});
+    expect(text(one('[data-heard-text]'))).toBe('welcome back');
+    expect(one('[data-comparison]')).toBeNull();
+    click(one('[data-rhythm] input[type="checkbox"]'));
+    expect(one('[data-comparison]')).toBeTruthy();
+    expect(one('[data-speech-timing]')).toBeTruthy();
+    click(one('[data-activity="practice"]'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel','clearOutcome']);
+  });
+
+  it('focuses the lesson selector after a recording and preserves subsequent focus through verification', async () => {
+    open();
+    await openRhythm();
+    const select = one('[data-control="rhythm-lesson"]') as HTMLSelectElement;
+    select.value = 'walk';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(text(one('[data-rhythm-phrase]'))).toContain('finish work early'));
+    wholePhrase();
+    click(action('record'));
+    fake.set({ outcome: { kind: 'heard', text: 'a complete recording', ...TIMING } });
+
+    // Hold the new lesson's verification so the focus destination must already exist.
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, 'digest').mockImplementationOnce(async (...args) => {
+      await held;
+      return digest(...args);
+    });
+    const next = action('next-after-result')!;
+    next.focus();
+    click(next);
+    expect(select.value).toBe('contrast');
+    expect(fake.calls.slice(-2)).toEqual(['cancel', 'clearOutcome']);
+    expect(one('[data-rhythm-guide], [data-heard-text], [data-attempt-comparison]')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-control')).toBe('rhythm-lesson');
+
+    const elsewhere = one('[data-activity="rhythm"]')!;
+    elsewhere.focus();
+    release();
+    await vi.waitFor(() => expect(text(one('[data-rhythm-phrase]'))).toContain('measurable improvement'));
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('keeps the newer lesson when a previous revision check finishes late', async () => {
+    open();
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    const first = vi.spyOn(crypto.subtle, 'digest').mockImplementationOnce(async (algorithm, data) => {
+      await held;
+      return digest(algorithm, data);
+    });
+    click(one('[data-activity="rhythm"]'));
+    expect(first).toHaveBeenCalledTimes(1);
+    const select = one('[data-control="rhythm-lesson"]') as HTMLSelectElement;
+    select.value = 'walk';
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    flushSync();
+    await vi.waitFor(() => expect(text(one('[data-rhythm-phrase]'))).toContain('finish work early'));
+    click(action('rhythm-groups'));
+    release();
+    await first.mock.results[0].value;
+    // Let the caller of the digest settle its own asynchronous revision check.
+    await Promise.resolve();
+    flushSync();
+    expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('groups');
+    expect(text(one('[data-rhythm-phrase]'))).toContain('finish work early');
+  });
+
+  it('stops a sequential preview when a catalog update makes the reference ambiguous', async () => {
+    const replace = await mountReplaceableCatalog(catalog);
+    await openRhythm();
+    click(action('rhythm-groups'));
+    click(action('rhythm-sequence'));
+    const plays = () => voice.calls.filter(call => call.startsWith('speak '));
+    expect(plays()).toEqual(['speak Good morning everyone,']);
+    const readings = ['/θæŋk/', '/θɪŋk/'].map((transcription, i) => ({
+      ...realMaterials.phrases[0], id: 'synthetic-reading-' + i, phrase: 'thank', transcription
+    }));
+    replace(createCatalog({...realMaterials, phrases:[...realMaterials.phrases, ...readings]}));
+    expect(action('rhythm-play')?.disabled).toBe(true);
+    voice.finish('ended');
+    expect(plays()).toEqual(['speak Good morning everyone,']);
+    expect(text(one('[data-rhythm-status]'))).toBe('Playback stopped.');
+  });
+
+  it('retains an equivalent catalog during recording and rejects a stale lesson immediately', async () => {
+    const rebuild = (phrase: string) => createCatalog({...realMaterials, phrases: realMaterials.phrases.map(p =>
+      p.id === 'presentation-phrase-001' ? {...p, phrase} : p)});
+    const replace = await mountReplaceableCatalog(catalog);
+    await openRhythm();
+    wholePhrase();
+    click(action('record'));
+    fake.set({phase:'recording'});
+    const before = fake.calls.length;
+    replace(rebuild('Good  morning everyone, thank you for joining.'));
+    expect(fake.calls).toHaveLength(before);
+    expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('whole');
+    replace(rebuild('Good evening everyone, thank you for joining.'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel','clearOutcome']);
+    expect(one('[data-rhythm-guide], [data-outcome], [data-speech-timing]')).toBeNull();
+    await vi.waitFor(() => expect(text(one('[data-rhythm]'))).toContain('unavailable for the current catalog'));
+    replace(catalog);
+    await vi.waitFor(() => expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('listen'));
+    expect(action('record')).toBeNull();
+  });
 
   it('cancels pending results on catalog identity or revision changes, including equal text under a new ID', async () => {
     const material = (id: string, phrase: string) => createCatalog({

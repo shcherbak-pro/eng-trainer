@@ -53,6 +53,8 @@
   import SpeechTiming from './SpeechTiming.svelte';
   import { targetRevisionInput } from './spokenTarget.js';
   import ReferenceControls from './ReferenceControls.svelte';
+  import RhythmTraining from './rhythm/RhythmTraining.svelte';
+  import { RHYTHM_LESSONS, lessonItem, matchesLesson, thoughtGroups } from './rhythm/lessons';
   import PhoneticTraining from './phonetic/PhoneticTraining.svelte';
   import { PHONETIC_EXERCISES, type PhoneticWord } from './phonetic/exercises';
   import { browserCaptureEnvironment, createRecorder } from './capture/capture';
@@ -112,14 +114,65 @@
   let variantIndex = 0;
   $: variant = item?.variants[Math.min(variantIndex, item.variants.length - 1)];
   /** One word is asked for: the screen says "word", and the recording is prepared as a word. */
-  let training = false;
+  type Activity = 'practice' | 'phonetic' | 'rhythm';
+  let activity: Activity = 'practice';
+  $: training = activity === 'phonetic';
+  let rhythmId = RHYTHM_LESSONS[0].id;
+  let rhythmStage: 'listen' | 'groups' | 'whole' = 'listen';
+  let guidanceHidden = false;
+  let verifiedKey = '';
+  let checkingLesson = false;
+  let revisionRequest = 0;
+  let lessonSelector: HTMLSelectElement;
+  let recordingSection: HTMLElement | undefined;
+  $: definition = RHYTHM_LESSONS.find(lesson => lesson.id === rhythmId)!;
+  $: rhythmItem = activity === 'rhythm' ? lessonItem(groups, definition) : undefined;
+  $: rhythmKey = rhythmItem ? targetRevisionInput(rhythmItem.target) : '';
+  // Equivalent catalog replacements have the same canonical input.
+  $: void verifyRhythm(rhythmKey, definition);
+  $: parts = rhythmItem && rhythmKey === verifiedKey ? thoughtGroups(rhythmItem.target.text, definition.cuts) : [];
+
+  async function verifyRhythm(key: string, lesson: typeof definition): Promise<void> {
+    const request = ++revisionRequest;
+    verifiedKey = '';
+    checkingLesson = Boolean(key);
+    rhythmStage = 'listen';
+    guidanceHidden = false;
+    if (!key || !rhythmItem) return;
+    try {
+      if (await matchesLesson(lesson, rhythmItem) && request === revisionRequest) verifiedKey = key;
+    } catch {
+      // Without a verified revision the lesson stays unavailable.
+    } finally {
+      if (request === revisionRequest) checkingLesson = false;
+    }
+  }
+
+  function selectLesson(id: string): void {
+    resetExercise();
+    rhythmId = id;
+  }
+
+  function nextResult(): void {
+    if (activity === 'rhythm') {
+      selectLesson(RHYTHM_LESSONS[(RHYTHM_LESSONS.indexOf(definition) + 1) % RHYTHM_LESSONS.length].id);
+      lessonSelector.focus();
+    } else if (training) nextPhonetic?.();
+    else step(1);
+  }
+
+  function openRecordingControls(): void {
+    if (state.phase !== 'ready' && !busy) document.getElementById('speech-model')?.focus();
+    else recordingSection?.querySelector<HTMLElement>('[data-action="record"], [data-action="stop"], [data-action="cancel"]')?.focus();
+  }
   let phoneticMode: 'learn' | 'listen' | 'speak' = 'learn';
   let phoneticWord: PhoneticWord = PHONETIC_EXERCISES[0].words[0];
   let nextPhonetic: (() => void) | undefined;
-  $: selectedReference = training ? phoneticWord.text : variant?.target.text ?? '';
-  $: oneWord = training || (variant ? wordCount(variant.target.text) === 1 : false);
-  $: recordingTarget = training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
-  $: timingKey = !training && group?.id.startsWith('phrases:') && variant && wordCount(variant.target.text) > 1 ? recordingTarget : null;
+  $: selectedReference = activity === 'rhythm' ? rhythmItem?.target.text ?? '' : training ? phoneticWord.text : variant?.target.text ?? '';
+  $: oneWord = training || (activity === 'practice' && variant ? wordCount(variant.target.text) === 1 : false);
+  $: recordingTarget = activity === 'rhythm' ? (parts.length ? rhythmKey : null) : training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
+  $: timingKey = activity === 'rhythm' && parts.length ? JSON.stringify(['rhythm', rhythmId, rhythmKey]) :
+    activity === 'practice' && group?.id.startsWith('phrases:') && variant && wordCount(variant.target.text) > 1 ? recordingTarget : null;
   $: timingScope = timingKey ? Symbol() : null;
   // Keep the context through completion or cancellation, while a comparison can still exist.
   // The session owns the attempt generation and rejects late grants and Worker replies on cancel.
@@ -132,10 +185,10 @@
     session.clearOutcome();
     reference.stop();
   }
-  function switchTraining(next: boolean): void {
-    if (training === next) return;
+  function switchActivity(next: Activity): void {
+    if (activity === next) return;
     resetExercise();
-    training = next;
+    activity = next;
     phoneticMode = 'learn';
   }
   function phoneticChange(mode: 'learn' | 'listen' | 'speak', word: PhoneticWord): void {
@@ -265,7 +318,7 @@
 
   // The click is the learner's explicit action: the microphone is asked for here and nowhere else.
   function record(): void {
-    if (state.phase !== 'ready') return;
+    if (state.phase !== 'ready' || (activity === 'rhythm' && (!parts.length || rhythmStage !== 'whole'))) return;
     // What the session learns about the text: whether it is one word. Not the word.
     reference.stop();
     recordedFor = { target: recordingTarget, oneWord, timingScope };
@@ -278,7 +331,7 @@
       session.pageHidden();
       // Phonetic rounds are transient: a pending text result also belongs to the
       // hidden round. Keep the existing Practice page-hidden behavior unchanged.
-      if (training) {
+      if (activity !== 'practice') {
         session.cancel();
         session.clearOutcome();
       }
@@ -306,6 +359,7 @@
   onDestroy(() => {
     document.removeEventListener('visibilitychange', onVisibility);
     clearInterval(timer);
+    revisionRequest++;
     unsubscribe();
     forgetReference();
     reference.dispose();
@@ -322,12 +376,30 @@
   </Notice>
 
   <div class="segmented" role="group" aria-label="Pronunciation activity">
-    <button type="button" aria-pressed={!training} on:click={() => switchTraining(false)} data-activity="practice">Pronunciation Practice</button>
-    <button type="button" aria-pressed={training} on:click={() => switchTraining(true)} data-activity="phonetic">Phonetic Training</button>
+    <button type="button" aria-pressed={activity === 'practice'} on:click={() => switchActivity('practice')} data-activity="practice">Pronunciation Practice</button>
+    <button type="button" aria-pressed={training} on:click={() => switchActivity('phonetic')} data-activity="phonetic">Phonetic Training</button>
+    <button type="button" aria-pressed={activity === 'rhythm'} on:click={() => switchActivity('rhythm')} data-activity="rhythm">Rhythm Training</button>
   </div>
 
   {#if training}
     <PhoneticTraining {reference} {referenceState} {busy} onChange={phoneticChange} bind:nextExercise={nextPhonetic} />
+  {:else if activity === 'rhythm'}
+    <section class="panel" aria-labelledby="rhythm-title" data-rhythm>
+      <h2 class="panel__title" id="rhythm-title">Rhythm Training</h2>
+      <label class="group-choice">Lesson
+        <select bind:this={lessonSelector} value={rhythmId} on:change={(e) => selectLesson(e.currentTarget.value)} data-control="rhythm-lesson">
+          {#each RHYTHM_LESSONS as lesson}<option value={lesson.id}>{lesson.title}</option>{/each}
+        </select>
+      </label>
+      {#if rhythmItem && parts.length}
+        {#key rhythmId}
+          <RhythmTraining lesson={definition} item={rhythmItem} {parts} {reference} {referenceState} {busy}
+            bind:stage={rhythmStage} bind:hidden={guidanceHidden} onRestart={resetExercise} onRecordingControls={openRecordingControls} />
+        {/key}
+      {:else}
+        <p role="status">{checkingLesson ? 'Checking the lesson reference…' : 'This lesson is unavailable for the current catalog revision. Choose another lesson.'}</p>
+      {/if}
+    </section>
   {/if}
 
   <section class="panel" aria-labelledby="first-use" data-first-use>
@@ -343,7 +415,7 @@
   </section>
 
   <section class="panel" aria-labelledby="speech-model">
-    <h2 id="speech-model" class="panel__title">Speech model</h2>
+    <h2 id="speech-model" class="panel__title" tabindex="-1">Speech model</h2>
     <div aria-live="polite" data-model-state>
       {#if state.phase === 'checking'}
         <p>Checking the speech model…</p>
@@ -526,11 +598,11 @@
     </section>
   {/if}
 
-  {#if (item && group && !training) || (training && phoneticMode === 'speak')}
-    <section class="panel" aria-labelledby="say-this">
-      <h2 id="say-this" class="panel__title">Say this</h2>
+  {#if (activity === 'practice' && item && group) || (training && phoneticMode === 'speak') || (activity === 'rhythm' && parts.length && rhythmStage === 'whole')}
+    <section class="panel" aria-labelledby="say-this" bind:this={recordingSection}>
+      <h2 id="say-this" class="panel__title">{activity === 'rhythm' ? 'Record the complete phrase' : 'Say this'}</h2>
 
-      {#if !training && item && group}
+      {#if activity === 'practice' && item && group}
       <label class="group-choice">
         <span>Topic</span>
         <select value={group.id} on:change={(event) => choose(event.currentTarget.value, 0)} disabled={busy} data-control="group">
@@ -586,7 +658,7 @@
           {/if}
         </p>
       </article>
-      {:else}
+      {:else if training}
         <article class="prompt-card" data-phonetic-reference>
           <h3 class="card-label">Reference: the word to say</h3>
           <p class="prompt-card__text" lang="en" translate="no" data-target-text>{phoneticWord.text}</p>
@@ -661,7 +733,7 @@
             <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
             <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
           </div>
-          {#if !busy}
+          {#if !busy && (activity !== 'rhythm' || !guidanceHidden)}
             <RecognitionComparison reference={selectedReference} recognized={state.outcome.text} />
           {/if}
         {:else if state.outcome?.kind === 'empty'}
@@ -693,14 +765,14 @@
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
         <div class="row-actions" data-result-actions>
           <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
-          <Button iconEnd="arrow-right" onClick={() => training ? nextPhonetic?.() : step(1)} data-action="next-after-result">Next</Button>
+          <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'rhythm' ? 'Next lesson' : 'Next'}</Button>
         </div>
       {/if}
       {:else}
         <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read the learning material and play eligible references without installing or loading the model. Use the model controls above when you want to record.</p>
       {/if}
     </section>
-  {:else if !training}
+  {:else if activity === 'practice'}
     <section class="panel"><p>There is no phrase to record in the current learning material.</p></section>
   {/if}
 

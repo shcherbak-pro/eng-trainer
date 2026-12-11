@@ -386,6 +386,8 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'recognition/tokenDecoder.ts',
     'recognition/types.ts',
     'referenceSpeech.ts',
+    'rhythm/RhythmTraining.svelte',
+    'rhythm/lessons.ts',
     'session.ts',
     'speechTiming.ts',
     'spokenTarget.js',
