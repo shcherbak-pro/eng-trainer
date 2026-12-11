@@ -50,6 +50,8 @@
   import { settings } from '../../state/settings';
   import { DEFAULT_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
   import RecognitionComparison from './RecognitionComparison.svelte';
+  import SpeechTiming from './SpeechTiming.svelte';
+  import { targetRevisionInput } from './spokenTarget.js';
   import ReferenceControls from './ReferenceControls.svelte';
   import PhoneticTraining from './phonetic/PhoneticTraining.svelte';
   import { PHONETIC_EXERCISES, type PhoneticWord } from './phonetic/exercises';
@@ -91,6 +93,7 @@
       modelStorage: createBrowserModelStorage(),
       recorder: createRecorder(browserCaptureEnvironment(workletModuleUrl)),
       downloadOffered,
+      timingScope: () => timingScope,
       // A reference that still plays would be recorded: it ends before the microphone is asked for.
       stopPlayback: () => reference.stop()
     });
@@ -115,7 +118,16 @@
   let nextPhonetic: (() => void) | undefined;
   $: selectedReference = training ? phoneticWord.text : variant?.target.text ?? '';
   $: oneWord = training || (variant ? wordCount(variant.target.text) === 1 : false);
+  $: recordingTarget = training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
+  $: timingKey = !training && group?.id.startsWith('phrases:') && variant && wordCount(variant.target.text) > 1 ? recordingTarget : null;
+  $: timingScope = timingKey ? Symbol() : null;
+  // Keep the context through completion or cancellation, while a comparison can still exist.
+  // The session owns the attempt generation and rejects late grants and Worker replies on cancel.
+  let recordedFor: { target: typeof recordingTarget; oneWord: boolean; timingScope: symbol | null } | null = null;
+  $: if (recordedFor && (recordedFor.target !== recordingTarget ||
+    recordedFor.oneWord !== oneWord || recordedFor.timingScope !== timingScope)) resetExercise();
   function resetExercise(): void {
+    recordedFor = null;
     session.cancel();
     session.clearOutcome();
     reference.stop();
@@ -228,9 +240,7 @@
 
   /** Another phrase: a recording in progress, a reference that plays and the last result belong to the previous one. */
   function choose(nextGroup: string, nextPosition: number, nextVariant = 0): void {
-    session.cancel();
-    session.clearOutcome();
-    reference.stop();
+    resetExercise();
     groupId = nextGroup;
     position = nextPosition;
     variantIndex = nextVariant;
@@ -258,6 +268,7 @@
     if (state.phase !== 'ready') return;
     // What the session learns about the text: whether it is one word. Not the word.
     reference.stop();
+    recordedFor = { target: recordingTarget, oneWord, timingScope };
     void session.record({ oneWord });
   }
 
@@ -675,6 +686,9 @@
         {/if}
       </div>
 
+      {#if timingScope && state.outcome}
+        <SpeechTiming result={state.outcome} />
+      {/if}
       {#if state.outcome && state.phase === 'ready'}
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
         <div class="row-actions" data-result-actions>

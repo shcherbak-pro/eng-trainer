@@ -8,6 +8,7 @@ let realMaterials: typeof import('../../test/content').realMaterials;
 import { describeExperimental } from '../../test/product';
 let PronunciationPage: typeof import('./PronunciationPage.svelte').default;
 import { VERBS_GROUP_ID, practiceGroups } from './practiceItems';
+import { targetRevisionInput } from './spokenTarget.js';
 import type { ReferenceSpeech, ReferenceState } from './referenceSpeech';
 import type { PracticeSession, PracticeState } from './session';
 
@@ -180,6 +181,68 @@ describeExperimental('Pronunciation screen: practice', () => {
     topic(vocabulary.id);
     click(action('record'));
     expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":false}']);
+  });
+
+  async function mountReplaceableCatalog(initial: ReturnType<typeof createCatalog>) {
+    const { fromStore, writable } = await import('svelte/store');
+    const catalogs = writable(initial);
+    const current = fromStore(catalogs);
+    fake = fakeSession();
+    voice = fakeReference();
+    component = mount(PronunciationPage, { target: root, props: {
+      get catalog() { return current.current; },
+      createSession: () => fake.session, createReference: () => voice.reference
+    } });
+    flushSync();
+    return (next: ReturnType<typeof createCatalog>) => { catalogs.set(next); flushSync(); };
+  }
+
+  it('cancels pending results on catalog identity or revision changes, including equal text under a new ID', async () => {
+    const material = (id: string, phrase: string) => createCatalog({
+      ...realMaterials, phrases: [{ ...realMaterials.phrases[0], id, phrase }], irregularVerbs: [], wordIndex: []
+    });
+    const replace = await mountReplaceableCatalog(material('first', 'Hello.'));
+    for (const [id, phrase] of [['first', 'Hello again.'], ['first', 'Revised phrase here.'],
+      ['second', 'Revised phrase here.'], ['second', 'Goodbye.'], ['first', 'Hello.']]) {
+      fake.set({ phase: 'ready' });
+      click(action('record'));
+      fake.set({ phase: 'recognizing' });
+      const before = fake.calls.length;
+      replace(material(id, phrase));
+      expect(fake.calls.slice(before)).toEqual(['cancel', 'clearOutcome']);
+      expect(one('[data-reference]')?.dataset.targetEntry).toBe(id);
+      expect(text(one('[data-target-text]'))).toBe(phrase);
+    }
+  });
+
+  const nfc = 'Résumé.';
+  const nfd = nfc.normalize('NFD');
+  it.each([
+    { change: 'policy alone', before: nfc, after: nfd, wordsBefore: true, wordsAfter: true },
+    { change: 'timing scope alone', before: nfd, after: nfd, wordsBefore: false, wordsAfter: true },
+    { change: 'word to timed phrase', before: nfc, after: nfd, wordsBefore: false, wordsAfter: false },
+    { change: 'timed phrase to word', before: nfd, after: nfc, wordsBefore: false, wordsAfter: false }
+  ])('invalidates the same canonical target on a change of $change', async ({ before, after, wordsBefore, wordsAfter }) => {
+    const material = (text: string, wordList: boolean) => createCatalog({
+      ...realMaterials, irregularVerbs: [],
+      phrases: wordList ? [] : [{ ...realMaterials.phrases[0], id: 'same', phrase: text }],
+      wordIndex: wordList ? [{ id: 'same', term: text, category: 'Fixture', meaning: '', pronunciation: '', examples: [] }] : []
+    });
+    const initial = material(before, wordsBefore);
+    const revised = material(after, wordsAfter);
+    const revision = (catalog: typeof initial) => targetRevisionInput(practiceGroups(catalog)[0].items[0].target);
+    expect(revision(revised)).toBe(revision(initial));
+    const replace = await mountReplaceableCatalog(initial);
+    click(action('record'));
+    expect(fake.calls[fake.calls.length - 1]).toBe(`record {"oneWord":${before === nfc}}`);
+    fake.set({ phase: 'recording' });
+    const count = fake.calls.length;
+    replace(material(before, wordsBefore));
+    expect(fake.calls.slice(count)).toEqual([]);
+    replace(revised);
+    expect(fake.calls.slice(count)).toEqual(['cancel', 'clearOutcome']);
+    expect(one('[data-reference]')?.dataset.targetEntry).toBe('same');
+    expect(text(one('#reference-title'))).toContain(after === nfc ? 'word to say' : 'phrase to say');
   });
 
   it('F3: imported alternatives use phrase session options after navigation; contractions and hyphenated words stay words', () => {

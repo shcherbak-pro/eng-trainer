@@ -1,8 +1,8 @@
 // ENG-V3-03B: built-page controls and deterministic feedback, in Chromium/Firefox.
 // Voice enumeration/playback is instrumented; no device voice is played. Microphone input is a
 // synthetic fixture. The real pinned Worker loads after the ordinary installation confirmation.
-// For text cases ONLY, the test answers transcribe messages with controlled text; one final smoke
-// recording uses the real Worker. These are UI/lifecycle checks, not recognition-accuracy evidence.
+// Controlled replies cover text and lifecycle cases. The delayed-handoff and final smoke recordings
+// use the real Worker, as does the Firefox finite-source control.
 // PROBE_PLAYWRIGHT=<installed playwright package> node scripts/acceptance/feedback.mjs chromium
 //   --speech .local/acceptance/speech-set/thanks.wav --out <unique result.json>
 import { createServer } from 'node:http';
@@ -13,10 +13,13 @@ import { execFileSync } from 'node:child_process';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
 import { installSyntheticCapture, waitForCapture } from './synthetic-capture.mjs';
 import { phoneticBeforeModel, phoneticAfterModel } from './phonetic-training.mjs';
+import { checkTiming, checkPreparedPcm, startWriteObservation, storageNegativeControls, validWriteTrace } from './speech-timing.mjs';
+import { checkCatalogRevisions } from './catalog-revisions.mjs';
 
 const [engine, ...args] = process.argv.slice(2);
 const option = key => args[args.indexOf(key) + 1];
 const out = option('--out'), speechFile = option('--speech');
+const timingChecks = args.includes('--timing');
 if (!['chromium', 'firefox'].includes(engine) || !args.includes('--out') || !args.includes('--speech') || !process.env.PROBE_PLAYWRIGHT) throw new Error('Name the engine, --out, --speech and PROBE_PLAYWRIGHT.');
 if (existsSync(out)) throw new Error(`Refusing to overwrite evidence: ${out}`);
 const problems = [...missingInputs(), ...verifyLocalModel()];
@@ -41,7 +44,7 @@ const au = voice('local-au', 'Australia', 'en-AU', true);
 const remote = voice('remote-us', 'Remote default', 'en-US', false, true);
 const other = voice('local-uk', 'Ukrainian', 'uk-UA', true);
 const identity = v => JSON.stringify([v.voiceURI, v.name, v.lang]);
-const checks = [], facts = { engine, baseline: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), fixtureSha256: createHash('sha256').update(wav).digest('hex'), transcriptMode: 'controlled messages except real-worker-smoke', attempts: [] };
+const checks = [], facts = { engine, baseline: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), fixtureSha256: createHash('sha256').update(wav).digest('hex'), transcriptMode: 'Per-attempt reply.mode; Firefox finite-source control also uses the real Worker', attempts: [] };
 function check(id, pass, detail = '') {
   checks.push({ id, pass: Boolean(pass), detail });
   console.log(`${pass ? 'pass' : 'FAIL'} ${id}${pass ? '' : ` ${JSON.stringify(detail)}`}`);
@@ -56,7 +59,7 @@ context = await browser.newContext();
 const errors = [], requests = [];
 context.on('request', request => requests.push(request.url()));
 await context.addInitScript(installSyntheticCapture, { encoded });
-await context.addInitScript(({ voices }) => {
+await context.addInitScript(({ voices, timingChecks }) => {
   window.__voices = voices;
   window.__spoken = []; window.__cancels = 0; window.__speaking = false;
   window.__changeVoices = list => { window.__voices = list; speechSynthesis.dispatchEvent(new Event('voiceschanged')); };
@@ -72,17 +75,23 @@ await context.addInitScript(({ voices }) => {
   window.Worker = class extends RealWorker {
     postMessage(message, transfer) {
       if (message.type === 'transcribe') {
+        if (timingChecks && window.__reply.mode === 'real') {
+          // Web Crypto copies the view before the real Worker transfer detaches it.
+          window.__preparedDigest = crypto.subtle.digest('SHA-256', message.samples);
+        }
         window.__handed.push({ seconds: message.samples.length / 16000, keys: Object.keys(message).sort(), mode: window.__reply.mode });
         if (window.__reply.mode !== 'real') {
           const reply = window.__reply.mode === 'failed' ? { type: 'transcribe-failed', id: message.id, message: 'Synthetic technical failure' } : { type: 'transcribed', id: message.id, text: window.__reply.text, audioSeconds: message.samples.length / 16000, elapsedMs: 7 };
-          setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: reply })), window.__reply.delay ?? 0);
+          const deliver = () => this.dispatchEvent(new MessageEvent('message', { data: reply }));
+          if (window.__reply.mode === 'deferred') window.__releaseReply = deliver;
+          else setTimeout(deliver, window.__reply.delay ?? 0);
           return;
         }
       }
       super.postMessage(message, transfer);
     }
   };
-}, { voices: [remote, us, gb, au, other] });
+}, { voices: [remote, us, gb, au, other], timingChecks });
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(String(error)));
 const control = name => page.locator(`[data-control="${name}"]`);
@@ -124,6 +133,7 @@ async function record(id, reply, expectedRelations) {
   return result;
 }
 try {
+  if (timingChecks) await storageNegativeControls(browser, origin, check, facts);
   await page.goto(`${origin}/eng-trainer/v3/#pronunciation`);
   await phase('no-model');
   facts.browserVersion = browser.version();
@@ -199,6 +209,28 @@ try {
   check('installation-consent-still-required', !requests.some(url => url.includes('/models/')) && await action('confirm-install').isDisabled());
   await control('backup-acknowledged').check(); await action('confirm-install').click(); await phase('ready');
   check('ready-enables-recording', await action('record').isEnabled());
+  if (timingChecks) {
+    await startWriteObservation(page);
+    check('observation-starts-before-first-microphone', await page.evaluate(() => window.__requests.length === 0));
+    facts.preferencesBeforeEdits = await persisted();
+    check('preference-edits-change-both-stored-values', facts.preferencesBeforeEdits.voice !== identity(gb) && facts.preferencesBeforeEdits.rate !== 0.88, facts.preferencesBeforeEdits);
+  }
+  await control('reference-voice').selectOption(identity(gb));
+  await control('reference-rate').fill('0.88');
+  if (timingChecks) {
+    // The controls enqueue legitimate settings writes. Wait for their committed values
+    // before marking the first recording, so a pending preference write is attributable.
+    const deadline = Date.now() + 30000;
+    let saved = await persisted();
+    while ((saved.voice !== identity(gb) || saved.rate !== 0.88) && Date.now() < deadline) {
+      await page.waitForTimeout(25);
+      saved = await persisted();
+    }
+    if (saved.voice !== identity(gb) || saved.rate !== 0.88) throw new Error('Reference preferences did not settle before recording.');
+    facts.committedPreferences = saved;
+    facts.preferenceWrites = await page.evaluate(() => window.__attemptWrites.slice());
+    check('only-intended-preference-writes', validWriteTrace(facts.preferenceWrites, facts.preferenceWrites.length, identity(gb), 0.88), facts.preferenceWrites);
+  }
   // Reproduce the review's finite-source shortfall without changing the recorder.
   if (engine === 'firefox') {
     await page.evaluate(() => { window.__fixtureConfig = { handoffSeconds: 0.46, finiteBeforeCollector: true }; window.__reply = { mode: 'real' }; });
@@ -212,34 +244,70 @@ try {
   }
   await page.evaluate(() => { window.__fixtureConfig = { handoffSeconds: 0.46 }; });
   await record('delayed-handoff-real-worker', { mode: 'real' });
+  if (timingChecks) {
+    await checkPreparedPcm(page, check, facts);
+    facts.realWorkerTiming = {
+      transcript: await page.locator('[data-heard-text]').innerText(),
+      panel: await page.locator('[data-speech-timing]').innerText()
+    };
+  }
   check('delayed-handoff-real-worker-returned', ['heard','empty'].includes(facts.attempts.at(-1).result),facts.attempts.at(-1).result);
   check('delayed-handoff-speech-starts-after-collector-connects', facts.attempts.at(-1).fixture.startTime >= facts.attempts.at(-1).fixture.connectedAt && facts.attempts.at(-1).fixture.firstCollector <= facts.attempts.at(-1).fixture.startTime + 0.5 && facts.attempts.at(-1).fixture.completed, facts.attempts.at(-1).fixture);
   await page.evaluate(() => { window.__fixtureConfig = {}; });
   if (args.includes('--phonetic')) await phoneticAfterModel({ page, check, phase, out, samples });
-  await control('reference-voice').selectOption(identity(gb));
-  await control('reference-rate').fill('0.88');
   await record('exact', { mode: 'text', text: 'RED red blue!' }, ['matching', 'matching', 'matching']);
   check('original-texts-retained-and-separate', await say() === 'red red blue' && await page.locator('[data-heard-text]').innerText() === 'RED red blue!' && await page.locator('[data-reference] [data-comparison], [data-recognized] [data-comparison]').count() === 0);
   check('text-labels-not-color-only', (await page.locator('[data-comparison]').innerText()).includes('Matching word') && (await page.locator('[data-comparison]').innerText()).includes('do not prove correct pronunciation'));
   await record('substitution', { mode: 'text', text: 'red green blue' }, ['matching', 'substituted', 'matching']);
   await record('repeated-omission', { mode: 'text', text: 'red blue' }, ['matching', 'missing', 'matching']);
+  if (timingChecks) check('timing-short-transcript-withheld', await page.locator('[data-pace], [data-attempt-comparison]').count() === 0);
   await record('repeated-insertion', { mode: 'text', text: 'red red red blue' }, ['matching', 'matching', 'additional', 'matching']);
+  const panel = page.locator('[data-speech-timing]');
+  if (timingChecks) {
+    await checkTiming({ page, check, facts, words: 4 });
+    check('timing-same-phrase-comparison', await panel.locator('[data-attempt-comparison]').isVisible());
+    await panel.screenshot({ path: `${out}.timing-desktop.png` });
+  }
   for (const [id, reply, kind] of [['empty', { mode: 'text', text: '' }, 'empty'], ['punctuation-only', { mode: 'text', text: '...' }, 'heard'], ['technical-failure', { mode: 'failed' }, 'failed']]) {
     const result = await record(id, reply);
     check(`${id}-no-word-mistakes`, result === kind && await page.locator('[data-relation]').count() === 0, { result });
+    if (timingChecks) check(`timing-${id}-pace-withheld`, await panel.isVisible() && await panel.locator('[data-pace], [data-attempt-comparison]').count() === 0);
   }
   await page.setViewportSize({ width: 360, height: 800 });
   await record('narrow-layout', { mode: 'text', text: 'red green blue' }, ['matching', 'substituted', 'matching']);
   check('narrow-no-horizontal-overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: `${out}.png`, fullPage: true });
   await page.locator('[data-comparison]').screenshot({ path: `${out}.comparison.png` });
+  if (timingChecks) {
+    await page.setViewportSize({ width: 320, height: 850 });
+    check('timing-mobile-no-overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await panel.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 56));
+    await page.screenshot({ path: `${out}.timing-mobile-viewport.png` });
+    // Also capture the complete narrow card with room for the application's fixed navigation.
+    await page.setViewportSize({ width: 320, height: 1250 });
+    await panel.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await panel.screenshot({ path: `${out}.timing-mobile.png` });
+    await panel.locator('summary').focus(); await page.keyboard.press('Enter');
+    check('timing-keyboard-interval-details', await panel.locator('ol li').first().isVisible());
+    writeFileSync(`${out}.timing.aria.yml`, await panel.ariaSnapshot());
+    await page.setViewportSize({ width: 360, height: 800 });
+  }
   await action('next').click();
   check('next-clears-outcome-and-comparison', await say() === 'well-known' && await page.locator('[data-comparison]').count() === 0 && await page.locator('[data-outcome]').getAttribute('data-outcome') === 'none');
   check('genuine-word-label', (await page.locator('#reference-title').innerText()).includes('word to say'));
+  if (timingChecks) {
+    check('timing-navigation-clears', await panel.count() === 0);
+    await record('timing-isolated-word', { mode: 'text', text: 'well-known' }, ['matching']);
+    check('timing-excludes-isolated-word', await panel.count() === 0);
+  }
   await action('next').click();
   check('combined-target-still-phrase', await say() === 'yes/no' && (await page.locator('#reference-title').innerText()).includes('phrase to say'));
   await action('next').click();
   await record('contractions-hyphens', { mode: 'text', text: 'don’t re‑enter' }, ['matching', 'matching']);
+  if (timingChecks) {
+    await record('timing-new-target', { mode: 'text', text: 'three different words' });
+    check('timing-new-target-starts-without-comparison', await panel.locator('[data-pace]').isVisible() && await panel.locator('[data-attempt-comparison]').count() === 0);
+  }
   await page.evaluate(() => { window.__rejectMic = true; });
   await action('record').click(); await phase('ready');
   check('unavailable-microphone-no-comparison', await page.locator('[data-outcome]').getAttribute('data-outcome') === 'unable' && await page.locator('[data-comparison]').count() === 0);
@@ -261,6 +329,12 @@ try {
   await action('stop').click(); await phase('ready');
   check('exhaustion-stop-releases-tracks', await page.evaluate(() => window.__streams.every(s => s.getTracks().every(t => t.readyState === 'ended'))));
   await action('listen').click();
+  if (timingChecks) {
+    facts.storageTrace = await page.evaluate(() => window.__attemptWrites.slice());
+    const marker = facts.preferenceWrites.length;
+    facts.attemptWrites = facts.storageTrace.slice(marker);
+    check('timing-no-attempt-storage-writes', validWriteTrace(facts.storageTrace, marker, identity(gb), 0.88), facts.storageTrace);
+  }
   const cancelBefore = await page.evaluate(() => window.__cancels);
   await page.evaluate(() => { location.hash = '#index'; });
   await page.locator('[data-reference]').waitFor({ state: 'detached' });
@@ -270,6 +344,7 @@ try {
   check('only-samples-and-request-identity-reach-worker', await page.evaluate(() => window.__handed.every(h => h.keys.join() === 'id,samples,type')));
   check('no-external-requests', requests.every(url => url.startsWith(origin) || url.startsWith('blob:')), requests.filter(url => !url.startsWith(origin) && !url.startsWith('blob:')));
   check('no-page-errors', errors.length === 0, errors);
+  if (timingChecks) await checkCatalogRevisions({ context, origin, check, facts });
 } catch (error) {
   facts.failureState = await page.evaluate(() => ({
     phase: document.querySelector('[data-experimental-feature]')?.getAttribute('data-phase'),

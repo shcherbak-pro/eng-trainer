@@ -170,7 +170,14 @@ export function normalizeTargetText(text) {
  * @returns {Promise<string>}
  */
 export async function targetRevision(spokenTarget) {
-  const canonical = JSON.stringify([spokenTarget.contract, spokenTarget.entryId, spokenTarget.kind, normalizeTargetText(spokenTarget.text)]);
+  const canonical = targetRevisionInput(spokenTarget);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+
+/** The exact revision input, also usable for synchronous equality within a screen.
+ * @param {SpokenTarget} spokenTarget
+ */
+export function targetRevisionInput(spokenTarget) {
+  return JSON.stringify([spokenTarget.contract, spokenTarget.entryId, spokenTarget.kind, normalizeTargetText(spokenTarget.text)]);
 }
