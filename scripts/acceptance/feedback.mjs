@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
 import { installSyntheticCapture, waitForCapture } from './synthetic-capture.mjs';
+import { stressBeforeModel, stressAfterModel } from './stress-training.mjs';
 import { rhythmBeforeModel, rhythmAfterModel } from './rhythm-training.mjs';
 import { phoneticBeforeModel, phoneticAfterModel } from './phonetic-training.mjs';
 import { checkTiming, checkPreparedPcm, startWriteObservation, storageNegativeControls, validWriteTrace } from './speech-timing.mjs';
@@ -140,6 +141,7 @@ try {
   await phase('no-model');
   facts.browserVersion = browser.version();
   if (args.includes('--rhythm')) await rhythmBeforeModel({ page, check, requests, out });
+  if (args.includes('--stress')) await stressBeforeModel({ page, check, requests, out });
   if (args.includes('--phonetic')) await phoneticBeforeModel({ page, check, requests, out });
   check('pre-model-recording-gated', await action('record').count() === 0 && await page.locator('[data-record-unavailable]').isVisible());
   check('voice-and-rate-accessible-labels', await page.getByRole('combobox', { name: 'Reference voice', exact: true }).count() === 1 && await page.getByRole('slider', { name: /Reference speed/ }).count() === 1 && await control('reference-rate').getAttribute('aria-valuetext') === '0.88 times normal speed');
@@ -258,6 +260,7 @@ try {
   check('delayed-handoff-speech-starts-after-collector-connects', facts.attempts.at(-1).fixture.startTime >= facts.attempts.at(-1).fixture.connectedAt && facts.attempts.at(-1).fixture.firstCollector <= facts.attempts.at(-1).fixture.startTime + 0.5 && facts.attempts.at(-1).fixture.completed, facts.attempts.at(-1).fixture);
   await page.evaluate(() => { window.__fixtureConfig = {}; });
   if (args.includes('--rhythm')) await rhythmAfterModel({ page, check, phase, facts, out });
+  if (args.includes('--stress')) await stressAfterModel({ page, check, phase, facts });
   if (args.includes('--phonetic')) await phoneticAfterModel({ page, check, phase, out, samples });
   await record('exact', { mode: 'text', text: 'RED red blue!' }, ['matching', 'matching', 'matching']);
   check('original-texts-retained-and-separate', await say() === 'red red blue' && await page.locator('[data-heard-text]').innerText() === 'RED red blue!' && await page.locator('[data-reference] [data-comparison], [data-recognized] [data-comparison]').count() === 0);

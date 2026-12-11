@@ -364,6 +364,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'capture/pcm-collector.worklet.js',
     'capture/preprocess.ts',
     'downloadLocation.ts',
+    'lessonReference.ts',
     'models/capacity.ts',
     'models/exclusive.ts',
     'models/install.ts',
@@ -391,6 +392,8 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'session.ts',
     'speechTiming.ts',
     'spokenTarget.js',
+    'stress/StressTraining.svelte',
+    'stress/lessons.ts',
     'wordAlignment.ts'
   ]);
 });
