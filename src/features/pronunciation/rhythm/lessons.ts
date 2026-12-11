@@ -1,5 +1,4 @@
-import type { PracticeGroup, PracticeItem } from '../practiceItems';
-import { targetRevision } from '../spokenTarget.js';
+export { lessonItem, matchesLesson } from '../lessonReference';
 
 export type RhythmLesson = {
   id: string;
@@ -33,17 +32,6 @@ export const RHYTHM_LESSONS: readonly RhythmLesson[] = [
   { id: 'balance', entryId: 'topic-work-life-balance-015-for-me-balance-is-about-sust', revision: 'ca69ed105133',
     title: 'Giving a personal view', cuts: [2, 6], guidance: 'Introduce your viewpoint, give your definition, then say what you would leave out.' }
 ];
-
-export function lessonItem(groups: PracticeGroup[], lesson: RhythmLesson): PracticeItem | undefined {
-  // A linked word or an imported duplicate cannot substitute for the selected phrase entry.
-  const matches = groups.filter(group => group.id.startsWith('phrases:'))
-    .flatMap(group => group.items.filter(item => item.target.entryId === lesson.entryId && item.target.kind === 'text'));
-  return matches.length === 1 && matches[0].translation.trim() ? matches[0] : undefined;
-}
-
-export async function matchesLesson(lesson: RhythmLesson, item: PracticeItem): Promise<boolean> {
-  return item.target.kind === 'text' && item.target.entryId === lesson.entryId && await targetRevision(item.target) === lesson.revision;
-}
 
 /** Preserve every source character, including the whitespace before the next group. */
 export function thoughtGroups(text: string, cuts: readonly number[]): string[] {

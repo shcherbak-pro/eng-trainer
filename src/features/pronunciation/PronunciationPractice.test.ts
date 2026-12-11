@@ -210,6 +210,128 @@ describeExperimental('Pronunciation screen: practice', () => {
     return (next: ReturnType<typeof createCatalog>) => { catalogs.set(next); flushSync(); };
   }
 
+  async function stressLesson(id: string) {
+    const selector = one('[data-stress] select') as HTMLSelectElement;
+    selector.value = id;
+    selector.dispatchEvent(new Event('change', {bubbles:true}));
+    flushSync();
+    return selector;
+  }
+  function stressButton(label: string) {
+    const button = [...root.querySelectorAll<HTMLButtonElement>('[data-stress] button')].find(b => text(b) === label);
+    if (!button) throw Error('Missing Stress Training button ' + label);
+    return button;
+  }
+  it('uses textual answers and only a full contextual utterance for a homograph before model installation', async () => {
+    open({phase:'no-model'});
+    click(one('[data-activity="stress"]'));
+    expect(text(one('[data-stress-guide]'))).toContain('syllable 1 of 2');
+    await stressLesson('record-verb');
+    click(stressButton('Practise'));
+    expect(one('[data-stress-guide]')).toBeNull();
+    click(stressButton('1 · re'));
+    expect(text(one('[data-stress] [role="status"]'))).toContain('Try again');
+    click(stressButton('2 · cord'));
+    expect(text(one('[data-stress] [role="status"]'))).toContain('Yes');
+    click(stressButton('Listen and Echo'));
+    click(action('stress-play'));
+    expect(last(voice.calls)).toBe('speak May I record our conversation?');
+    expect(text(one('[data-stress]'))).toContain('ordinary sentence');
+    click(stressButton('Sentence Stress'));
+    voice.finish('ended');
+    expect(one('[data-stress-playback]')).toBeNull();
+    expect(fake.calls.some(c => /record|prepare|install/.test(c))).toBe(false);
+  });
+
+  it('distinguishes spelling cues from sound boundaries and conceals the primary cue before answering', async () => {
+    open({phase:'no-model'});
+    click(one('[data-activity="stress"]'));
+    await stressLesson('meeting');
+    await vi.waitFor(() => expect(text(one('[data-stress-sentence]'))).toContain('long meeting'));
+    const note = 'Letter groups are spelling cues for stress. Exact sound boundaries can fall elsewhere.';
+    expect(text(one('#stress-spelling-cues'))).toBe(note);
+    const guide = text(one('[data-stress-guide]'));
+    expect(guide).toContain('syllable 1 of 2. Its spelling cue is “meet”.');
+    expect(guide).toContain('ing');
+    expect(text(one('.syllables .emphasis'))).toBe('meet');
+
+    click(stressButton('Practise'));
+    const question = one('[aria-label="Written exercise"]')!;
+    expect(question.getAttribute('aria-describedby')).toBe('stress-spelling-cues');
+    expect(text(one('#stress-spelling-cues'))).toBe(note);
+    expect(text(question)).toContain('Which spelling cue');
+    expect([...question.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual(['1 · meet','2 · ing']);
+    expect(question.querySelector('[aria-pressed="true"]')).toBeNull();
+    expect(one('[data-stress-guide], .syllables, .emphasis')).toBeNull();
+    for (const answerText of ['/ˈmitɪŋ/', 'Its spelling cue is', 'Keep the first syllable prominent']) {
+      expect(text(one('[data-stress]'))).not.toContain(answerText);
+    }
+    click(stressButton('1 · meet'));
+    expect(text(question.querySelector('[role="status"]'))).toBe('Yes. Primary stress falls on syllable 1. Its spelling cue is “meet”.');
+  });
+
+  it('shows the Ukrainian agenda interpretation in Learn and after the contextual answer', async () => {
+    open({phase:'no-model'});
+    click(one('[data-activity="stress"]'));
+    click(stressButton('Sentence Stress'));
+    await stressLesson('agenda-focus');
+    await vi.waitFor(() => expect(text(one('[data-stress-sentence]'))).toBe('Here is the agenda for today.'));
+    const uk = 'Це саме порядок денний, а не протокол.';
+    expect(text(one('[data-stress]'))).toContain('Ось план на сьогодні.');
+    expect(text(one('[data-stress]'))).toContain(uk);
+    expect(text(one('[data-stress-sentence] strong'))).toBe('agenda');
+    click(stressButton('Practise'));
+    expect(text(one('[data-stress]'))).not.toContain(uk);
+    click(stressButton('agenda'));
+    expect(text(one('[data-stress] [role="status"]'))).toBe('Yes. ' + uk);
+  });
+
+  it('preserves an equivalent active catalog target and clears a changed revision before showing the new guide', async () => {
+    const replace = await mountReplaceableCatalog(catalog);
+    click(one('[data-activity="stress"]'));
+    await stressLesson('agenda');
+    await vi.waitFor(() => expect(text(one('[data-stress-sentence]'))).toBe('Here is the agenda for today.'));
+    click(stressButton('Speak'));
+    await vi.waitFor(() => expect(action('record')).toBeTruthy());
+    click(action('record'));
+    expect(last(fake.calls)).toBe('record {"oneWord":false}');
+    fake.set({phase:'recording'});
+    const change = (s:string) => createCatalog({...realMaterials, phrases:realMaterials.phrases.map(p =>
+      p.id === 'presentation-phrase-011' ? {...p,phrase:s} : p)});
+    const before = fake.calls.length;
+    replace(change('Here  is the agenda for today.'));
+    expect(fake.calls).toHaveLength(before);
+    expect(action('stop')).toBeTruthy();
+    replace(change('Here is our revised agenda for today.'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel','clearOutcome']);
+    expect(one('[data-stress-sentence], [data-outcome]')).toBeNull();
+    await vi.waitFor(() => expect(text(one('[data-stress]'))).toContain('unavailable for the current reference'));
+  });
+
+  it('keeps focus on a persistent control across post-result progression and delayed catalog verification', async () => {
+    open();
+    click(one('[data-activity="stress"]'));
+    await stressLesson('object-verb');
+    click(stressButton('Speak'));
+    click(action('record'));
+    fake.set({outcome:{kind:'heard', text:'some heard words', ...TIMING}});
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle,'digest').mockImplementationOnce(async (...args) => { await gate; return digest(...args); });
+    const next = action('next-after-result')!;
+    next.focus(); click(next);
+    const selector = one('[data-stress] select') as HTMLSelectElement;
+    expect(selector.value).toBe('agenda');
+    expect(document.activeElement).toBe(selector);
+    expect(text(one('[data-stress]'))).toContain('Checking the lesson');
+    const elsewhere = stressButton('Word Stress');
+    elsewhere.focus();
+    release();
+    await vi.waitFor(() => expect(text(one('[data-stress-sentence]'))).toContain('agenda for today'));
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   async function openRhythm() {
     click(one('[data-activity="rhythm"]'));
     await vi.waitFor(() => expect(one('[data-rhythm-guide]')).toBeTruthy());

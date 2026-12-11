@@ -1,0 +1,46 @@
+# ENG-V3-03D-03-RC1 · Educational content corrections
+
+RC1 addresses F1 and F2 on branch `feature/eng-v3-03d-03-stress-training` in `.worktrees/eng-v3-03d-03`. The base is the deployed PR #20 merge, `1d881ec0bc27abba98796db10c70e74dbed4f4f5`. Astra’s original independent verdict was **CHANGES_REQUIRED**. This handoff requests focused re-review of the two corrections. [Independent review](../reviews/ENG-V3-03D-03-ASTRA.md) · [Original handoff](ENG-V3-03D-03.md)
+
+## Findings and learner-visible behavior
+
+| Finding | Original evidence | Corrected behavior |
+| --- | --- | --- |
+| **F1 · Spelling cues** | Meeting described “syllable 1 of 2 (“meet”)” and accepted “Primary stress falls on “meet”.” The pre-answer question offered letter groups without explaining how they represent sounds. | All eight Word Stress lessons say “Letter groups are spelling cues for stress. Exact sound boundaries can fall elsewhere.” Learn identifies the ordinal first, then labels the spelling cue. For Meeting this reads “Primary stress falls on syllable 1 of 2. Its spelling cue is “meet”.” The existing visual emphasis accompanies the text. |
+| **F2 · Agenda interpretation** | Learn and the correct written response included “Це порядок денний, а протокол буде пізніше.” The context identifies a document and gives no time for the minutes. | Both show “Це саме порядок денний, а не протокол.” The reference is “Here is the agenda for today.” The catalog translation is “Ось план на сьогодні.” The context still asks the learner to identify what is being handed out, with **agenda** as the key. The entry is `presentation-phrase-011`, revision `873bb9044df9`. |
+
+In Word Stress Practise, the explanation appears before the question and supplies the written exercise group's accessible description. The choices retain neutral ordinal and letter labels, such as **1 · meet** and **2 · ing**. Before answering there is no selected choice, answer-specific emphasis, IPA, primary-stress guide or instructional cue. On a correct choice the result names the syllable number and spelling cue. Retry and keyboard progression follow the existing exercise flow. [Before/after Learn, pre-answer and feedback traces](../evidence/eng-v3-03d-03/rc1/learner-facing-changes.json) · [Original Meeting at 320 px](../evidence/eng-v3-03d-03/rc1/before-meeting-practise.png) · [Corrected Meeting at 320 px](../evidence/eng-v3-03d-03/rc1/after-meeting-practise.png)
+
+Both new mounted regressions failed on the original candidate for the reported reasons and passed on RC1. The original failure output remains available. [Failing baseline tests](../evidence/eng-v3-03d-03/rc1/before-corrections.log) · [Passing RC1 tests](../evidence/eng-v3-03d-03/rc1/final-corrections.log)
+
+## Lesson inventory
+
+The final runtime resolver was run against the generated v3 catalog. Its manifest and packs matched the normal and test site assemblies. A structural comparison against the original inventory found exactly one changed scalar, `agenda-focus.situations[0].uk`. All eight word lessons, five sentence lessons and twelve emphasis situations retain their lesson IDs, choices, answer indices, spelling chunks, IPA, source references and catalog pins. Both compiled browsers checked all twenty Learn views, neutral choices and pre-answer accessibility trees, then selected each correct response with Enter. [Resolved inventory](../evidence/eng-v3-03d-03/rc1/lessons.json) · [Chromium rendered inventory](../evidence/eng-v3-03d-03/rc1/rendered-lessons.json) · [Firefox rendered inventory](../evidence/eng-v3-03d-03/rc1/after-firefox-lessons.json) · [Architecture and sources](../architecture/STRESS-TRAINING.md)
+
+## Verification on RC1
+
+| Executed check | Result |
+| --- | --- |
+| Type checks and regression tests | Root and v1 type checks reported zero errors and warnings. Both correction regressions passed. The focused suite passed 255/255. The complete v3 application suite passed 1,192 selected tests with 19 product skips. [Root diagnostics](../evidence/eng-v3-03d-03/rc1/final-check.log) · [v1 diagnostics](../evidence/eng-v3-03d-03/rc1/final-checkv1.log) · [Focused](../evidence/eng-v3-03d-03/rc1/final-focused.log) · [v3](../evidence/eng-v3-03d-03/rc1/final-v3.log) |
+| Independent diagnostics | All 13 recording-context and timing tests, both Rhythm tests and both Astra Stress context tests passed from their preserved sources. The recording fixtures compared all 2,682 spoken-target identities and revision hashes. [Recording and identities](../evidence/eng-v3-03d-03/rc1/final-independent.log) · [Rhythm](../evidence/eng-v3-03d-03/rc1/final-earlierRhythm.log) · [Stress](../evidence/eng-v3-03d-03/rc1/final-astraStress.log) |
+| Full browser acceptance | Chromium passed 279 checks and Firefox passed 281, including 44 Stress checks each. Both covered the new copy, written progression, keyboard focus, recording-context isolation, Practice, Phonetic Training and Rhythm. [Chromium](../evidence/eng-v3-03d-03/rc1/final-chromium.json) · [Firefox](../evidence/eng-v3-03d-03/rc1/final-firefox.json) |
+| Builds, model and assemblies | Stable, v3 and v1 built successfully. Five pinned Moonshine assets verified. Both site assemblies passed their checks, including hashes for both 14-pack catalogs. [Model](../evidence/eng-v3-03d-03/rc1/final-model.log) · [Normal site](../evidence/eng-v3-03d-03/rc1/final-site.log) · [Test site](../evidence/eng-v3-03d-03/rc1/final-testsite.log) |
+| Release checks | All 109 negative checks and all nine final product gates passed. Promotion and rollback succeeded. Both assemblies matched every byte of the 33-file stable release lock and all 44 v3 build files. All 146 protected source or contract files matched their baseline Git blobs. [Negative checks](../evidence/eng-v3-03d-03/rc1/final-negative.log) · [Gates](../evidence/eng-v3-03d-03/rc1/final-products.log) · [Rehearsal](../evidence/eng-v3-03d-03/rc1/final-rehearsal.log) · [Release hashes](../evidence/eng-v3-03d-03/rc1/release.json) |
+
+In both engines the real pinned Worker recognized the authorized synthetic phrase “I would like to clarify the requirements before we start.” Each engine's prepared PCM matched the independent SHA-256 from its own original samples. Each complete storage trace contained the two committed reference preference edits, with zero writes during attempts or catalog revisions. Both engines rejected the injected unexpected writes before and after the marker. Capture and playback resources closed. [Browser, storage and command evidence](../evidence/eng-v3-03d-03/rc1/verification.json)
+
+**Reused results.** The reviewed Windows stable script suite passed 155/155, the stable application suite passed all 356 selected tests and the v1 suite passed 68/68. RC1 changes v3 instructional text, v3-scoped regressions, a browser acceptance probe and documentation. Those earlier results were reused after authenticating their logs. The builds, type checks, v3 suite, site assemblies, stable artifact comparison and release gates above were executed on RC1. [Original suite evidence and hashes](../evidence/eng-v3-03d-03/rc1/reused-results.json)
+
+## Candidate and preservation
+
+The original 13-file candidate, all 126 evidence entries, the original manifest, Astra’s review and the independent diagnostic directories were verified and copied before any candidate edits. The snapshot is under `.local/03d-03-rc1-original/`. The final preservation check verified its 161 files and rehashed the original evidence, review and diagnostics in place. Both original lesson inventories remain available under the original manifest. [Snapshot inventory](../evidence/eng-v3-03d-03/rc1/original.json) · [Final preservation check](../evidence/eng-v3-03d-03/rc1/preservation-check.json)
+
+The complete candidate contains 14 files relative to the baseline. Six paths differ from the original candidate. The only production edits are in `stress/StressTraining.svelte` and `stress/lessons.ts`. The remaining four paths are `PronunciationPractice.test.ts`, `scripts/acceptance/stress-training.mjs`, the architecture document and this handoff. The inventory gives the exact paths, byte counts and SHA-256 hashes for the complete candidate and its RC1 delta. The Git index is empty. [Candidate inventory](../evidence/eng-v3-03d-03/rc1/candidate.json) · [RC1 evidence manifest](../evidence/eng-v3-03d-03/rc1/manifest.sha256.json)
+
+## Remaining limitations and release gates
+
+The device voice can realize a different pronunciation or sentence emphasis. Learner recordings provide recognized words and descriptive timing. The educational guidance makes no acoustic stress assessment. Existing storage, backup, recovery and ENG-V3-03B rollback contracts remain in force. Both acoustic research NO-GO decisions and the Data Readiness Gate stand. C15 remains open.
+
+Historical Windows evidence retains the seven stable and three v3 Speech Timing failures and the Rhythm pack-recovery timeout under ENG-QA-01. The original failed logs were rehashed. Astra’s observation about focus on a transient Cancel control during recognition remains recorded in the original review. Focused independent re-review is next. Complete standard Linux CI is mandatory on the exact independently reviewed commit before release.
+
+**ENG-V3-03D-03-RC1 — READY FOR INDEPENDENT REVIEW**

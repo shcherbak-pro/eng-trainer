@@ -53,8 +53,11 @@
   import SpeechTiming from './SpeechTiming.svelte';
   import { targetRevisionInput } from './spokenTarget.js';
   import ReferenceControls from './ReferenceControls.svelte';
+  import StressTraining from './stress/StressTraining.svelte';
+  import { STRESS_LESSONS, validLesson, type StressLesson, type StressMode } from './stress/lessons';
+  import { lessonItem, matchesLesson, type CatalogReference } from './lessonReference';
   import RhythmTraining from './rhythm/RhythmTraining.svelte';
-  import { RHYTHM_LESSONS, lessonItem, matchesLesson, thoughtGroups } from './rhythm/lessons';
+  import { RHYTHM_LESSONS, thoughtGroups } from './rhythm/lessons';
   import PhoneticTraining from './phonetic/PhoneticTraining.svelte';
   import { PHONETIC_EXERCISES, type PhoneticWord } from './phonetic/exercises';
   import { browserCaptureEnvironment, createRecorder } from './capture/capture';
@@ -114,7 +117,7 @@
   let variantIndex = 0;
   $: variant = item?.variants[Math.min(variantIndex, item.variants.length - 1)];
   /** One word is asked for: the screen says "word", and the recording is prepared as a word. */
-  type Activity = 'practice' | 'phonetic' | 'rhythm';
+  type Activity = 'practice' | 'phonetic' | 'rhythm' | 'stress';
   let activity: Activity = 'practice';
   $: training = activity === 'phonetic';
   let rhythmId = RHYTHM_LESSONS[0].id;
@@ -153,7 +156,48 @@
     rhythmId = id;
   }
 
+  let stressLesson = STRESS_LESSONS[0];
+  let stressSituation = 0;
+  let stressMode: StressMode = 'learn';
+  let stressPanel: StressTraining;
+  let stressRequest = 0;
+  let verifiedStress = '';
+  let checkingStress = false;
+  $: stressSource = activity === 'stress' ? stressLesson.source : null;
+  $: stressCatalog = stressSource && 'entryId' in stressSource ? stressSource : null;
+  $: stressItem = stressCatalog ? lessonItem(groups, stressCatalog) : undefined;
+  $: stressInput = stressItem ? targetRevisionInput(stressItem.target) : '';
+  $: void verifyStress(stressInput, stressCatalog);
+  $: stressText = stressSource && 'text' in stressSource ? stressSource.text :
+    stressItem && verifiedStress === stressInput ? stressItem.target.text : '';
+  $: stressSentence = stressText && validLesson(stressLesson, stressText) ? stressText : '';
+  $: stressTarget = stressSentence ? stressInput || JSON.stringify(['teaching', stressLesson.id, stressSentence]) : null;
+  $: stressSpeak = activity === 'stress' && stressMode === 'speak' && Boolean(stressTarget);
+
+  async function verifyStress(input: string, source: CatalogReference | null) {
+    const request = ++stressRequest;
+    verifiedStress = '';
+    checkingStress = Boolean(input);
+    if (!input || !source || !stressItem) return;
+    try {
+      if (await matchesLesson(source, stressItem) && request === stressRequest) verifiedStress = input;
+    } catch {
+      // An unverified catalog revision leaves this lesson unavailable.
+    } finally {
+      if (request === stressRequest) checkingStress = false;
+    }
+  }
+
+  function selectStress(lesson: StressLesson, situation: number, mode: StressMode) {
+    if (lesson === stressLesson && situation === stressSituation && mode === stressMode) return;
+    resetExercise();
+    if (lesson !== stressLesson) stressLesson = lesson;
+    stressSituation = situation;
+    stressMode = mode;
+  }
+
   function nextResult(): void {
+    if (activity === 'stress') { stressPanel.nextLesson(); return; }
     if (activity === 'rhythm') {
       selectLesson(RHYTHM_LESSONS[(RHYTHM_LESSONS.indexOf(definition) + 1) % RHYTHM_LESSONS.length].id);
       lessonSelector.focus();
@@ -168,10 +212,10 @@
   let phoneticMode: 'learn' | 'listen' | 'speak' = 'learn';
   let phoneticWord: PhoneticWord = PHONETIC_EXERCISES[0].words[0];
   let nextPhonetic: (() => void) | undefined;
-  $: selectedReference = activity === 'rhythm' ? rhythmItem?.target.text ?? '' : training ? phoneticWord.text : variant?.target.text ?? '';
+  $: selectedReference = activity === 'stress' ? stressSentence : activity === 'rhythm' ? rhythmItem?.target.text ?? '' : training ? phoneticWord.text : variant?.target.text ?? '';
   $: oneWord = training || (activity === 'practice' && variant ? wordCount(variant.target.text) === 1 : false);
-  $: recordingTarget = activity === 'rhythm' ? (parts.length ? rhythmKey : null) : training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
-  $: timingKey = activity === 'rhythm' && parts.length ? JSON.stringify(['rhythm', rhythmId, rhythmKey]) :
+  $: recordingTarget = activity === 'stress' ? stressTarget : activity === 'rhythm' ? (parts.length ? rhythmKey : null) : training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
+  $: timingKey = stressSpeak ? JSON.stringify(['stress', stressLesson.section, stressLesson.id, stressSituation, stressTarget]) : activity === 'rhythm' && parts.length ? JSON.stringify(['rhythm', rhythmId, rhythmKey]) :
     activity === 'practice' && group?.id.startsWith('phrases:') && variant && wordCount(variant.target.text) > 1 ? recordingTarget : null;
   $: timingScope = timingKey ? Symbol() : null;
   // Keep the context through completion or cancellation, while a comparison can still exist.
@@ -189,6 +233,7 @@
     if (activity === next) return;
     resetExercise();
     activity = next;
+    if (next === 'stress') { stressLesson = STRESS_LESSONS[0]; stressSituation = 0; stressMode = 'learn'; }
     phoneticMode = 'learn';
   }
   function phoneticChange(mode: 'learn' | 'listen' | 'speak', word: PhoneticWord): void {
@@ -318,7 +363,7 @@
 
   // The click is the learner's explicit action: the microphone is asked for here and nowhere else.
   function record(): void {
-    if (state.phase !== 'ready' || (activity === 'rhythm' && (!parts.length || rhythmStage !== 'whole'))) return;
+    if (state.phase !== 'ready' || (activity === 'stress' && !stressSpeak) || (activity === 'rhythm' && (!parts.length || rhythmStage !== 'whole'))) return;
     // What the session learns about the text: whether it is one word. Not the word.
     reference.stop();
     recordedFor = { target: recordingTarget, oneWord, timingScope };
@@ -360,6 +405,7 @@
     document.removeEventListener('visibilitychange', onVisibility);
     clearInterval(timer);
     revisionRequest++;
+    stressRequest++;
     unsubscribe();
     forgetReference();
     reference.dispose();
@@ -379,10 +425,16 @@
     <button type="button" aria-pressed={activity === 'practice'} on:click={() => switchActivity('practice')} data-activity="practice">Pronunciation Practice</button>
     <button type="button" aria-pressed={training} on:click={() => switchActivity('phonetic')} data-activity="phonetic">Phonetic Training</button>
     <button type="button" aria-pressed={activity === 'rhythm'} on:click={() => switchActivity('rhythm')} data-activity="rhythm">Rhythm Training</button>
+    <button type="button" aria-pressed={activity === 'stress'} on:click={() => switchActivity('stress')} data-activity="stress">Stress Training</button>
   </div>
 
   {#if training}
     <PhoneticTraining {reference} {referenceState} {busy} onChange={phoneticChange} bind:nextExercise={nextPhonetic} />
+  {:else if activity === 'stress'}
+    <StressTraining bind:this={stressPanel} lesson={stressLesson} situation={stressSituation} mode={stressMode}
+      sentence={stressSentence} translation={stressItem?.translation ?? ''} checking={checkingStress}
+      restriction={stressItem?.variants[0].referenceUnavailable} {reference} {referenceState} {busy}
+      onSelect={selectStress} onRecordingControls={openRecordingControls} />
   {:else if activity === 'rhythm'}
     <section class="panel" aria-labelledby="rhythm-title" data-rhythm>
       <h2 class="panel__title" id="rhythm-title">Rhythm Training</h2>
@@ -598,9 +650,13 @@
     </section>
   {/if}
 
-  {#if (activity === 'practice' && item && group) || (training && phoneticMode === 'speak') || (activity === 'rhythm' && parts.length && rhythmStage === 'whole')}
+  {#if stressSpeak || (activity === 'practice' && item && group) || (training && phoneticMode === 'speak') || (activity === 'rhythm' && parts.length && rhythmStage === 'whole')}
     <section class="panel" aria-labelledby="say-this" bind:this={recordingSection}>
-      <h2 id="say-this" class="panel__title">{activity === 'rhythm' ? 'Record the complete phrase' : 'Say this'}</h2>
+      {#if stressSpeak}
+        <h2 id="say-this" class="panel__title" tabindex="-1">Record the complete sentence</h2>
+      {:else}
+        <h2 id="say-this" class="panel__title">{activity === 'rhythm' ? 'Record the complete phrase' : 'Say this'}</h2>
+      {/if}
 
       {#if activity === 'practice' && item && group}
       <label class="group-choice">
@@ -696,7 +752,7 @@
         {:else if state.phase === 'starting'}
           <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
         {:else if state.phase === 'recording'}
-          <Button variant="primary" size="lg" icon="stop" onClick={() => void session.stop()} data-action="stop">Stop</Button>
+          <Button variant="primary" size="lg" icon="stop" onClick={() => { if (stressSpeak) recordingSection?.querySelector<HTMLElement>('#say-this')?.focus(); void session.stop(); }} data-action="stop">Stop</Button>
           <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
         {:else}
           <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
@@ -765,7 +821,7 @@
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
         <div class="row-actions" data-result-actions>
           <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
-          <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'rhythm' ? 'Next lesson' : 'Next'}</Button>
+          <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'rhythm' || activity === 'stress' ? 'Next lesson' : 'Next'}</Button>
         </div>
       {/if}
       {:else}
