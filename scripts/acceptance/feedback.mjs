@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
 import { installSyntheticCapture, waitForCapture } from './synthetic-capture.mjs';
+import { rhythmBeforeModel, rhythmAfterModel } from './rhythm-training.mjs';
 import { phoneticBeforeModel, phoneticAfterModel } from './phonetic-training.mjs';
 import { checkTiming, checkPreparedPcm, startWriteObservation, storageNegativeControls, validWriteTrace } from './speech-timing.mjs';
 import { checkCatalogRevisions } from './catalog-revisions.mjs';
@@ -66,6 +67,7 @@ await context.addInitScript(({ voices, timingChecks }) => {
   speechSynthesis.getVoices = () => window.__voices;
   window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
   speechSynthesis.speak = utterance => {
+    window.__utterance = utterance;
     window.__speaking = true;
     window.__spoken.push({ text: utterance.text, id: utterance.voice?.voiceURI, local: utterance.voice?.localService, lang: utterance.lang, rate: utterance.rate });
   };
@@ -137,6 +139,7 @@ try {
   await page.goto(`${origin}/eng-trainer/v3/#pronunciation`);
   await phase('no-model');
   facts.browserVersion = browser.version();
+  if (args.includes('--rhythm')) await rhythmBeforeModel({ page, check, requests, out });
   if (args.includes('--phonetic')) await phoneticBeforeModel({ page, check, requests, out });
   check('pre-model-recording-gated', await action('record').count() === 0 && await page.locator('[data-record-unavailable]').isVisible());
   check('voice-and-rate-accessible-labels', await page.getByRole('combobox', { name: 'Reference voice', exact: true }).count() === 1 && await page.getByRole('slider', { name: /Reference speed/ }).count() === 1 && await control('reference-rate').getAttribute('aria-valuetext') === '0.88 times normal speed');
@@ -254,6 +257,7 @@ try {
   check('delayed-handoff-real-worker-returned', ['heard','empty'].includes(facts.attempts.at(-1).result),facts.attempts.at(-1).result);
   check('delayed-handoff-speech-starts-after-collector-connects', facts.attempts.at(-1).fixture.startTime >= facts.attempts.at(-1).fixture.connectedAt && facts.attempts.at(-1).fixture.firstCollector <= facts.attempts.at(-1).fixture.startTime + 0.5 && facts.attempts.at(-1).fixture.completed, facts.attempts.at(-1).fixture);
   await page.evaluate(() => { window.__fixtureConfig = {}; });
+  if (args.includes('--rhythm')) await rhythmAfterModel({ page, check, phase, facts, out });
   if (args.includes('--phonetic')) await phoneticAfterModel({ page, check, phase, out, samples });
   await record('exact', { mode: 'text', text: 'RED red blue!' }, ['matching', 'matching', 'matching']);
   check('original-texts-retained-and-separate', await say() === 'red red blue' && await page.locator('[data-heard-text]').innerText() === 'RED red blue!' && await page.locator('[data-reference] [data-comparison], [data-recognized] [data-comparison]').count() === 0);
@@ -344,7 +348,7 @@ try {
   check('only-samples-and-request-identity-reach-worker', await page.evaluate(() => window.__handed.every(h => h.keys.join() === 'id,samples,type')));
   check('no-external-requests', requests.every(url => url.startsWith(origin) || url.startsWith('blob:')), requests.filter(url => !url.startsWith(origin) && !url.startsWith('blob:')));
   check('no-page-errors', errors.length === 0, errors);
-  if (timingChecks) await checkCatalogRevisions({ context, origin, check, facts });
+  if (timingChecks) await checkCatalogRevisions({ context, origin, check, facts, rhythmChecks: args.includes('--rhythm') });
 } catch (error) {
   facts.failureState = await page.evaluate(() => ({
     phase: document.querySelector('[data-experimental-feature]')?.getAttribute('data-phase'),
