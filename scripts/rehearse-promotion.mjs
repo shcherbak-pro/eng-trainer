@@ -25,7 +25,7 @@ import { build } from 'vite';
 import { REHEARSAL_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
 import { assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
-import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, SPEECH_SCREEN, compareInventory, inventory, readLocks, reportGates, runProductGates } from './product-gates.mjs';
+import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, SPEECH_SCREEN, compareInventory, gateExperimentalBackup, inventory, readLocks, reportGates, runProductGates } from './product-gates.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
 import {
@@ -162,10 +162,9 @@ const releasedCatalog = [
   // ENG-V3-R1A-RC1): in the Backup screen's lazily loaded file and in the recovery writer that it
   // loads, and nowhere else. A route change moves no data and changes no database name.
   const backupFiles = lazy.filter((file) => file.text.includes(BACKUP_SCREEN));
-  const writerFiles = lazy.filter((file) => RECOVERY_WRITER_FILE.test(file.path));
-  const namingOtherStorage = OTHER_STORAGE_TOKENS.flatMap((token) => containing(code, token)).filter((path) => ![...backupFiles, ...writerFiles].some((file) => file.path === path));
-  check(containing(code, 'eng-trainer-v3').length > 0 && backupFiles.length === 1 && writerFiles.length === 1 && namingOtherStorage.length === 0,
-    `experimental-v3 at the root: still uses the database eng-trainer-v3, and reaches the stable database and v1's records in the Backup screen's file and its recovery writer only${namingOtherStorage.length ? ` (also in ${[...new Set(namingOtherStorage)].join(', ')})` : ''}`);
+  const storageProblems = gateExperimentalBackup({ site: promoted, experimentalDir: dir, experimentalFiles: files });
+  check(containing(code, 'eng-trainer-v3').length > 0 && storageProblems.length === 0,
+    `experimental-v3 at the root: backup, recovery and layout storage satisfy the same isolation gate as the preview${storageProblems.length ? ' (' + storageProblems.join('; ') + ')' : ''}`);
   check(html.includes(`<meta name="eng-trainer-product" content="${EXPERIMENTAL_PRODUCT}">`), 'experimental-v3 at the root: the entry page still names its product');
   check(lazy.filter((file) => file.text.includes(SPEECH_SCREEN)).length === 1, 'experimental-v3 at the root: the Pronunciation screen is still a lazily loaded file');
   check(backupFiles.length === 1 && containing(backupFiles, 'eng-trainer-v2').length === 1, 'experimental-v3 at the root: the Backup screen is still a lazily loaded file, and still reads the stable database by its name');

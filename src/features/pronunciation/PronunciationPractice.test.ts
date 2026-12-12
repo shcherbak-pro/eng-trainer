@@ -158,6 +158,34 @@ describeExperimental('Pronunciation screen: practice', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps the active session, playback and focus when layout changes', () => {
+    open();
+    const summary = one('[data-layout-panel="voice"] summary')!;
+    const details = summary.parentElement as HTMLDetailsElement;
+    const calls = [...fake.calls];
+    click(action('listen'));
+    const playbackCalls = [...voice.calls];
+    click(summary);
+    expect(details.open).toBe(true);
+    one('[data-control="reference-rate"]')!.focus();
+    const menu = one('[data-layout-actions]') as HTMLSelectElement;
+    menu.value = 'collapse';
+    menu.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    expect(fake.calls).toEqual(calls);
+    expect(voice.calls).toEqual(playbackCalls);
+    fake.set({ phase: 'recognizing' });
+    expect(action('cancel')!.closest('details')).toBeNull();
+    fake.set({ phase: 'ready', outcome: { kind: 'heard', text: 'Synthetic words', ...TIMING } });
+    expect(one('[data-layout-panel="transcript"]')!.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    click(action('next'));
+    expect(one('[data-layout-panel="transcript"] summary')?.textContent ?? '').not.toContain('Synthetic words');
+    localStorage.removeItem('eng-trainer.v3.pronunciation.layout.v1.practice');
+  });
+
   it('the reference card shows the phrase, its transcription and its translation from the learning material', () => {
     open();
     topic(vocabulary.id);

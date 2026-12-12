@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disclosure from '../Disclosure.svelte';
   import { onDestroy } from 'svelte';
   import Button from '../../../shared/ui/Button.svelte';
   import { normalizeTargetText } from '../spokenTarget.js';
@@ -106,12 +107,14 @@
           <div class="row syllables" aria-hidden="true">{#each lesson.syllables as syllable, i}<span class:emphasis={i === lesson.primary}>{syllable}</span>{/each}</div>
           <p data-stress-guide>Primary stress falls on syllable {lesson.primary + 1} of {lesson.syllables.length}. Its spelling cue is “{lesson.syllables[lesson.primary]}”.
             For unstressed syllables in this reading, use {lesson.syllables.filter((_, i) => i !== lesson.primary).join(' and ')}.</p>
-          <p>General American <span translate="no">{lesson.ipa}</span></p>
-          <p>{lesson.cue}</p>
+          <Disclosure panel="explanation" label="Pronunciation notes">
+            <p>General American <span translate="no">{lesson.ipa}</span></p>
+            <p>{lesson.cue}</p>
+          </Disclosure>
         {/if}
       {:else if focus && mode !== 'practise'}
         <p data-stress-guide>Suggested emphasis for this situation: <strong>{focus.word}</strong>.</p>
-        <p lang="uk">{focus.uk}</p>
+        <Disclosure panel="explanation" label="Situation meaning"><p lang="uk">{focus.uk}</p></Disclosure>
       {/if}
     </div>
     {#if mode === 'practise'}
@@ -143,10 +146,10 @@
     {:else if focus}
       <p>Try the other situation with the same words. A different context can suggest a different focus.</p>
     {/if}
-    <details><summary>Lesson sources</summary>
+    <Disclosure panel="sources" label="Lesson sources">
       {#if lesson.section === 'word'}<p>Pronunciation and sense checked against the US entry for “{lesson.word}” in Cambridge Dictionary (Cambridge University Press). The dictionary retains its copyright. This guide uses original explanations and broad American IPA.</p>{/if}
       <p>Contexts and teaching cues by Eng Trainer. Catalog references retain their existing content notices. Playback uses your device’s local English voice.</p>
-    </details>
+    </Disclosure>
   {/if}
 </section>
 

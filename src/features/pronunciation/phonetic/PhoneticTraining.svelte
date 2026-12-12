@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disclosure from '../Disclosure.svelte';
   import { onDestroy, onMount, tick } from 'svelte';
   import Button from '../../../shared/ui/Button.svelte';
   import ReferenceControls from '../ReferenceControls.svelte';
@@ -93,7 +94,6 @@
 
 <section class="panel phonetic" aria-labelledby="phonetic-title" data-phonetic data-mode={mode}>
   <h2 id="phonetic-title" class="panel__title">Phonetic Training</h2>
-  <p>Explore a sound contrast, identify a reference word, then practise saying it. These exercises do not assess your pronunciation.</p>
   <label class="lesson-choice">Sound contrast
     <select value={lessonIndex} on:change={(event) => change(mode, Number(event.currentTarget.value), 0)} data-control="phonetic-lesson">
       {#each PHONETIC_EXERCISES as option, index (option.id)}<option value={index}>{option.words[0].text} / {option.words[1].text}</option>{/each}
@@ -162,12 +162,12 @@
   {#if referenceState.speaking}<Button onClick={() => { generation++; reference.stop(); played = false; playbackMessage = mode === 'listen' ? 'Playback stopped. Replay to choose an answer.' : 'Playback stopped.'; }} data-action="phonetic-stop">Stop playback</Button>{/if}
   {#if mode !== 'listen' || answer !== null || unclear}
     <div data-contrast-guidance>
-      <h3>{lesson.contrast}</h3>
-      <p>{lesson.guidance}</p>
-      <p>{lesson.note}</p>
-      <p class="muted">{lesson.accent}</p>
-      <details class="lesson-attribution" data-phonetic-attribution>
-        <summary>Sources and lesson licence</summary>
+      <Disclosure panel="explanation" label="Sound contrast" summary={lesson.contrast}>
+        <p>{lesson.guidance}</p>
+        <p>{lesson.note}</p>
+        <p class="muted">{lesson.accent}</p>
+      </Disclosure>
+      <Disclosure panel="sources" label="Sources and lesson licence" data-phonetic-attribution>
         <p>The phonetic lesson text, including adapted IPA and Ukrainian meanings, guidance and examples, is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Attribution: Wiktionary contributors and Eng Trainer lesson authors. This notice applies to these lessons.</p>
         <ul>
           {#each lesson.words as word}
@@ -179,7 +179,7 @@
           {/each}
         </ul>
         <p>Adaptations: IPA normalized to broad General American; one Ukrainian sense selected and stress marks omitted. Guidance, contrast notes and examples were written for these lessons. No dictionary audio is included.</p>
-      </details>
+      </Disclosure>
     </div>
   {/if}
   <div class="actions">

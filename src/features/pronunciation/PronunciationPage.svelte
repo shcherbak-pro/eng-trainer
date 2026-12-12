@@ -1,48 +1,8 @@
 <script lang="ts">
-  /**
-   * The Pronunciation screen of the experimental product (ENG-V3-02, stage A). Since
-   * ENG-V3-PREVIEW-01 it is published as a test preview, at a public address.
-   *
-   * The screen opens with what a tester must know first: that this is an experimental
-   * version, what a result is and is not, and the first-use guidance (browser profile and
-   * backup, the size of the download, the microphone, the tested browsers, the known
-   * limits, and where to report a problem).
-   *
-   * The learner picks a phrase, records it and reads what the recognizer heard. The
-   * recognizer is a downloaded model that runs on this device. A separate comparison
-   * aligns written words. Recordings and results are not saved; nothing is scored or marked as learned.
-   *
-   * Storage (ENG-V3-R1B). The model shares the browser's storage for this site with the
-   * learning data of every version. So this screen says what the browser reports about
-   * that storage, what the model cache holds, and it asks before a download: the numbers,
-   * what a browser may do with a site's data, and the backup file as the only protection.
-   * It removes nothing but the model's own files, and only when asked to.
-   *
-   * Two controls, two requests (ENG-V3-R1B-RC1). "Load" asks the session to load what is
-   * installed, which can start no download. "Download" opens the question, and only its
-   * confirmation asks the session to install. What is offered follows the cache each time
-   * it is read. The numbers are the browser's estimate: the screen says that they are
-   * approximate and that nothing is reserved.
-   *
-   * Speech input (ENG-V3-02A-R2). The screen names the microphone that is recorded, by the
-   * label of its track, and lets the learner choose one where the browser lists them. While
-   * a recording runs it shows the level of the sound that arrives: that there is sound, not
-   * how good it is. After a recording it tells four things apart: no speech was found, the
-   * recognizer gave no words, the recognition did not work, and a text. It says how long
-   * the recording was, how much of it the recognizer got, and how long the recognizer took.
-   *
-   * Practice (ENG-V3-03A). What is to be said stands in one card, the reference: the text, the
-   * transcription and the translation that the learning material has for exactly that text, and
-   * a control that reads it aloud with a voice of this device. What the recognizer heard stands
-   * in another card, under its own heading. ENG-V3-03B adds a separate text comparison;
-   * there is no mark and no number for a pronunciation. An entry with several spoken
-   * forms, such as an irregular verb, offers each form by itself. Under a result there are two
-   * ways on: the same text again, or the next one.
-   *
-   * This folder is experimental-only. The single way in is the guarded dynamic import
-   * in App.svelte, so the stable build contains neither this module nor a request for it.
-   */
-  import { afterUpdate, onDestroy, onMount, tick } from 'svelte';
+  import { afterUpdate, onDestroy, onMount, setContext, tick } from 'svelte';
+  import { writable } from 'svelte/store';
+  import Disclosure from './Disclosure.svelte';
+  import { layoutContext, layoutNames, layouts, type LayoutActivity } from './layoutPreferences';
   import type { ContentCatalog } from '../../content/catalog';
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
@@ -157,6 +117,17 @@
   }
 
   let stressLesson = STRESS_LESSONS[0];
+  const layoutActivity = writable<LayoutActivity>('practice');
+  setContext(layoutContext, layoutActivity);
+  let scope: LayoutActivity;
+  $: scope = activity === 'stress' ? (stressLesson.section === 'word' ? 'word-stress' : 'sentence-stress') : activity;
+  $: { layouts.hydrate(scope); layoutActivity.set(scope); }
+
+  function applyLayout(select: HTMLSelectElement) {
+    if (select.value === 'reset') layouts.change(scope, 'reset');
+    else layouts.change(scope, 'all', select.value === 'expand');
+    select.value = '';
+  }
   let stressSituation = 0;
   let stressMode: StressMode = 'learn';
   let stressPanel: StressTraining;
@@ -384,6 +355,7 @@
   }
 
   onMount(() => {
+    window.addEventListener('storage', layouts.listen);
     void session.init();
     document.addEventListener('visibilitychange', onVisibility);
     timer = setInterval(() => {
@@ -403,6 +375,7 @@
 
   onDestroy(() => {
     document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('storage', layouts.listen);
     clearInterval(timer);
     revisionRequest++;
     stressRequest++;
@@ -415,17 +388,22 @@
 </script>
 
 <div class="page-stack" data-experimental-feature="pronunciation-prototype" data-phase={state.phase}>
-  <Notice tone="info" title="Experimental v3: a test preview" role="none">
-    <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
-    <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere.</p>
-    <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
-  </Notice>
+  <div class="activity-tools">
+    <div class="segmented activities" role="group" aria-label="Pronunciation activity">
+      <button type="button" aria-pressed={activity === 'practice'} on:click={() => switchActivity('practice')} data-activity="practice">Practice</button>
+      <button type="button" aria-pressed={training} on:click={() => switchActivity('phonetic')} data-activity="phonetic">Phonetic Training</button>
+      <button type="button" aria-pressed={activity === 'rhythm'} on:click={() => switchActivity('rhythm')} data-activity="rhythm">Rhythm Training</button>
+      <button type="button" aria-pressed={activity === 'stress'} on:click={() => switchActivity('stress')} data-activity="stress">Stress Training</button>
+    </div>
 
-  <div class="segmented" role="group" aria-label="Pronunciation activity">
-    <button type="button" aria-pressed={activity === 'practice'} on:click={() => switchActivity('practice')} data-activity="practice">Pronunciation Practice</button>
-    <button type="button" aria-pressed={training} on:click={() => switchActivity('phonetic')} data-activity="phonetic">Phonetic Training</button>
-    <button type="button" aria-pressed={activity === 'rhythm'} on:click={() => switchActivity('rhythm')} data-activity="rhythm">Rhythm Training</button>
-    <button type="button" aria-pressed={activity === 'stress'} on:click={() => switchActivity('stress')} data-activity="stress">Stress Training</button>
+    <label class="layout-action">Layout for {layoutNames[scope]}
+      <select on:change={event => applyLayout(event.currentTarget)} data-layout-actions>
+        <option value="">Layout actions…</option>
+        <option value="expand">Expand all optional panels</option>
+        <option value="collapse">Collapse all optional panels</option>
+        <option value="reset">Reset layout to defaults</option>
+      </select>
+    </label>
   </div>
 
   {#if training}
@@ -450,202 +428,6 @@
         {/key}
       {:else}
         <p role="status">{checkingLesson ? 'Checking the lesson reference…' : 'This lesson is unavailable for the current catalog revision. Choose another lesson.'}</p>
-      {/if}
-    </section>
-  {/if}
-
-  <section class="panel" aria-labelledby="first-use" data-first-use>
-    <h2 id="first-use" class="panel__title">Before you start</h2>
-    <ul class="guide">
-      <li data-guide="profile"><strong>Browser profile.</strong> For the first tests, use a separate browser profile. This version shares the browser's storage for this site with the stable version and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
-      <li data-guide="model"><strong>Speech model.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time.</li>
-      <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
-      <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
-      <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. A single short word is recognized less often than a phrase: the result may be empty, or a word that sounds similar. Record again: it is not a result about you.</li>
-      <li data-guide="report"><strong>Report a problem.</strong> <a href={REPORT_ADDRESS} target="_blank" rel="noopener noreferrer" data-guide-link="report">Open an issue on GitHub</a> (the link leaves this site). Name the browser and its version, the device and the microphone, the phrase, and what this screen showed. Leave out personal data.</li>
-    </ul>
-  </section>
-
-  <section class="panel" aria-labelledby="speech-model">
-    <h2 id="speech-model" class="panel__title" tabindex="-1">Speech model</h2>
-    <div aria-live="polite" data-model-state>
-      {#if state.phase === 'checking'}
-        <p>Checking the speech model…</p>
-      {:else if state.phase === 'unsupported'}
-        <p>Recording is not available here. {state.notice}</p>
-      {:else if state.phase === 'installing'}
-        <p>Downloading and checking the speech model…</p>
-        <progress max={state.progress?.total ?? 1} value={state.progress?.loaded ?? 0} aria-label="Download of the speech model"></progress>
-        <p class="muted">{megabytes(state.progress?.loaded ?? 0)} of {megabytes(state.progress?.total ?? TOTAL_BYTES)} MB</p>
-      {:else if state.phase === 'loading'}
-        <p>Loading the speech model…</p>
-      {:else if state.phase === 'no-model' && state.installed && filesDamaged}
-        <p>The files of the speech model in this browser are damaged. They are not used. Remove them, then download the model again.</p>
-      {:else if state.phase === 'no-model' && state.installed}
-        <p>The speech model is in this browser. Load it to record.</p>
-      {:else if state.phase === 'no-model' && installation?.state === 'incomplete'}
-        <p>This browser holds {installation.files} {installation.files === 1 ? 'file' : 'files'} ({megabytes(installation.bytes)} MB) of a download that did not finish. They are not used.{state.downloadOffered ? ' A new download replaces them.' : ''}</p>
-      {:else if state.phase === 'no-model' && installation?.state === 'damaged'}
-        <p>The speech model in this browser is damaged, so it is not used.{state.downloadOffered ? ' A new download replaces it.' : ''}</p>
-      {:else if state.phase === 'no-model' && state.downloadOffered}
-        <p>Recording needs a speech model of {megabytes(state.downloadBytes)} MB ({state.downloadBytes.toLocaleString('en-US')} bytes). It is downloaded once from this site, checked file by file and kept in this browser.</p>
-      {:else if state.phase === 'no-model'}
-        <p>This page does not offer a model download, so recording is not available here.</p>
-      {:else}
-        <p>The speech model is loaded.</p>
-      {/if}
-    </div>
-
-    {#if state.notice && state.phase === 'no-model'}
-      <Notice tone="error" title="The speech model is not loaded"><p>{state.notice}</p></Notice>
-    {/if}
-
-    {#if state.fileProblems && settled}
-      {#if filesDamaged}
-        <Notice tone="error" title="The installed files are not the expected ones" role="none">
-          <ul data-file-problems>
-            {#each state.fileProblems as problem}<li>{problem}</li>{/each}
-          </ul>
-          {#if state.phase === 'ready'}
-            <p data-files-loaded-note>The model that is loaded now was checked when it was read. It cannot be loaded again from these files: remove them, then download the model again.</p>
-          {/if}
-        </Notice>
-      {:else}
-        <p role="status" data-files-checked>Checked now: every installed file is the expected one, by its size and its SHA-256.</p>
-      {/if}
-    {/if}
-
-    {#if canOffer && capacity && capacity.state !== 'sufficient'}
-      <Notice tone="warning" title="The model cannot be downloaded now" role="none">
-        {#if capacity.state === 'insufficient'}
-          <p data-capacity-reason>The browser estimates {size(capacity.free)} of free storage for this site. A download asks for {size(capacity.need.total)}, so {size(capacity.shortBy)} are missing.</p>
-        {:else}
-          <p data-capacity-reason>{capacity.reason} Without an estimate the model is not downloaded.</p>
-        {/if}
-        <p>Your learning data is not changed. Do not clear the data of this site to make room: that would remove your learning data too.</p>
-      </Notice>
-    {:else if canOffer && !storage}
-      <Notice tone="warning" title="The model cannot be downloaded now" role="none">
-        <p data-capacity-reason>The browser's storage could not be asked, so there is no estimate to decide on.</p>
-      </Notice>
-    {/if}
-
-    {#if settled && storage && !storage.canCoordinate}
-      <Notice tone="warning" title="The speech model cannot be downloaded or removed in this browser" role="none">
-        <p data-no-coordination>This browser has no way to make sure that only one tab changes the speech model at a time. Without that, one tab could remove files that another tab has just stored. So nothing is downloaded and nothing is removed here.{state.installed ? ' The model that is in this browser can still be loaded.' : ''}</p>
-      </Notice>
-    {/if}
-
-    <div class="model-actions">
-      {#if state.phase === 'no-model' && state.installed && !filesDamaged}
-        <Button variant="primary" onClick={() => void session.prepare()} data-action="load-model">Load the speech model</Button>
-      {:else if canOffer && coordinated && capacity?.state === 'sufficient'}
-        <Button variant="primary" icon="download" onClick={() => void askToInstall()} data-action="install-model">Download and install ({megabytes(state.downloadBytes)} MB)</Button>
-      {:else if canOffer && coordinated}
-        <Button onClick={() => void session.refreshStorage()} data-action="check-storage">Check the storage again</Button>
-      {:else if state.phase === 'installing' || state.phase === 'loading'}
-        <Button onClick={() => session.cancelPrepare()} data-action="cancel-install">Cancel</Button>
-      {/if}
-      {#if settled && coordinated && state.installed && !filesDamaged}
-        <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="delete-model">Delete downloaded model</Button>
-      {:else if settled && coordinated && leftovers}
-        <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="remove-model-files">Remove these files</Button>
-      {/if}
-    </div>
-    {#if settled && coordinated && (state.installed || leftovers)}
-      <p class="muted">Removing deletes the files of the speech model and nothing else. Learning data, settings and the other versions stay as they are.</p>
-    {/if}
-
-    <dl class="facts">
-      <dt>Model</dt>
-      <dd data-model-fact="model">{MODEL.name} ({MODEL.repository}, revision {MODEL.revision.slice(0, 12)}, {MODEL.licence})</dd>
-      <dt>Runtime</dt>
-      <dd data-model-fact="runtime">{RUNTIME.package} {RUNTIME.version}, WebAssembly, one thread ({RUNTIME.licence})</dd>
-      <dt>Licences</dt>
-      <dd data-model-fact="licences">
-        {#each LICENCE_NOTICES as notice, index (notice.id)}{index > 0 ? ' · ' : ''}<a href={notice.href} target="_blank" rel="noopener" data-licence={notice.id}>{notice.label}</a>{/each}
-        <p><a href={CONTENT_LICENCES_URL} data-content-licences>Learning content sources and licences: CMUdict and Wiktionary</a></p>
-      </dd>
-    </dl>
-  </section>
-
-  {#if settled && (storage || installation)}
-    <section class="panel" aria-labelledby="model-storage" data-storage-panel data-capacity={capacity?.state ?? 'unread'} data-persistence={storage?.persistence ?? 'unread'} data-installation={installation?.state ?? 'unread'}>
-      <h2 id="model-storage" class="panel__title">Storage in this browser</h2>
-      <p>Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of the stable version and of the previous version (v1), and the speech model. The browser limits that storage as a whole. When a browser removes a site's data, it removes all of it.</p>
-      <dl class="facts" aria-live="polite">
-        {#if capacity && capacity.state !== 'unknown'}
-          <dt>Used by this site</dt>
-          <dd data-storage-fact="usage">{size(capacity.usage)} of {size(capacity.quota)}, by the browser's estimate, all versions together</dd>
-          <dt>Free</dt>
-          <dd data-storage-fact="free">{size(capacity.free)}</dd>
-        {:else}
-          <dt>Used by this site</dt>
-          <dd data-storage-fact="usage">Not known. {capacity ? capacity.reason : 'The browser could not be asked.'}</dd>
-        {/if}
-        {#if capacity}
-          <dt>A download asks for</dt>
-          <dd data-storage-fact="need">{size(capacity.need.total)} of free storage, by the browser's estimate: {size(capacity.need.files)} for the files, {size(capacity.need.verifying)} while a file is being stored, and {size(capacity.need.reserve)} of headroom for learning data</dd>
-        {/if}
-        <dt>Speech model here</dt>
-        <dd data-storage-fact="installation">
-          {#if !installation}
-            Not known: the model's files could not be looked at.
-          {:else if installation.state === 'installed'}
-            Installed, {megabytes(installation.bytes)} MB. Complete by the list of files and their sizes.
-          {:else if installation.state === 'incomplete'}
-            {installation.files} {installation.files === 1 ? 'file' : 'files'} of a download that did not finish, {megabytes(installation.bytes)} MB. Never used.
-          {:else if installation.state === 'damaged'}
-            Damaged, {megabytes(installation.bytes)} MB: {installation.problems.join('; ')}. Never used.
-          {:else}
-            Not in this browser.
-          {/if}
-          {#if installation && installation.otherBytes > 0}
-            <span data-storage-fact="other-version">Also {megabytes(installation.otherBytes)} MB of another version of the model, which this build does not use.</span>
-          {/if}
-          {#if state.phase === 'ready' && installation && installation.state !== 'installed'}
-            <span data-storage-fact="in-memory">The model that is loaded now stays in memory until you leave this screen. It cannot be loaded again without a new download.</span>
-          {/if}
-        </dd>
-        <dt>Kept by the browser</dt>
-        <dd data-storage-fact="persistence">
-          {#if storage?.persistence === 'persistent'}
-            The browser says that it will not remove this site's data by itself.
-          {:else if storage?.persistence === 'best-effort'}
-            The browser may remove this site's data by itself, for example when the device runs low on storage.
-          {:else}
-            This browser does not say whether it may remove this site's data by itself. Assume that it may.
-          {/if}
-        </dd>
-      </dl>
-
-      {#if capacity}
-        <p data-estimate-limits>These numbers are the browser's estimate. They are approximate, and the trainer cannot reserve storage. A download that succeeds does not mean that {size(capacity.need.reserve)} are left afterwards. A later save of learning data, or a recovery from a backup, can still be refused for lack of room.</p>
-      {/if}
-
-      {#if storage?.answer === 'granted'}
-        <p role="status" data-persistence-answer="granted">The browser agreed to keep this site's data. That is not a backup.</p>
-      {:else if storage?.answer === 'declined'}
-        <p role="status" data-persistence-answer="declined">The browser did not agree. Some browsers decide this by themselves, without asking you. Nothing changed.</p>
-      {:else if storage?.answer === 'unsupported'}
-        <p role="status" data-persistence-answer="unsupported">This browser cannot be asked to keep this site's data.</p>
-      {:else if storage?.answer === 'failed'}
-        <p role="status" data-persistence-answer="failed">The browser could not be asked. Nothing changed.</p>
-      {/if}
-
-      <p data-not-a-backup>None of this is a backup. Whatever the browser says, the data of this site is lost when the site's data is cleared, with the browser profile, and with the device. Only a backup file that is kept outside this browser protects your learning data. <a href="#backup" data-action="open-backup">Open the Backup screen</a></p>
-
-      <div class="model-actions">
-        <Button size="sm" onClick={() => void session.refreshStorage()} data-action="refresh-storage">Read again</Button>
-        {#if installation?.state === 'installed' && !filesDamaged}
-          <Button size="sm" disabled={state.working !== null} busy={state.working === 'files'} onClick={() => void session.checkFiles()} data-action="check-files">{state.working === 'files' ? 'Checking the files…' : 'Check the installed files'}</Button>
-        {/if}
-        {#if storage?.canAskForPersistence && storage.persistence !== 'persistent'}
-          <Button size="sm" disabled={state.askingPersistence} onClick={askForPersistence} data-action="ask-persistence">{state.askingPersistence ? 'Waiting for the browser’s answer…' : 'Ask the browser to keep this site’s data'}</Button>
-        {/if}
-      </div>
-      {#if state.askingPersistence}
-        <p class="muted" role="status">The browser may be asking you now. Everything else on this screen keeps working.</p>
       {/if}
     </section>
   {/if}
@@ -686,7 +468,6 @@
         {#if item.source}
           <p class="muted" data-target-source>From: <span lang="en" translate="no">{item.source}</span>{#if item.sourceTranscription}{' '}<span class="ipa" translate="no" data-source-transcription>{item.sourceTranscription}</span>{/if}{#if item.sourceTranslation}{' · '}<span lang="uk" data-source-translation>{item.sourceTranslation}</span>{/if}</p>
         {/if}
-        <ReferenceControls {referenceState} {busy} />
         <div class="row-actions">
           {#if referenceState.availability === 'ready'}
             <Button size="sm" icon="listen" onClick={listen} disabled={busy || Boolean(variant.referenceUnavailable)} aria-describedby={variant.referenceUnavailable ? 'reference-unavailable' : undefined} data-action="listen">{referenceState.speaking ? 'Listen again' : 'Listen'}</Button>
@@ -697,6 +478,7 @@
           <Button size="sm" onClick={() => step(-1)} disabled={busy} data-action="previous">Previous</Button>
           <Button size="sm" onClick={() => step(1)} disabled={busy} data-action="next">Next</Button>
         </div>
+        <ReferenceControls {referenceState} {busy} />
         {#if variant.referenceUnavailable}
           <p class="muted" id="reference-unavailable" data-reference-unavailable>{variant.referenceUnavailable}</p>
         {/if}
@@ -783,15 +565,17 @@
 
       <div aria-live="polite" data-outcome={state.outcome?.kind ?? 'none'}>
         {#if state.outcome?.kind === 'heard'}
-          <div class="heard" data-recognized>
-            <p class="heard__label">The recognizer heard:</p>
-            <p class="heard__text" lang="en" translate="no" data-heard-text>{state.outcome.text}</p>
-            <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
-            <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
-          </div>
-          {#if !busy && (activity !== 'rhythm' || !guidanceHidden)}
-            <RecognitionComparison reference={selectedReference} recognized={state.outcome.text} />
-          {/if}
+          <Disclosure panel="transcript" label="Transcript and word comparison" summary="Recognized words available">
+            <div class="heard" data-recognized>
+              <p class="heard__label">The recognizer heard:</p>
+              <p class="heard__text" lang="en" translate="no" data-heard-text>{state.outcome.text}</p>
+              <p class="muted" data-timing>{oneDecimal(state.outcome.recordedSeconds)} s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in {oneDecimal(state.outcome.elapsedMs / 1000)} s.</p>
+              <p class="muted">A recognizer can mishear correct speech, and it can also turn a mispronounced word into the expected one. A difference is not a mistake, and a match is not a proof.</p>
+            </div>
+            {#if !busy && (activity !== 'rhythm' || !guidanceHidden)}
+              <RecognitionComparison reference={selectedReference} recognized={state.outcome.text} />
+            {/if}
+          </Disclosure>
         {:else if state.outcome?.kind === 'empty'}
           <div class="heard" data-recognized>
             <p class="heard__label">The recognizer gave no words:</p>
@@ -815,7 +599,9 @@
       </div>
 
       {#if timingScope && state.outcome}
-        <SpeechTiming result={state.outcome} />
+        <Disclosure panel="timing" label="Speech Timing" summary={state.outcome.speechTiming?.energy ? 'Signal measurements available' : 'Limited measurements'}>
+          <SpeechTiming result={state.outcome} />
+        </Disclosure>
       {/if}
       {#if state.outcome && state.phase === 'ready'}
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
@@ -825,31 +611,242 @@
         </div>
       {/if}
       {:else}
-        <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read the learning material and play eligible references without installing or loading the model. Use the model controls above when you want to record.</p>
+        <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read and listen now.</p>
       {/if}
     </section>
   {:else if activity === 'practice'}
     <section class="panel"><p>There is no phrase to record in the current learning material.</p></section>
   {/if}
 
-  <section class="panel" aria-labelledby="experimental-build">
-    <h2 id="experimental-build" class="panel__title">About this build</h2>
-    <p>This is the experimental version of the trainer, published as a test preview. It keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
-    <dl class="facts">
-      <dt>Product</dt>
-      <dd data-build-fact="product">{__ENG_PRODUCT__}</dd>
-      <dt>Browser database</dt>
-      <dd data-build-fact="database">{__ENG_DATABASE__}</dd>
-    </dl>
+  <p class="privacy-note">Speech stays on this device. Recognition shows the words the model heard. It does not measure pronunciation.</p>
+  <section class="panel" aria-labelledby="speech-model">
+    <h2 id="speech-model" class="panel__title" tabindex="-1">Speech model</h2>
+    <div aria-live="polite" data-model-state>
+      {#if state.phase === 'checking'}
+        <p>Checking the speech model…</p>
+      {:else if state.phase === 'unsupported'}
+        <p>Recording is not available here. {state.notice}</p>
+      {:else if state.phase === 'installing'}
+        <p>Downloading and checking the speech model…</p>
+        <progress max={state.progress?.total ?? 1} value={state.progress?.loaded ?? 0} aria-label="Download of the speech model"></progress>
+        <p class="muted">{megabytes(state.progress?.loaded ?? 0)} of {megabytes(state.progress?.total ?? TOTAL_BYTES)} MB</p>
+      {:else if state.phase === 'loading'}
+        <p>Loading the speech model…</p>
+      {:else if state.phase === 'no-model' && state.installed && filesDamaged}
+        <p>The files of the speech model in this browser are damaged. They are not used. Remove them, then download the model again.</p>
+      {:else if state.phase === 'no-model' && state.installed}
+        <p>The speech model is in this browser. Load it to record.</p>
+      {:else if state.phase === 'no-model' && installation?.state === 'incomplete'}
+        <p>This browser holds {installation.files} {installation.files === 1 ? 'file' : 'files'} ({megabytes(installation.bytes)} MB) of a download that did not finish. They are not used.{state.downloadOffered ? ' A new download replaces them.' : ''}</p>
+      {:else if state.phase === 'no-model' && installation?.state === 'damaged'}
+        <p>The speech model in this browser is damaged, so it is not used.{state.downloadOffered ? ' A new download replaces it.' : ''}</p>
+      {:else if state.phase === 'no-model' && state.downloadOffered}
+        <p>Recording needs a speech model of {megabytes(state.downloadBytes)} MB ({state.downloadBytes.toLocaleString('en-US')} bytes). It is downloaded once from this site, checked file by file and kept in this browser.</p>
+      {:else if state.phase === 'no-model'}
+        <p>This page does not offer a model download, so recording is not available here.</p>
+      {:else}
+        <p>The speech model is loaded.</p>
+      {/if}
+    </div>
+
+    {#if state.notice && state.phase === 'no-model'}
+      <Notice tone="error" title="The speech model is not loaded"><p>{state.notice}</p></Notice>
+    {/if}
+
+    {#if state.fileProblems && settled}
+      {#if filesDamaged}
+        <Notice tone="error" title="The installed files are not the expected ones" role="none">
+          <ul data-file-problems>
+            {#each state.fileProblems as problem}<li>{problem}</li>{/each}
+          </ul>
+          {#if state.phase === 'ready'}
+            <p data-files-loaded-note>The model that is loaded now was checked when it was read. It cannot be loaded again from these files: remove them, then download the model again.</p>
+          {/if}
+        </Notice>
+      {:else}
+        <p role="status" data-files-checked>Checked now: every installed file is the expected one, by its size and its SHA-256.</p>
+      {/if}
+    {/if}
+
+    {#if canOffer && capacity && capacity.state !== 'sufficient'}
+      <Notice tone="warning" title="The model cannot be downloaded now" role="none">
+        {#if capacity.state === 'insufficient'}
+          <p data-capacity-reason>The browser estimates {size(capacity.free)} of free storage for this site. A download asks for {size(capacity.need.total)}, so {size(capacity.shortBy)} are missing.</p>
+        {:else}
+          <p data-capacity-reason>{capacity.reason} Without an estimate the model is not downloaded.</p>
+        {/if}
+        <p>Your learning data is not changed. Do not clear the data of this site to make room: that would remove your learning data too.</p>
+      </Notice>
+    {:else if canOffer && !storage}
+      <Notice tone="warning" title="The model cannot be downloaded now" role="none">
+        <p data-capacity-reason>The browser's storage could not be asked, so there is no estimate to decide on.</p>
+      </Notice>
+    {/if}
+
+    {#if settled && storage && !storage.canCoordinate}
+      <Notice tone="warning" title="The speech model cannot be downloaded or removed in this browser" role="none">
+        <p data-no-coordination>This browser has no way to make sure that only one tab changes the speech model at a time. Without that, one tab could remove files that another tab has just stored. So nothing is downloaded and nothing is removed here.{state.installed ? ' The model that is in this browser can still be loaded.' : ''}</p>
+      </Notice>
+    {/if}
+
+    <div class="model-actions">
+      {#if state.phase === 'no-model' && state.installed && !filesDamaged}
+        <Button variant="primary" onClick={() => void session.prepare()} data-action="load-model">Load the speech model</Button>
+      {:else if canOffer && coordinated && capacity?.state === 'sufficient'}
+        <Button variant="primary" icon="download" onClick={() => void askToInstall()} data-action="install-model">Download and install ({megabytes(state.downloadBytes)} MB)</Button>
+      {:else if canOffer && coordinated}
+        <Button onClick={() => void session.refreshStorage()} data-action="check-storage">Check the storage again</Button>
+      {:else if state.phase === 'installing' || state.phase === 'loading'}
+        <Button onClick={() => session.cancelPrepare()} data-action="cancel-install">Cancel</Button>
+      {/if}
+    </div>
+    {#if settled && coordinated && leftovers && (!state.installed || filesDamaged)}
+      <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="remove-model-files">Remove these files</Button>
+    {/if}
+    <Disclosure panel="model" label="Model, storage and licences"
+      summary={modelLoaded ? 'Loaded' : state.phase === 'no-model' ? (filesDamaged ? 'Repair required' : state.installed ? 'Load required' : 'Installation required') : ''}>
+      <div class="model-actions">
+        {#if settled && coordinated && state.installed && !filesDamaged}
+          <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="delete-model">Delete downloaded model</Button>
+        {/if}
+      </div>
+      {#if settled && coordinated && (state.installed || leftovers)}
+        <p class="muted">Removing deletes the files of the speech model and nothing else. Learning data, settings and the other versions stay as they are.</p>
+      {/if}
+
+      <dl class="facts">
+        <dt>Model</dt>
+        <dd data-model-fact="model">{MODEL.name} ({MODEL.repository}, revision {MODEL.revision.slice(0, 12)}, {MODEL.licence})</dd>
+        <dt>Runtime</dt>
+        <dd data-model-fact="runtime">{RUNTIME.package} {RUNTIME.version}, WebAssembly, one thread ({RUNTIME.licence})</dd>
+        <dt>Licences</dt>
+        <dd data-model-fact="licences">
+          {#each LICENCE_NOTICES as notice, index (notice.id)}{index > 0 ? ' · ' : ''}<a href={notice.href} target="_blank" rel="noopener" data-licence={notice.id}>{notice.label}</a>{/each}
+          <p><a href={CONTENT_LICENCES_URL} data-content-licences>Learning content sources and licences: CMUdict and Wiktionary</a></p>
+        </dd>
+      </dl>
+
+      {#if settled && (storage || installation)}
+        <section aria-labelledby="model-storage" data-storage-panel data-capacity={capacity?.state ?? 'unread'} data-persistence={storage?.persistence ?? 'unread'} data-installation={installation?.state ?? 'unread'}>
+          <h3 id="model-storage">Storage in this browser</h3>
+          <p>Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of the stable version and of the previous version (v1), and the speech model. The browser limits that storage as a whole. When a browser removes a site's data, it removes all of it.</p>
+          <dl class="facts" aria-live="polite">
+            {#if capacity && capacity.state !== 'unknown'}
+              <dt>Used by this site</dt>
+              <dd data-storage-fact="usage">{size(capacity.usage)} of {size(capacity.quota)}, by the browser's estimate, all versions together</dd>
+              <dt>Free</dt>
+              <dd data-storage-fact="free">{size(capacity.free)}</dd>
+            {:else}
+              <dt>Used by this site</dt>
+              <dd data-storage-fact="usage">Not known. {capacity ? capacity.reason : 'The browser could not be asked.'}</dd>
+            {/if}
+            {#if capacity}
+              <dt>A download asks for</dt>
+              <dd data-storage-fact="need">{size(capacity.need.total)} of free storage, by the browser's estimate: {size(capacity.need.files)} for the files, {size(capacity.need.verifying)} while a file is being stored, and {size(capacity.need.reserve)} of headroom for learning data</dd>
+            {/if}
+            <dt>Speech model here</dt>
+            <dd data-storage-fact="installation">
+              {#if !installation}
+                Not known: the model's files could not be looked at.
+              {:else if installation.state === 'installed'}
+                Installed, {megabytes(installation.bytes)} MB. Complete by the list of files and their sizes.
+              {:else if installation.state === 'incomplete'}
+                {installation.files} {installation.files === 1 ? 'file' : 'files'} of a download that did not finish, {megabytes(installation.bytes)} MB. Never used.
+              {:else if installation.state === 'damaged'}
+                Damaged, {megabytes(installation.bytes)} MB: {installation.problems.join('; ')}. Never used.
+              {:else}
+                Not in this browser.
+              {/if}
+              {#if installation && installation.otherBytes > 0}
+                <span data-storage-fact="other-version">Also {megabytes(installation.otherBytes)} MB of another version of the model, which this build does not use.</span>
+              {/if}
+              {#if state.phase === 'ready' && installation && installation.state !== 'installed'}
+                <span data-storage-fact="in-memory">The model that is loaded now stays in memory until you leave this screen. It cannot be loaded again without a new download.</span>
+              {/if}
+            </dd>
+            <dt>Kept by the browser</dt>
+            <dd data-storage-fact="persistence">
+              {#if storage?.persistence === 'persistent'}
+                The browser says that it will not remove this site's data by itself.
+              {:else if storage?.persistence === 'best-effort'}
+                The browser may remove this site's data by itself, for example when the device runs low on storage.
+              {:else}
+                This browser does not say whether it may remove this site's data by itself. Assume that it may.
+              {/if}
+            </dd>
+          </dl>
+
+          {#if capacity}
+            <p data-estimate-limits>These numbers are the browser's estimate. They are approximate, and the trainer cannot reserve storage. A download that succeeds does not mean that {size(capacity.need.reserve)} are left afterwards. A later save of learning data, or a recovery from a backup, can still be refused for lack of room.</p>
+          {/if}
+
+          {#if storage?.answer === 'granted'}
+            <p role="status" data-persistence-answer="granted">The browser agreed to keep this site's data. That is not a backup.</p>
+          {:else if storage?.answer === 'declined'}
+            <p role="status" data-persistence-answer="declined">The browser did not agree. Some browsers decide this by themselves, without asking you. Nothing changed.</p>
+          {:else if storage?.answer === 'unsupported'}
+            <p role="status" data-persistence-answer="unsupported">This browser cannot be asked to keep this site's data.</p>
+          {:else if storage?.answer === 'failed'}
+            <p role="status" data-persistence-answer="failed">The browser could not be asked. Nothing changed.</p>
+          {/if}
+
+          <p data-not-a-backup>None of this is a backup. Whatever the browser says, the data of this site is lost when the site's data is cleared, with the browser profile, and with the device. Only a backup file that is kept outside this browser protects your learning data. <a href="#backup" data-action="open-backup">Open the Backup screen</a></p>
+
+          <div class="model-actions">
+            <Button size="sm" onClick={() => void session.refreshStorage()} data-action="refresh-storage">Read again</Button>
+            {#if installation?.state === 'installed' && !filesDamaged}
+              <Button size="sm" disabled={state.working !== null} busy={state.working === 'files'} onClick={() => void session.checkFiles()} data-action="check-files">{state.working === 'files' ? 'Checking the files…' : 'Check the installed files'}</Button>
+            {/if}
+            {#if storage?.canAskForPersistence && storage.persistence !== 'persistent'}
+              <Button size="sm" disabled={state.askingPersistence} onClick={askForPersistence} data-action="ask-persistence">{state.askingPersistence ? 'Waiting for the browser’s answer…' : 'Ask the browser to keep this site’s data'}</Button>
+            {/if}
+          </div>
+          {#if state.askingPersistence}
+            <p class="muted" role="status">The browser may be asking you now. Everything else on this screen keeps working.</p>
+          {/if}
+        </section>
+      {/if}
+    </Disclosure>
   </section>
 
-  <section class="panel" aria-labelledby="experimental-versions">
-    <h2 id="experimental-versions" class="panel__title">Other versions</h2>
-    <p>Each version keeps its own, separate progress.</p>
-    {#each __ENG_VERSION_LINKS__ as version (version.product)}
-      <p><a class="link-button" href={version.href} data-version-link={version.product}><Icon name="external" size={18} />{VERSION_LABELS[version.product]}</a></p>
-    {/each}
-  </section>
+  <Disclosure panel="preview" label="First-use guide and technical information" summary="Backup, browser support and preview notes">
+    <Notice tone="info" title="Experimental v3: a test preview" role="none">
+      <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
+      <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere.</p>
+      <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
+    </Notice>
+
+    <section aria-labelledby="first-use" data-first-use>
+      <h2 id="first-use" class="panel__title">Before you start</h2>
+      <ul class="guide">
+        <li data-guide="profile"><strong>Browser profile.</strong> For the first tests, use a separate browser profile. This version shares the browser's storage for this site with the stable version and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
+        <li data-guide="model"><strong>Speech model.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time.</li>
+        <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
+        <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
+        <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. A single short word is recognized less often than a phrase: the result may be empty, or a word that sounds similar. Record again: it is not a result about you.</li>
+        <li data-guide="report"><strong>Report a problem.</strong> <a href={REPORT_ADDRESS} target="_blank" rel="noopener noreferrer" data-guide-link="report">Open an issue on GitHub</a> (the link leaves this site). Name the browser and its version, the device and the microphone, the phrase, and what this screen showed. Leave out personal data.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="experimental-build">
+      <h2 id="experimental-build" class="card-label">About this build</h2>
+      <p>This is the experimental version of the trainer, published as a test preview. It keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
+      <dl class="facts">
+        <dt>Product</dt>
+        <dd data-build-fact="product">{__ENG_PRODUCT__}</dd>
+        <dt>Browser database</dt>
+        <dd data-build-fact="database">{__ENG_DATABASE__}</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="experimental-versions">
+      <h2 id="experimental-versions" class="card-label">Other versions</h2>
+      <p>Each version keeps its own, separate progress.</p>
+      {#each __ENG_VERSION_LINKS__ as version (version.product)}
+        <p><a class="link-button" href={version.href} data-version-link={version.product}><Icon name="external" size={18} />{VERSION_LABELS[version.product]}</a></p>
+      {/each}
+    </section>
+  </Disclosure>
 </div>
 
 <dialog bind:this={installDialog} class="dialog" aria-labelledby="install-confirm-title" aria-describedby="install-confirm-body" data-install-confirm={asking ? 'open' : 'closed'} on:cancel|preventDefault={closeInstall}>
@@ -880,6 +877,16 @@
 </dialog>
 
 <style>
+  .activity-tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-4); }
+  .activities { flex-wrap: wrap; }
+  .layout-action { display: grid; gap: .15rem; font-size: .875rem; }
+  .layout-action select { min-height: 44px; font: inherit; max-width: 100%; }
+  .privacy-note { margin: 0; color: var(--color-text-secondary); }
+  @media (max-width: 36rem) {
+    .activities { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .activities button { white-space: normal; }
+    .layout-action { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  }
   .model-actions,
   .record-actions,
   .row-actions {
@@ -893,7 +900,7 @@
   }
   .facts {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     margin: 0;
     color: var(--color-text-secondary);
@@ -909,7 +916,7 @@
   }
   .acknowledge {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
     gap: var(--space-2);
     align-items: start;
     color: var(--color-text);

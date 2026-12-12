@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disclosure from '../Disclosure.svelte';
   import { onDestroy, tick } from 'svelte';
   import Button from '../../../shared/ui/Button.svelte';
   import ReferenceControls from '../ReferenceControls.svelte';
@@ -93,7 +94,7 @@
     <div class="prompt">
       <p class="phrase" lang="en" translate="no" data-rhythm-phrase>{item.target.text}</p>
       <p lang="uk" data-rhythm-translation>{item.translation}</p>
-      <p>{lesson.guidance}</p>
+      <Disclosure panel="guide" label="Phrase guidance"><p>{lesson.guidance}</p></Disclosure>
     </div>
   {/if}
 
