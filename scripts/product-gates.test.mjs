@@ -354,6 +354,7 @@ const withoutComments = (code) => code.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->
 
 test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, file by file', () => {
   assert.deepEqual(featureSources.map((file) => file.slice('src/features/pronunciation/'.length)), [
+    'Disclosure.svelte',
     'PronunciationPage.svelte',
     'RecognitionComparison.svelte',
     'ReferenceControls.svelte',
@@ -364,6 +365,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'capture/pcm-collector.worklet.js',
     'capture/preprocess.ts',
     'downloadLocation.ts',
+    'layoutPreferences.ts',
     'lessonReference.ts',
     'models/capacity.ts',
     'models/exclusive.ts',
@@ -423,7 +425,14 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
 
   // Storage: the model cache only. No learning data, no other version's data, no service worker.
   assert.deepEqual(filesWith(/\bcaches\b/), ['models/store.ts']);
-  assert.deepEqual(filesWith(/localStorage|sessionStorage|indexedDB|document\.cookie|serviceWorker/), []);
+  assert.deepEqual(filesWith(/sessionStorage|indexedDB|document\.cookie|serviceWorker/), []);
+  assert.deepEqual(filesWith(/localStorage|\.getItem\(|\.setItem\(|\.removeItem\(/), ['layoutPreferences.ts']);
+  const layout = code.get('layoutPreferences.ts');
+  assert.equal(layout.match(/window\.localStorage/g)?.length, 1);
+  assert.deepEqual([...layout.matchAll(/storage\(\)\.(\w+)\(([^)]*)\)/g)].map(match => match.slice(1)), [
+    ['getItem', 'layoutPrefix + activity'], ['setItem', 'layoutPrefix + activity, value'], ['removeItem', 'layoutPrefix + activity']
+  ]);
+  assert.doesNotMatch(layout, /\.clear\(|\.key\(|englishAssessmentTrainer|eng-trainer-v2/);
   assert.deepEqual(filesWith(/eng-trainer-v2/), []);
   assert.match(code.get('models/store.ts'), /export const MODEL_CACHE_NAME = 'eng-trainer-v3-models';/);
   // Its entries are named from the site base, so they do not change when the product's route does.
@@ -862,7 +871,7 @@ test('ENG-V3-R1B: every cache call names the model cache, a change holds its loc
   assert.equal(session.match(/recognizer\.remove\(\)/g).length, 1);
   assert.ok(session.indexOf('async removeModel()') < session.indexOf('recognizer.remove()') && session.indexOf('recognizer.remove()') < session.indexOf('async refreshStorage()'));
   const page = code.get('PronunciationPage.svelte');
-  assert.deepEqual([...page.matchAll(/onClick=\{\(\) => void session\.removeModel\(\)\} data-action="([\w-]+)"/g)].map((match) => match[1]), ['delete-model', 'remove-model-files']);
+  assert.deepEqual([...page.matchAll(/onClick=\{\(\) => void session\.removeModel\(\)\} data-action="([\w-]+)"/g)].map((match) => match[1]), ['remove-model-files', 'delete-model']);
   assert.equal(page.match(/removeModel/g).length, 2);
 });
 
@@ -917,7 +926,7 @@ test('ENG-V3-R1B-RC1: loading never reaches the installer, and the installer is 
   assert.match(page, /\$: coordinated = storage\?\.canCoordinate !== false;/);
   assert.match(page, /\{:else if canOffer && coordinated && capacity\?\.state === 'sufficient'\}\s*<Button variant="primary" icon="download" onClick=\{\(\) => void askToInstall\(\)\} data-action="install-model">/);
   assert.match(page, /\{#if settled && coordinated && state\.installed && !filesDamaged\}\s*<Button .*data-action="delete-model">/);
-  assert.match(page, /\{:else if settled && coordinated && leftovers\}\s*<Button .*data-action="remove-model-files">/);
+  assert.match(page, /\{#if settled && coordinated && leftovers && \(!state\.installed \|\| filesDamaged\)\}\s*<Button .*data-action="remove-model-files">/);
 });
 
 test('ENG-V3-R1B-RC1: the headroom is described as an estimate, never as room that is kept or reserved', async () => {

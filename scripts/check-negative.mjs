@@ -478,6 +478,12 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
     append(ENTRY, 'indexedDB.open("eng-trainer-v2");'));
   await backupCase('backup-speech-reads-v1', 'another screen of the experimental build reads a record of the first version', /assets\/PronunciationPage-[\w-]+\.js names "(?:englishAssessmentTrainer|localStorage)" outside the Backup screen/,
     append(SPEECH, 'globalThis.localStorage.getItem("englishAssessmentTrainer.theme.v1");'));
+  await backupCase('layout-wrong-namespace', 'layout access names a different namespace', /missing pronunciation layout namespace/,
+    async dir => rewrite(dir, await fileOf(dir, SPEECH), code => code.replace('eng-trainer.v3.pronunciation.layout.v1.', 'another.namespace.')));
+  await backupCase('layout-extra-write', 'the pronunciation screen writes an additional key', /contains "setItem"/,
+    append(SPEECH, 'window.localStorage.setItem("another.key","fixture");'));
+  await backupCase('layout-unscoped-reset', 'the pronunciation screen removes an unrelated record', /contains "removeItem"/,
+    append(SPEECH, 'window.localStorage.removeItem("unrelated");'));
   await backupCase('backup-worker-reads-stable', 'the recognizer\'s Worker names the stable database', /assets\/recognizer\.worker-[\w-]+\.js names "eng-trainer-v2" outside the Backup screen/,
     append(/^assets\/recognizer\.worker-[\w-]+\.js$/, 'const other="eng-trainer-v2";'));
   await backupCase('backup-writes-key-value', 'the Backup screen writes a key-value record', /contains "setItem"/,

@@ -42,7 +42,8 @@ export async function phoneticBeforeModel({ page, check, requests, out }) {
     check(`phonetic-exact-attribution-${index}`, JSON.stringify(anchors.map(a=>a.href)) === JSON.stringify(expected) && anchors.every(a=>a.rel==='noopener noreferrer' && a.target==='_blank'),anchors);
   }
   await page.locator('[data-control="phonetic-lesson"]').selectOption('1');
-  await page.locator('[data-phonetic-attribution] summary').click();
+  const attribution = page.locator('[data-phonetic-attribution]');
+  if (!await attribution.evaluate(el => el.open)) await attribution.locator('summary').click();
   check('phonetic-attribution-mobile-reflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.locator('[data-phonetic-attribution]').screenshot({path:`${out}.phonetic-attribution.png`});
   writeFileSync(`${out}.phonetic-attribution.aria.yml`,await page.locator('[data-phonetic-attribution]').ariaSnapshot(),{flag:'wx'});

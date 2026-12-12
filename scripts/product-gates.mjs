@@ -108,15 +108,14 @@ const LEGACY_RECORD_PREFIX = 'englishAssessmentTrainer';
 export const OTHER_STORAGE_TOKENS = [STABLE_DATABASE, LEGACY_RECORD_PREFIX, 'localStorage'];
 
 /**
- * The call that writes a record of the browser's key-value storage. Exactly one file of the
- * experimental build holds it, once: the recovery writer.
+ * The recovery writer writes legacy records. The speech screen has one additional
+ * write bound to its versioned layout namespace.
  */
 export const KEY_VALUE_WRITE_TOKEN = 'setItem';
 
 /**
- * Tokens that no file of the experimental build may hold: the call that removes a record of
- * the browser's key-value storage, another key-value storage, cookies, and the call that
- * deletes a database. A recovery writes into an empty destination. It removes nothing.
+ * Storage operations forbidden outside the layout reset exception. Recovery still
+ * writes into an empty destination and removes nothing.
  */
 export const FORBIDDEN_STORAGE_TOKENS = ['removeItem', 'sessionStorage', 'document.cookie', 'deleteDatabase'];
 
@@ -372,8 +371,8 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
  * - one file holds the Backup screen, and it is not an entry script;
  * - one more file is the recovery writer. Only the Backup screen's file names it, and that
  *   file holds exactly one request for another file: the one for the writer;
- * - only those two files name the stable database, the records of the first version or the
- *   browser's key-value storage, and each reaches that storage in one place;
+ * - only those two files name the stable database or first-version records. Each reaches
+ *   browser key-value storage in one place. Pronunciation may access its layout namespace;
  * - the Backup screen's file cannot write another product: it holds no call that writes a
  *   key-value record, creates no object store, opens a database without a version, and
  *   starts exactly one read-write transaction (the recovery into this product's own database);
@@ -381,14 +380,14 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
  *   transaction. It requests no database itself and creates no object store: it opens the
  *   stable database through the reader's request, which names no version, so it can neither
  *   create nor upgrade a database;
- * - no file of the build removes a key-value record or deletes a database;
+ * - only a layout reset removes a key-value record. Database deletion stays forbidden;
  * - neither file makes a request or holds speech, model or Worker code.
  *
  * A gate on built files cannot see which database a transaction belongs to, or which key a
  * record is written under. The tests of the feature and the browser acceptance test show
  * that: they compare every product's storage before and after.
  */
-function gateExperimentalBackup({ site, experimentalDir, experimentalFiles }) {
+export function gateExperimentalBackup({ site, experimentalDir, experimentalFiles }) {
   const problems = [];
   const indexPath = join(experimentalDir, 'index.html');
   if (!existsSync(indexPath)) return ['index.html is missing'];
@@ -406,19 +405,48 @@ function gateExperimentalBackup({ site, experimentalDir, experimentalFiles }) {
   if (writers.length !== 1) problems.push(`expected exactly one recovery writer file, found ${writers.length}`);
   const reaching = [...screens, ...writers];
 
+  // Only the lazy Pronunciation bundle may access the versioned layout record.
+  // Consume one exact receiver and one prefix-bound call per operation. Every
+  // remaining storage token still goes through the original cross-product gates.
+  const checkedText = new Map(code.map(file => [file, text(file)]));
+  for (const file of code.filter(file => /^assets\/PronunciationPage-[\w-]+\.js$/.test(file.path))) {
+    let body = text(file);
+    if (!body.includes('localStorage')) continue; // Earlier v3 bundles have no layout store.
+    const prefix = body.match(/\b([\w$]+)="eng-trainer\.v3\.pronunciation\.layout\.v1\."/);
+    if (!prefix || !body.includes(SPEECH_SCREEN)) {
+      problems.push(`${file.path}: missing pronunciation layout namespace or screen`);
+      continue;
+    }
+    // Escape a possible dollar sign in the bundler's local identifier.
+    const name = prefix[1].replaceAll('$', '\\$');
+    const receivers = ['window.localStorage'];
+    for (const [method, end] of [['getItem', '\\)'], ['setItem', ','], ['removeItem', '\\)']]) {
+      const call = new RegExp('\\.' + method + '\\(' + name + '\\+[\\w$]+' + end);
+      const match = body.match(call);
+      if (!match) problems.push(`${file.path}: missing namespace-bound layout ${method} call`);
+      else receivers.push(match[0]);
+    }
+    for (const token of receivers) {
+      if (!body.includes(token)) problems.push(`${file.path}: missing layout storage access ${token}`);
+      else body = body.replace(token, '');
+    }
+    if (/\bgetItem\b/.test(body)) problems.push(`${file.path}: extra layout storage read`);
+    checkedText.set(file, body);
+  }
+
   for (const file of code.filter((item) => !reaching.includes(item))) {
     for (const token of OTHER_STORAGE_TOKENS) {
-      if (text(file).includes(token)) problems.push(`${file.path} names "${token}" outside the Backup screen and its recovery writer. Only they may reach another product's storage.`);
+      if (checkedText.get(file).includes(token)) problems.push(`${file.path} names "${token}" outside the Backup screen and its recovery writer. Only they may reach another product's storage.`);
     }
     if (text(file).includes(RECOVERY_WRITER_NAME)) problems.push(`${file.path} names the recovery writer. Only the Backup screen's file loads it, after a confirmation.`);
   }
   for (const file of code) {
     for (const token of FORBIDDEN_STORAGE_TOKENS) {
-      if (text(file).includes(token)) problems.push(`${file.path} contains "${token}". No file of this product removes a key-value record, uses another key-value storage or deletes a database.`);
+      if (checkedText.get(file).includes(token)) problems.push(`${file.path} contains "${token}" outside permitted storage operations.`);
     }
   }
   for (const file of code.filter((item) => !writers.includes(item))) {
-    if (text(file).includes(KEY_VALUE_WRITE_TOKEN)) problems.push(`${file.path} contains "${KEY_VALUE_WRITE_TOKEN}". Only the recovery writer writes a key-value record.`);
+    if (checkedText.get(file).includes(KEY_VALUE_WRITE_TOKEN)) problems.push(`${file.path} contains "${KEY_VALUE_WRITE_TOKEN}" outside permitted storage operations.`);
   }
 
   for (const file of screens) {
@@ -572,7 +600,7 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
     },
     {
       id: 'experimental-backup',
-      title: 'Experimental product: backup in one lazy file, one recovery writer loaded by it alone, other products\' storage named in those two only, one key-value write, no removal, no database deletion, no request',
+      title: 'Experimental product: backup in one lazy file, one recovery writer loaded by it alone, other products\' storage named in those two only, one legacy writer, namespace-bound layout preferences, no database deletion, no backup network request',
       problems: gateExperimentalBackup({ site, experimentalDir: experimentalPath, experimentalFiles })
     },
     {

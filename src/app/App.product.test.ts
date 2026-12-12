@@ -266,7 +266,7 @@ describeExperimental('experimental-v3: saved data stays apart from stable v2 and
     await seedOtherVersions();
     const stableBefore = await snapshot(V2_NAME);
     const open2 = vi.spyOn(indexedDB, 'open');
-    const readV1 = vi.spyOn(Storage.prototype, 'getItem');
+    const profileReads = vi.spyOn(Storage.prototype, 'getItem');
 
     const app = await startApp();
     // The experimental profile is empty: nothing of the stable version is shown as learned.
@@ -292,8 +292,8 @@ describeExperimental('experimental-v3: saved data stays apart from stable v2 and
 
     expect(open2.mock.calls.map(([name]) => name)).toEqual(['eng-trainer-v3']);
     open2.mockRestore();
-    expect(readV1).not.toHaveBeenCalled();
-    readV1.mockRestore();
+    expect(profileReads.mock.calls).toEqual([['eng-trainer.v3.pronunciation.layout.v1.practice']]);
+    profileReads.mockRestore();
     // The experimental database holds exactly what was done here, and nothing of the stable one.
     const own = await readDatabase();
     expect(own.progress.learnedPhrases).toEqual([realMaterials.phrases[0].id]);

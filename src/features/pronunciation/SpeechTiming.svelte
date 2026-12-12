@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Disclosure from './Disclosure.svelte';
   import type { Outcome } from './session';
 
   export let result: Outcome;
@@ -9,7 +10,7 @@
 </script>
 
 <section class="timing" aria-labelledby="speech-timing-title" data-speech-timing>
-  <h3 id="speech-timing-title">Speech Timing</h3>
+  <h3 id="speech-timing-title">Recording measurements</h3>
   {#if duration !== null && Number.isFinite(duration) && duration > 0}
     <dl>
       <div><dt>Recording duration</dt><dd data-duration>{seconds(duration)}</dd></div>
@@ -35,9 +36,9 @@
       {#if energy.leading !== null && energy.trailing !== null}
         <p>Low energy at the start {seconds(energy.leading)} · at the end {seconds(energy.trailing)}</p>
       {/if}
-      <details><summary>Read interval times</summary>
+      <Disclosure panel="intervals" label="Read interval times">
         <ol>{#each energy.runs as run}<li>{seconds(run.start / energy.sampleRate)} to {seconds(run.end / energy.sampleRate)} · {run.higher ? 'Higher energy' : 'Low energy'}</li>{/each}</ol>
-      </details>
+      </Disclosure>
     </div>
     {#if timing.previous && 'wpm' in timing.pace}
       <table data-attempt-comparison>
@@ -57,7 +58,7 @@
 </section>
 
 <style>
-  .timing { display: grid; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-divider); border-radius: var(--radius-lg); min-width: 0; }
+  .timing { display: grid; gap: var(--space-4); min-width: 0; }
   h3, h4, dl, dd, p { margin: 0; }
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
   dt, small, .axis, p, li { color: var(--color-text-secondary); }
@@ -67,7 +68,6 @@
   .track { display: flex; overflow: hidden; height: 1rem; border: 1px solid var(--color-border-control); background: var(--color-surface-sunk); }
   .higher { background: var(--color-text); }
   .axis { display: flex; justify-content: space-between; font-size: 0.875rem; }
-  summary { cursor: pointer; }
   ol { margin-block: var(--space-2); padding-inline-start: 1.6rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   caption { text-align: start; font-weight: 650; padding-bottom: var(--space-2); }

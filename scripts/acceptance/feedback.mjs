@@ -140,6 +140,15 @@ try {
   await page.goto(`${origin}/eng-trainer/v3/#pronunciation`);
   await phase('no-model');
   facts.browserVersion = browser.version();
+  // Open the detailed views explicitly before observing recording-generated writes.
+  for (const activity of ['phonetic', 'rhythm', 'stress', 'practice']) {
+    await page.locator('[data-activity="' + activity + '"]').click();
+    await page.locator('[data-layout-actions]').selectOption('expand');
+    if (activity === 'stress') {
+      await page.getByRole('button', { name: 'Sentence Stress', exact: true }).click();
+      await page.locator('[data-layout-actions]').selectOption('expand');
+    }
+  }
   if (args.includes('--rhythm')) await rhythmBeforeModel({ page, check, requests, out });
   if (args.includes('--stress')) await stressBeforeModel({ page, check, requests, out });
   if (args.includes('--phonetic')) await phoneticBeforeModel({ page, check, requests, out });
@@ -294,8 +303,7 @@ try {
     await page.setViewportSize({ width: 320, height: 1250 });
     await panel.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await panel.screenshot({ path: `${out}.timing-mobile.png` });
-    await panel.locator('summary').focus(); await page.keyboard.press('Enter');
-    check('timing-keyboard-interval-details', await panel.locator('ol li').first().isVisible());
+    check('timing-expanded-interval-details', await panel.locator('ol li').first().isVisible());
     writeFileSync(`${out}.timing.aria.yml`, await panel.ariaSnapshot());
     await page.setViewportSize({ width: 360, height: 800 });
   }
