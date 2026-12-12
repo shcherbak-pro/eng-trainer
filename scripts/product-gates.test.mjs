@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { sha256 } from './content-build.mjs';
-import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, inventory, readLocks, runProductGates } from './product-gates.mjs';
+import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, hasIndependentLayoutScopes, inventory, readLocks, runProductGates } from './product-gates.mjs';
 import { PRODUCTION_SITE_DIR, TEST_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot } from './site-config.mjs';
 
@@ -38,6 +38,27 @@ async function syntheticBuilds(t, extra = {}) {
   });
   return root;
 }
+
+test('layout scope follows the active page through hydration, disclosure context, reset and bulk changes', () => {
+  const page = `
+    assign(scope, get(activity) === "stress" ? get(lesson).section === "word" ? "word-stress" : "sentence-stress" : get(activity));
+    layouts.hydrate(get(scope));
+    context.set(get(scope));
+    layouts.change(get(scope), "reset");
+    layouts.change(get(scope), "all", expanded);
+  `;
+  assert.ok(hasIndependentLayoutScopes(page));
+  assert.ok(hasIndependentLayoutScopes(page.replaceAll('scope', '$s').replaceAll('get(', 'read(')));
+  for (const [from, to] of [
+    [': get(activity)', ': get(activity) === "connected-speech" ? "rhythm" : get(activity)'],
+    [': get(activity)', ': "connected-speech"'],
+    ['"sentence-stress"', '"word-stress"'],
+    ['hydrate(get(scope))', 'hydrate("rhythm")'],
+    ['context.set(get(scope))', 'context.set("rhythm")'],
+    ['get(scope), "all"', '"rhythm", "all"'],
+    ['get(scope), "reset"', '"rhythm", "reset"']
+  ]) assert.equal(hasIndependentLayoutScopes(page.replace(from, to)), false, to);
+});
 
 test('the released-site lock is the ENG-V2-03 artifact: 33 files, 28 of v2 and 5 of v1', () => {
   assert.equal(siteLock.release.commit, '498705a075e6f71b04e22e4437c50ec587de38dd');
@@ -364,6 +385,8 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'capture/levels.ts',
     'capture/pcm-collector.worklet.js',
     'capture/preprocess.ts',
+    'connected/ConnectedSpeech.svelte',
+    'connected/lessons.ts',
     'downloadLocation.ts',
     'layoutPreferences.ts',
     'lessonReference.ts',
@@ -428,6 +451,13 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/sessionStorage|indexedDB|document\.cookie|serviceWorker/), []);
   assert.deepEqual(filesWith(/localStorage|\.getItem\(|\.setItem\(|\.removeItem\(/), ['layoutPreferences.ts']);
   const layout = code.get('layoutPreferences.ts');
+  assert.match(layout, /'connected-speech': 'Connected Speech'/);
+  assert.match(layout, /'connected-speech': \[\.\.\.common, 'guide', 'sources', 'timing', 'intervals'\]/);
+  for (const [path, source] of code) {
+    if (path.startsWith('connected/')) {
+      assert.doesNotMatch(source, /\b(?:Storage|IDB\w*|caches|setReferencePreferences)\b|state\/settings|eng-trainer\./, path);
+    }
+  }
   assert.equal(layout.match(/window\.localStorage/g)?.length, 1);
   assert.deepEqual([...layout.matchAll(/storage\(\)\.(\w+)\(([^)]*)\)/g)].map(match => match.slice(1)), [
     ['getItem', 'layoutPrefix + activity'], ['setItem', 'layoutPrefix + activity, value'], ['removeItem', 'layoutPrefix + activity']
