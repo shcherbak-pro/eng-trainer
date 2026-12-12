@@ -1,6 +1,6 @@
 # Pronunciation layout
 
-The v3 Pronunciation page starts with activity and layout selection, followed by the active lesson, reference, exercise step and answer or playback controls. Practice puts the topic and reference before model setup. The recording area follows the exercise that owns it. A learner can reach setup from Rhythm and Stress through **Go to recording controls**.
+The v3 Pronunciation page starts with activity and layout selection, followed by the active lesson, reference, exercise step and answer or playback controls. Practice puts the topic and reference before model setup. The recording area follows the exercise that owns it. A learner can reach setup from Rhythm, Stress and Connected Speech through **Go to recording controls**.
 
 ## Panels
 
@@ -10,7 +10,8 @@ The v3 Pronunciation page starts with activity and layout selection, followed by
 | Sound contrast | Phonetic | Open | Word pair or listening controls. Before an answer the exercise withholds the explanation and lesson attribution together. |
 | Phrase guidance | Rhythm | Closed | Phrase, translation, stage, group selection and Echo controls. The separate hide-text exercise control also conceals the phrase guidance. |
 | Pronunciation notes or Situation meaning | Word Stress or Sentence Stress | Open | Target and context, step, spelling-cue qualification, relevant learn cue, ordinary synthetic-voice qualification and written choices. Practise withholds the teaching key until the answer permits feedback. |
-| Lesson sources or Sources and lesson licence | Stress or Phonetic | Closed | Exercise and attribution header when eligible |
+| How the sounds connect | [Connected Speech](CONNECTED-SPEECH.md) | Closed | Complete phrase, translation and essential cue. Practise withholds marking, notes, sources and Continue until a correct answer. |
+| Lesson sources or Sources and lesson licence | Stress, Phonetic or Connected Speech | Closed | Exercise and attribution header when eligible |
 | Transcript and word comparison | All recording contexts with recognized words | Closed | Result available, retry and next. The header contains no recognized text or answer. Empty recognition, capture failure and repair instructions stay visible. |
 | Speech Timing | Eligible phrase recordings | Closed | A short availability summary. Expanded content groups duration, pace, low-energy intervals, timeline and the previous eligible attempt. |
 | Read interval times | Inside Speech Timing, when measured | Closed | Graph and signal-energy caveat when the parent is open. The interval list supplies a text equivalent for every run. |
@@ -21,7 +22,7 @@ The recording indicator, selected microphone, input-level meter, pending recogni
 
 ## Preference contract
 
-A single activity owns one localStorage item. The prefix is `eng-trainer.v3.pronunciation.layout.v1.`. The five suffixes are `practice`, `phonetic`, `rhythm`, `word-stress` and `sentence-stress`. Each item uses schema version 1. For example, a learner who closes Word Stress notes can save the following value.
+A single activity owns one localStorage item. The prefix is `eng-trainer.v3.pronunciation.layout.v1.`. The six suffixes are `practice`, `phonetic`, `rhythm`, `word-stress`, `sentence-stress` and `connected-speech`. Each item uses schema version 1. For example, a learner who closes Word Stress notes can save the following value.
 
 ```json
 {"version":1,"panels":{"explanation":false}}
@@ -39,7 +40,7 @@ The settings and backup contracts enumerate accepted learning records. Recovery 
 
 **Reset layout to defaults** affects the selected activity’s presentation only. **Reset learning progress**, reference-setting resets, model removal and backup recovery retain the independent layout preference. Clearing the site’s browser storage removes it. The persisted payload contains only schema and panel booleans. Audio, measurements, transcripts, selected answers, exercise progress and pending work live in their original transient contexts.
 
-The compiled product gate permits one localStorage accessor and one prefix-bound get, set and remove call in the lazy Pronunciation bundle. Existing restrictions continue to cover every other token, including legacy key names. Negative controls inject an incorrect namespace, an additional write and an unrelated removal. The browser observer checks the complete write sequence during synthetic recording and recognition.
+The compiled product gate permits one localStorage accessor and one prefix-bound get, set and remove call in the lazy Pronunciation bundle. Existing restrictions continue to cover every other token, including legacy key names. Negative controls inject an incorrect namespace, an additional write, an unrelated removal, a duplicate Connected Speech key, a conflicting registry entry and a working scope alias. The gate follows the compiled assignment into hydration, disclosure context and bulk actions. Only Stress splits one activity into two scopes. The other activities retain their own scope. The scope mutation uses a matching build and assembly so the storage gate must catch it independently. The browser observer checks the complete write sequence during synthetic recording and recognition.
 
 ## Disclosure behavior
 

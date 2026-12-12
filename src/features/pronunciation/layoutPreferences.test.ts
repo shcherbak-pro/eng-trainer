@@ -29,7 +29,7 @@ describeExperimental('Pronunciation layout preferences', () => {
 
   it('stores only supported panel booleans under stable activity namespaces', () => {
     const layouts = createLayouts();
-    expect(Object.keys(layoutNames)).toEqual(['practice', 'phonetic', 'rhythm', 'word-stress', 'sentence-stress']);
+    expect(Object.keys(layoutNames)).toEqual(['practice', 'phonetic', 'rhythm', 'word-stress', 'sentence-stress', 'connected-speech']);
     localStorage.setItem('eng-trainer.v3.pronunciation.layout.v1.word-stress',
       '{"version":1,"panels":{"explanation":false,"lesson-id":true,"transcript":"private text"}}');
     layouts.hydrate('word-stress');
@@ -46,6 +46,26 @@ describeExperimental('Pronunciation layout preferences', () => {
     layouts.change('word-stress', 'reset');
     expect(localStorage.getItem(layoutPrefix + 'word-stress')).toBeNull();
     expect(localStorage.getItem(layoutPrefix + 'sentence-stress')).toBeTruthy();
+  });
+
+  it('isolates every Connected Speech bulk action from the five older records', () => {
+    const layouts = createLayouts();
+    const scope = 'connected-speech';
+    const prior = (['practice', 'phonetic', 'rhythm', 'word-stress', 'sentence-stress'] as const).map((name, i) => {
+      layouts.change(name, 'all', i % 2 === 0);
+      return [name, localStorage.getItem(layoutPrefix + name)] as const;
+    });
+    for (const open of [true, false]) {
+      layouts.change(scope, 'all', open);
+      const fresh = createLayouts();
+      fresh.hydrate(scope);
+      const expected = Object.fromEntries(['voice', 'guide', 'model', 'preview', 'transcript', 'sources', 'timing', 'intervals'].map(k => [k, open]));
+      expect(get(fresh)[scope]).toEqual(expected);
+      expect(JSON.parse(localStorage.getItem(layoutPrefix + scope)!)).toEqual({ version: 1, panels: expected });
+    }
+    layouts.change(scope, 'reset');
+    expect(localStorage.getItem(layoutPrefix + scope)).toBeNull();
+    for (const [name, raw] of prior) expect(localStorage.getItem(layoutPrefix + name)).toBe(raw);
   });
 
   it.each(['read', 'write'])('keeps session choices through %s failure and rehydration', failure => {

@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { jsonText } from './content-build.mjs';
 import { buildProductContent } from './product-content.mjs';
 import { MODEL_ASSETS_FOLDER, declaredModelAssets } from './model-assets.mjs';
@@ -362,6 +363,51 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
 }
 
 /**
+ * Follow the compiled page's layout selection without depending on the names
+ * assigned by the minifier. Only Stress can translate an activity into a different
+ * scope. The same value must reach hydration, the panel context and both bulk
+ * operations. Parse the bundle as data, never execute it in the release check.
+ */
+export function hasIndependentLayoutScopes(source) {
+  const file = ts.createSourceFile('page.js', source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+  const calls = [];
+  function visit(node) {
+    if (ts.isCallExpression(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  const literal = (node, value) => node && ts.isStringLiteral(node) && node.text === value;
+  const method = (call, name) => ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === name;
+  const tests = (node, value) => ts.isBinaryExpression(node) &&
+    node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken && literal(node.right, value);
+
+  // Svelte compiles the reactive assignment to set(scope, activity === 'stress' ? ... : activity).
+  const assignments = calls.filter(({ arguments: [, choice] }) => choice && ts.isConditionalExpression(choice) &&
+    ts.isConditionalExpression(choice.whenTrue) && literal(choice.whenTrue.whenTrue, 'word-stress') &&
+    literal(choice.whenTrue.whenFalse, 'sentence-stress'));
+  if (assignments.length !== 1) return false;
+  const [scope, choice] = assignments[0].arguments;
+  const section = choice.whenTrue.condition;
+  if (!ts.isIdentifier(scope) || !tests(section, 'word') || !ts.isPropertyAccessExpression(section.left) ||
+      section.left.name.text !== 'section' || !tests(choice.condition, 'stress')) return false;
+  const activity = choice.condition.left;
+  if (!ts.isCallExpression(activity) || activity.arguments.length !== 1 || !ts.isIdentifier(activity.arguments[0]) ||
+      choice.whenFalse.getText(file) !== activity.getText(file)) return false;
+
+  const readsScope = node => node && ts.isCallExpression(node) && node.arguments.length === 1 &&
+    node.expression.getText(file) === activity.expression.getText(file) && node.arguments[0].getText(file) === scope.text;
+  const hydration = calls.filter(call => method(call, 'hydrate'));
+  if (hydration.length !== 1 || !readsScope(hydration[0].arguments[0])) return false;
+  const store = hydration[0].expression.expression.getText(file);
+  const changes = calls.filter(call => method(call, 'change') && call.expression.expression.getText(file) === store);
+  return calls.some(call => method(call, 'set') && readsScope(call.arguments[0])) &&
+    ['reset', 'all'].every(operation => {
+      const matches = changes.filter(call => literal(call.arguments[1], operation));
+      return matches.length === 1 && readsScope(matches[0].arguments[0]);
+    });
+}
+
+/**
  * Gate 8. Backup and recovery of the experimental build (ENG-V3-R1A, ENG-V3-R1A-RC1).
  *
  * The experimental product reads the stable database and the two records of the first
@@ -416,6 +462,15 @@ export function gateExperimentalBackup({ site, experimentalDir, experimentalFile
     if (!prefix || !body.includes(SPEECH_SCREEN)) {
       problems.push(`${file.path}: missing pronunciation layout namespace or screen`);
       continue;
+    }
+    // The activity must use the existing registry and its single shared prefix.
+    if (body.includes('data-connected-phrase')) {
+      if (!hasIndependentLayoutScopes(body)) problems.push(`${file.path}: unexpected effective layout scope for pronunciation activities`);
+      const names = body.match(/"connected-speech":"Connected Speech"/g);
+      const panels = body.match(/"connected-speech":\[\.\.\.[\w$]+,"guide","sources","timing","intervals"\]/g);
+      if (names?.length !== 1 || panels?.length !== 1 || body.split('eng-trainer.v3.pronunciation.layout.').length !== 2) {
+        problems.push(`${file.path}: unexpected connected speech layout registry or namespace`);
+      }
     }
     // Escape a possible dollar sign in the bundler's local identifier.
     const name = prefix[1].replaceAll('$', '\\$');

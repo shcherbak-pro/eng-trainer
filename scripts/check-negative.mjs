@@ -132,7 +132,7 @@ async function leakingStableBuild(name, mutate, { withoutExclusion = false } = {
 
 /** Replaces an anchor that must occur exactly once, so a probe cannot silently stop matching the source. */
 const replaceOnce = (text, from, to) => {
-  if (text.split(from).length !== 2) throw new Error(`The probe no longer matches src/app/App.svelte: ${from.slice(0, 60)}`);
+  if (text.split(from).length !== 2) throw new Error(`The probe no longer matches its input: ${from.slice(0, 60)}`);
   return text.replace(from, to);
 };
 const GUARD = "{:else if __ENG_PRONUNCIATION__ && activePage === 'pronunciation'}";
@@ -480,6 +480,47 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
     append(SPEECH, 'globalThis.localStorage.getItem("englishAssessmentTrainer.theme.v1");'));
   await backupCase('layout-wrong-namespace', 'layout access names a different namespace', /missing pronunciation layout namespace/,
     async dir => rewrite(dir, await fileOf(dir, SPEECH), code => code.replace('eng-trainer.v3.pronunciation.layout.v1.', 'another.namespace.')));
+  await backupCase('connected-layout-duplicate', 'a separate Connected Speech layout key in the compiled screen', /unexpected connected speech layout/,
+    append(SPEECH, 'const duplicate="eng-trainer.v3.pronunciation.layout.v1.connected-speech";'));
+  await backupCase('connected-layout-aliased', 'Connected Speech registry entry renamed to Rhythm', /unexpected connected speech layout/,
+    async dir => rewrite(dir, await fileOf(dir, SPEECH), code => replaceOnce(code, '"connected-speech":"Connected Speech"', 'rhythm:"Connected Speech"')));
+  // Reproduce the scope alias at its source. Build and assemble the same changed
+  // page so that a stale site copy or an artifact mismatch cannot pass this test.
+  {
+    const outDir = `${WORK}/connected-scope/dist`;
+    const siteDir = `${WORK}/connected-scope/site`;
+    const page = 'src/features/pronunciation/PronunciationPage.svelte';
+    const source = await readFile(join(repoRoot, page), 'utf8');
+    const changed = replaceOnce(source, "'sentence-stress') : activity;",
+      "'sentence-stress') : activity === 'connected-speech' ? 'rhythm' : activity;");
+    let applied = false;
+    const previous = process.env.ENG_PRODUCT;
+    process.env.ENG_PRODUCT = EXPERIMENTAL_PRODUCT;
+    try {
+      await build({
+        root: repoRoot, configFile: join(repoRoot, 'vite.config.ts'), logLevel: 'error',
+        build: { outDir, emptyOutDir: true },
+        plugins: [{
+          name: 'eng-trainer:connected-scope-alias', enforce: 'pre',
+          load(id) {
+            if (!id.replaceAll('\\', '/').endsWith('/' + page)) return null;
+            applied = true;
+            return changed;
+          }
+        }]
+      });
+    } finally {
+      if (previous === undefined) delete process.env.ENG_PRODUCT;
+      else process.env.ENG_PRODUCT = previous;
+    }
+    if (!applied) throw new Error('The Connected Speech scope mutation did not reach the build');
+    await assemblePublishedSite({ site, target: siteDir, buildDirs: { [EXPERIMENTAL_PRODUCT]: outDir } });
+    const failures = await failingGates(siteDir, outDir);
+    const problems = failures.get(GATE) ?? [];
+    record('Connected Speech mapped to Rhythm in a matching build and assembly',
+      failures.size === 1 && problems.length === 1 && /effective layout scope/.test(problems[0]),
+      JSON.stringify(Object.fromEntries(failures)));
+  }
   await backupCase('layout-extra-write', 'the pronunciation screen writes an additional key', /contains "setItem"/,
     append(SPEECH, 'window.localStorage.setItem("another.key","fixture");'));
   await backupCase('layout-unscoped-reset', 'the pronunciation screen removes an unrelated record', /contains "removeItem"/,

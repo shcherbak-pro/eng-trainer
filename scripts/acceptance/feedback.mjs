@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { HOST, createPrototypeHandler, missingInputs, verifyLocalModel } from '../prototype/server.mjs';
 import { installSyntheticCapture, waitForCapture } from './synthetic-capture.mjs';
+import { connectedBeforeModel, connectedAfterModel } from './connected-speech.mjs';
 import { stressBeforeModel, stressAfterModel } from './stress-training.mjs';
 import { rhythmBeforeModel, rhythmAfterModel } from './rhythm-training.mjs';
 import { phoneticBeforeModel, phoneticAfterModel } from './phonetic-training.mjs';
@@ -21,7 +22,7 @@ import { checkCatalogRevisions } from './catalog-revisions.mjs';
 const [engine, ...args] = process.argv.slice(2);
 const option = key => args[args.indexOf(key) + 1];
 const out = option('--out'), speechFile = option('--speech');
-const timingChecks = args.includes('--timing');
+const timingChecks = args.includes('--timing') || args.includes('--connected');
 if (!['chromium', 'firefox'].includes(engine) || !args.includes('--out') || !args.includes('--speech') || !process.env.PROBE_PLAYWRIGHT) throw new Error('Name the engine, --out, --speech and PROBE_PLAYWRIGHT.');
 if (existsSync(out)) throw new Error(`Refusing to overwrite evidence: ${out}`);
 const problems = [...missingInputs(), ...verifyLocalModel()];
@@ -150,6 +151,7 @@ try {
     }
   }
   if (args.includes('--rhythm')) await rhythmBeforeModel({ page, check, requests, out });
+  if (args.includes('--connected')) await connectedBeforeModel({ page, check, requests, out });
   if (args.includes('--stress')) await stressBeforeModel({ page, check, requests, out });
   if (args.includes('--phonetic')) await phoneticBeforeModel({ page, check, requests, out });
   check('pre-model-recording-gated', await action('record').count() === 0 && await page.locator('[data-record-unavailable]').isVisible());
@@ -269,6 +271,7 @@ try {
   check('delayed-handoff-speech-starts-after-collector-connects', facts.attempts.at(-1).fixture.startTime >= facts.attempts.at(-1).fixture.connectedAt && facts.attempts.at(-1).fixture.firstCollector <= facts.attempts.at(-1).fixture.startTime + 0.5 && facts.attempts.at(-1).fixture.completed, facts.attempts.at(-1).fixture);
   await page.evaluate(() => { window.__fixtureConfig = {}; });
   if (args.includes('--rhythm')) await rhythmAfterModel({ page, check, phase, facts, out });
+  if (args.includes('--connected')) await connectedAfterModel({ page, check, phase, facts });
   if (args.includes('--stress')) await stressAfterModel({ page, check, phase, facts });
   if (args.includes('--phonetic')) await phoneticAfterModel({ page, check, phase, out, samples });
   await record('exact', { mode: 'text', text: 'RED red blue!' }, ['matching', 'matching', 'matching']);
@@ -359,7 +362,7 @@ try {
   check('only-samples-and-request-identity-reach-worker', await page.evaluate(() => window.__handed.every(h => h.keys.join() === 'id,samples,type')));
   check('no-external-requests', requests.every(url => url.startsWith(origin) || url.startsWith('blob:')), requests.filter(url => !url.startsWith(origin) && !url.startsWith('blob:')));
   check('no-page-errors', errors.length === 0, errors);
-  if (timingChecks) await checkCatalogRevisions({ context, origin, check, facts, rhythmChecks: args.includes('--rhythm') });
+  if (timingChecks) await checkCatalogRevisions({ context, origin, check, facts, rhythmChecks: args.includes('--rhythm'), connectedChecks: args.includes('--connected') });
 } catch (error) {
   facts.failureState = await page.evaluate(() => ({
     phase: document.querySelector('[data-experimental-feature]')?.getAttribute('data-phase'),

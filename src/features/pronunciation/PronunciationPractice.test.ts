@@ -238,6 +238,144 @@ describeExperimental('Pronunciation screen: practice', () => {
     return (next: ReturnType<typeof createCatalog>) => { catalogs.set(next); flushSync(); };
   }
 
+  const connectedStep = (mode: string) => click(one('[data-connected] [data-mode="' + mode + '"]'));
+  function selectConnected(id: string) {
+    const select = one('[data-connected] select') as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+  }
+
+  it('teaches all ten whole phrases without a model and withholds the written key even when expanded', async () => {
+    const { CONNECTED_LESSONS, sources } = await import('./connected/lessons');
+    open({ phase: 'no-model', installed: false });
+    expect(one('[data-activity="practice"]')?.getAttribute('aria-pressed')).toBe('true');
+    click(one('[data-activity="connected-speech"]'));
+    const layout = one('[data-layout-actions]') as HTMLSelectElement;
+    const bulk = (value: string) => {
+      layout.value = value;
+      layout.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+    };
+    const proceed = () => [...root.querySelectorAll<HTMLButtonElement>('[data-connected] button')]
+      .find(button => text(button) === 'Continue to Listen and Echo');
+    bulk('expand');
+    for (const lesson of CONNECTED_LESSONS) {
+      selectConnected(lesson.id);
+      const phrase = realMaterials.phrases.find(p => p.id === lesson.source.entryId)!;
+      await vi.waitFor(() => expect(text(one('[data-connected-phrase]'))).toBe(phrase.phrase));
+      expect(text(one('[data-connected] [lang="uk"]'))).toBe(phrase.translation);
+      expect(text(one('[data-connected-guide]'))).toContain(lesson.cue);
+      connectedStep('practise');
+      const concealed = () => {
+        expect(one('[data-connected-phrase] strong, [data-connected-guide], [data-connected] details')).toBeNull();
+        for (const value of [lesson.cue, lesson.note, lesson.technique, ...lesson.references.map(key => sources[key])]) {
+          expect(text(one('[data-connected]'))).not.toContain(value);
+        }
+        expect(proceed()).toBeUndefined();
+      };
+      concealed();
+      const choices = root.querySelectorAll<HTMLButtonElement>('[aria-labelledby="connected-question"] button');
+      expect([...choices].map(c => text(c))).toEqual(lesson.choices);
+      expect([...choices].every(c => c.getAttribute('aria-pressed') === 'false')).toBe(true);
+      for (const [index, choice] of choices.entries()) {
+        if (index === lesson.answer) continue;
+        click(choice);
+        expect(text(one('[data-connected] [role="status"]'))).toBe('Try again. Read the phrase and the question.');
+        expect([...choices].map(c => c.getAttribute('aria-pressed'))).toEqual(lesson.choices.map((_, i) => String(i === index)));
+        concealed();
+        bulk('collapse');
+        bulk('expand');
+        concealed();
+      }
+      click(choices[lesson.answer]);
+      expect(text(one('[data-connected] [role="status"]'))).toBe('Yes. ' + lesson.cue);
+      expect([...root.querySelectorAll('[data-connected-phrase] strong')].map(text)).toEqual(lesson.boundaries);
+      expect(text(one('[data-layout-panel="guide"][open]'))).toContain(lesson.note);
+      expect(text(one('[data-layout-panel="sources"][open]'))).toContain(sources[lesson.references[0]]);
+      click(proceed()!);
+      expect(document.activeElement).toBe(one('[data-connected] [data-mode="echo"]'));
+      click(action('connected-play'));
+      expect(last(voice.calls)).toBe('speak ' + phrase.phrase);
+      voice.finish('ended');
+      expect(text(one('[data-connected-playback]'))).toContain('Your turn.');
+      connectedStep('practise');
+      expect(text(one('[data-connected] [role="status"]'))).toBe('');
+      expect(one('[data-connected-phrase] strong')).toBeNull();
+    }
+    connectedStep('speak');
+    expect(action('record')).toBeNull();
+    expect(one('[data-record-unavailable]')?.closest('details')).toBeNull();
+    expect(fake.calls.some(call => /install|prepare|record/.test(call))).toBe(false);
+  });
+
+  it('keeps each step independently available during a retry and clears the response on leaving', async () => {
+    open({ phase: 'no-model', installed: false });
+    click(one('[data-activity="connected-speech"]'));
+    await vi.waitFor(() => expect(one('[data-connected-guide]')).toBeTruthy());
+    for (const mode of ['learn', 'echo', 'speak']) {
+      connectedStep('practise');
+      expect(text(one('[data-connected] [role="status"]'))).toBe('');
+      click(one('[aria-labelledby="connected-question"] button'));
+      expect(text(one('[data-connected] [role="status"]'))).toContain('Try again.');
+      connectedStep(mode);
+      expect(one('[data-connected] [data-mode="' + mode + '"]')?.getAttribute('aria-pressed')).toBe('true');
+      expect(one('[data-connected-guide]')).toBeTruthy();
+    }
+    expect(fake.calls.some(call => /install|prepare|record/.test(call))).toBe(false);
+  });
+
+  it('keeps Connected Speech capture across equivalent material and panels, then invalidates a revised reference', async () => {
+    const replace = await mountReplaceableCatalog(catalog);
+    click(one('[data-activity="connected-speech"]'));
+    await vi.waitFor(() => expect(one('[data-connected-guide]')).toBeTruthy());
+    connectedStep('speak');
+    click(action('connected-play'));
+    click(action('record'));
+    expect(last(voice.calls)).toBe('stop');
+    expect(last(fake.calls)).toBe('record {"oneWord":false}');
+    fake.set({ phase: 'recording' });
+    const before = fake.calls.length;
+    const change = (phrase: string) => createCatalog({ ...realMaterials, phrases: realMaterials.phrases.map(p =>
+      p.id === 'conditionals-first-01' ? { ...p, phrase } : p) });
+    click(one('[data-layout-panel="guide"] summary'));
+    replace(change("If I finish work  early, I'll go for a walk."));
+    expect(fake.calls.slice(before)).toEqual([]);
+    expect(action('connected-play')?.disabled).toBe(true);
+    expect(action('stop')?.closest('details')).toBeNull();
+    replace(change("If I finish work early, I'll go for a run."));
+    expect(fake.calls.slice(before)).toEqual(['cancel', 'clearOutcome']);
+    expect(one('[data-connected-phrase], [data-outcome], [data-action="record"]')).toBeNull();
+    await vi.waitFor(() => expect(text(one('[data-connected]'))).toContain('unavailable for the current catalog'));
+  });
+
+  it('rejects a delayed catalog check and keeps playback errors outside closed panels', async () => {
+    open();
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, 'digest').mockImplementationOnce(async (...args) => {
+      const value = await digest(...args);
+      await pending;
+      return value;
+    });
+    click(one('[data-activity="connected-speech"]'));
+    expect(one('[data-connected-phrase]')).toBeNull();
+    selectConnected('coffee');
+    await vi.waitFor(() => expect(text(one('[data-connected-phrase]'))).toBe('Would you like to grab a coffee?'));
+    release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    connectedStep('echo');
+    click(action('connected-play'));
+    expect(last(voice.calls)).toBe('speak Would you like to grab a coffee?');
+    voice.finish('failed');
+    expect(text(one('[data-connected-playback]'))).toContain('Playback failed');
+    expect(one('[data-connected-playback]')!.closest('details')).toBeNull();
+    voice.set({ availability: 'unavailable-voice' });
+    expect(action('connected-play')?.disabled).toBe(true);
+    expect(text(one('[data-connected]'))).toContain('Local English playback is unavailable');
+  });
+
   async function stressLesson(id: string) {
     const selector = one('[data-stress] select') as HTMLSelectElement;
     selector.value = id;

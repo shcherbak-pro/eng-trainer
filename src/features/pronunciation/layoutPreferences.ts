@@ -2,7 +2,8 @@ import { get, writable, type Readable } from 'svelte/store';
 
 export const layoutNames = {
   practice: 'Practice', phonetic: 'Phonetic Training', rhythm: 'Rhythm Training',
-  'word-stress': 'Word Stress', 'sentence-stress': 'Sentence Stress'
+  'word-stress': 'Word Stress', 'sentence-stress': 'Sentence Stress',
+  'connected-speech': 'Connected Speech'
 } as const;
 export type LayoutActivity = keyof typeof layoutNames;
 export const layoutContext = Symbol('pronunciation layout');
@@ -21,7 +22,8 @@ const inventory: Record<LayoutActivity, Panel[]> = {
   phonetic: [...common, 'explanation', 'sources'],
   rhythm: [...common, 'guide', 'timing', 'intervals'],
   'word-stress': [...common, 'explanation', 'sources', 'timing', 'intervals'],
-  'sentence-stress': [...common, 'explanation', 'sources', 'timing', 'intervals']
+  'sentence-stress': [...common, 'explanation', 'sources', 'timing', 'intervals'],
+  'connected-speech': [...common, 'guide', 'sources', 'timing', 'intervals']
 };
 export const expanded = (layout: Layout | undefined, panel: Panel) => layout?.[panel] ?? defaults[panel];
 
