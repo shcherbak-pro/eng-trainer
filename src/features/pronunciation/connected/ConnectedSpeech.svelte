@@ -49,9 +49,9 @@
     canRepeat = false;
   }
 
-  export function nextLesson() {
+  export function nextLesson(continueSpeaking = false) {
     const index = (CONNECTED_LESSONS.indexOf(lesson) + 1) % CONNECTED_LESSONS.length;
-    onSelect(CONNECTED_LESSONS[index], 'learn');
+    onSelect(CONNECTED_LESSONS[index], continueSpeaking ? 'speak' : 'learn');
     selector.focus();
   }
 
@@ -123,7 +123,7 @@
       <div class="row">
         {#if mode === 'echo'}<strong>Round {round}</strong>{/if}
         <Button size="sm" icon="listen" bind:element={playButton} disabled={busy || !canPlay} onClick={() => play()} data-action="connected-play">{played ? 'Replay phrase' : 'Play phrase'}</Button>
-        {#if referenceState.speaking}
+        {#if referenceState.speaking && !busy}
           <Button size="sm" onClick={() => { playButton.focus(); reference.stop(); }}>Stop listening</Button>
         {:else if canRepeat}
           <Button size="sm" disabled={!canPlay} onClick={() => play(true)}>Next round</Button>
@@ -135,7 +135,7 @@
       {#if mode === 'echo'}
         <div><Button onClick={() => advance('speak')}>Continue to Speak</Button></div>
       {:else}
-        <p>Optional recording shows recognized words and signal timing. Neither tells you how the sounds joined.</p>
+        <p>Repeat the whole phrase in Echo or speak along in Shadowing. Neither checks how the sounds joined.</p>
         <div><Button onClick={onRecordingControls}>Go to recording controls</Button></div>
       {/if}
       <ReferenceControls {referenceState} {busy} />

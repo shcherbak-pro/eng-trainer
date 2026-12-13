@@ -13,6 +13,8 @@
   import SpeechTiming from './SpeechTiming.svelte';
   import SelfListening from './SelfListening.svelte';
   import { createSelfListening } from './selfListening';
+  import { createShadowing } from './shadowing';
+  import ShadowingControls from './ShadowingControls.svelte';
   import { targetRevisionInput } from './spokenTarget.js';
   import ReferenceControls from './ReferenceControls.svelte';
   import ConnectedSpeech from './connected/ConnectedSpeech.svelte';
@@ -49,12 +51,23 @@
 
   // The reference: the text to say, read aloud by a voice of this device, or not at all.
   let state: PracticeState;
-  const listening = createSelfListening((createReference ?? createReferenceSpeech)(), () =>
-    document.visibilityState !== 'hidden' && state.phase !== 'starting' &&
+  const voice = (createReference ?? createReferenceSpeech)();
+  const listening = createSelfListening(voice, (): boolean =>
+    !shadow.active() && document.visibilityState !== 'hidden' && state.phase !== 'starting' &&
     state.phase !== 'recording' && state.phase !== 'recognizing');
+  // A separate suspended context lets model-free practice leave a prepared Echo recorder alone.
+  const shadow = createShadowing(createRecorder(browserCaptureEnvironment(workletModuleUrl)), voice, listening, canShadow);
+  // The method is a page choice. It survives revocation of an individual attempt.
+  let shadowing = false;
   const reference = listening.reference;
   let referenceState: ReferenceState;
-  const forgetReference = reference.subscribe((next) => (referenceState = next));
+  const forgetReference = reference.subscribe((next) => {
+    if (referenceState && (referenceState.selectedId !== next.selectedId || referenceState.rate !== next.rate)) {
+      if (shadow.active()) shadow.cancel('The reference changed. Check your voice settings and try again.');
+      if (shadowing) listening.discard();
+    }
+    referenceState = next;
+  });
   $: reference.configure({ referenceVoice: $settings.referenceVoice ?? '', referenceRate: $settings.referenceRate ?? DEFAULT_REFERENCE_RATE });
   $: savedVoice = readVoiceIdentity(referenceState.preferredId);
 
@@ -74,7 +87,15 @@
   }
 
   const session = (createSession ?? browserSession)();
-  const unsubscribe = session.subscribe((next) => (state = next));
+  const unsubscribe = session.subscribe((next) => {
+    if (next.working === 'removal' || (state?.installed && !next.installed)) shadow.leave();
+    if ($shadow.phase === 'off') shadowing = false;
+    if (shadowing && state && state.chosenMicrophone !== next.chosenMicrophone) {
+      shadow.cancel();
+      listening.discard();
+    }
+    state = next;
+  });
 
   $: groups = practiceGroups(catalog);
   let groupId = '';
@@ -107,8 +128,10 @@
     const request = ++revisionRequest;
     verifiedKey = '';
     checkingLesson = Boolean(key);
-    rhythmStage = 'listen';
-    guidanceHidden = false;
+    if (rhythmStage !== 'whole' || !pendingMethod) {
+      rhythmStage = 'listen';
+      guidanceHidden = false;
+    }
     if (!key || !rhythmItem) return;
     try {
       if (await matchesLesson(lesson, rhythmItem) && request === revisionRequest) verifiedKey = key;
@@ -119,8 +142,9 @@
     }
   }
 
-  function selectLesson(id: string): void {
-    resetExercise();
+  function selectLesson(id: string, continuous = false): void {
+    if (continuous) changeTarget();
+    else resetExercise();
     rhythmId = id;
   }
 
@@ -177,32 +201,36 @@
 
   function selectConnected(lesson: ConnectedLesson, mode: ConnectedMode) {
     if (lesson === connectedLesson && mode === connectedMode) return;
-    resetExercise();
+    changeTarget();
     if (lesson !== connectedLesson) connectedLesson = lesson;
     connectedMode = mode;
   }
 
   function selectStress(lesson: StressLesson, situation: number, mode: StressMode) {
     if (lesson === stressLesson && situation === stressSituation && mode === stressMode) return;
-    resetExercise();
+    changeTarget();
     if (lesson !== stressLesson) stressLesson = lesson;
     stressSituation = situation;
     stressMode = mode;
   }
 
   function nextResult(): void {
-    if (activity === 'connected-speech') { connectedPanel.nextLesson(); return; }
-    if (activity === 'stress') { stressPanel.nextLesson(); return; }
+    if (activity === 'connected-speech') { connectedPanel.nextLesson(shadowing); return; }
+    if (activity === 'stress') { stressPanel.nextLesson(shadowing); return; }
     if (activity === 'rhythm') {
-      selectLesson(RHYTHM_LESSONS[(RHYTHM_LESSONS.indexOf(definition) + 1) % RHYTHM_LESSONS.length].id);
+      selectLesson(RHYTHM_LESSONS[(RHYTHM_LESSONS.indexOf(definition) + 1) % RHYTHM_LESSONS.length].id, shadowing);
       lessonSelector.focus();
     } else if (training) nextPhonetic?.();
     else step(1);
   }
 
   function openRecordingControls(): void {
-    if (state.phase !== 'ready' && !busy) document.getElementById('speech-model')?.focus();
-    else recordingSection?.querySelector<HTMLElement>('[data-action="record"], [data-action="stop"], [data-action="cancel"]')?.focus();
+    if (!shadowing && state.phase !== 'ready' && !busy) {
+      const method = recordingSection?.querySelector<HTMLElement>('[data-method="shadowing"]:enabled');
+      (method ?? document.getElementById('speech-model'))?.focus();
+    }
+    else (recordingSection?.querySelector<HTMLElement>('[data-action="record"], [data-action="start-shadowing"]:enabled, [data-action="stop"]:enabled, [data-action="cancel"]') ??
+      recordingSection?.querySelector<HTMLElement>('[data-method="shadowing"]'))?.focus();
   }
   let phoneticMode: 'learn' | 'listen' | 'speak' = 'learn';
   let phoneticWord: PhoneticWord = PHONETIC_EXERCISES[0].words[0];
@@ -218,14 +246,64 @@
     stressSpeak ? JSON.stringify(['stress', stressLesson.section, stressLesson.id, stressSituation, stressTarget]) : activity === 'rhythm' && parts.length ? JSON.stringify(['rhythm', rhythmId, rhythmKey]) :
     activity === 'practice' && group?.id.startsWith('phrases:') && variant && wordCount(variant.target.text) > 1 ? recordingTarget : null;
   $: timingScope = timingKey ? Symbol() : null;
+  // The existing whole-phrase scopes already exclude words, verbs and written exercises.
+  $: phrasePractice = Boolean(timingKey && recordingTarget && !oneWord && (activity !== 'rhythm' || rhythmStage === 'whole'));
+  let installing = false;
+  $: methodLocked = installing || asking || state.working !== null || state.phase === 'checking' ||
+    state.phase === 'loading' || state.phase === 'installing' || echoBusy;
+  function canShadow(): boolean {
+    return phrasePractice && !methodLocked && !restriction && document.visibilityState !== 'hidden';
+  }
+  function chooseMethod(simultaneous: boolean) {
+    if (!phrasePractice || simultaneous === shadowing || (simultaneous && methodLocked)) return;
+    resetExercise();
+    shadowing = simultaneous;
+    if (simultaneous) {
+      rememberTarget();
+      void shadow.prepare();
+    }
+  }
+  function rememberTarget() {
+    recordedFor = { scope, target: recordingTarget, oneWord, timingScope };
+  }
+  function startShadowing(event: MouseEvent) {
+    if (!event.isTrusted || !shadowing || !canShadow() || chosenMissing) return;
+    void shadow.start(selectedReference, state.chosenMicrophone, referenceState.selectedId).then(() => {
+      if (shadow.active()) void session.refreshMicrophones();
+    });
+  }
   // Keep the context through completion or cancellation, while a comparison can still exist.
   // The session owns the attempt generation and rejects late grants and Worker replies on cancel.
   let recordedFor: { scope: LayoutActivity; target: typeof recordingTarget; oneWord: boolean; timingScope: symbol | null } | null = null;
   $: if (recordedFor && (recordedFor.scope !== scope || recordedFor.target !== recordingTarget ||
     (activity === 'rhythm' && rhythmStage !== 'whole') ||
-    recordedFor.oneWord !== oneWord || recordedFor.timingScope !== timingScope)) resetExercise();
-  function resetExercise(): void {
+    recordedFor.oneWord !== oneWord || recordedFor.timingScope !== timingScope)) changeTarget();
+
+  // Carry only the selected method through verification. All audio, including
+  // a pending Stop, belongs to the old target and is revoked synchronously.
+  let pendingMethod: LayoutActivity | null = null;
+  function changeTarget(): void {
+    const selected = shadowing && (recordedFor?.scope ?? pendingMethod);
+    if (!selected) return resetExercise();
+    pendingMethod = selected;
     recordedFor = null;
+    shadow.clearTarget();
+    reference.stop();
+  }
+  $: if (pendingMethod && !checkingGuide && !checkingLesson) {
+    finishTransition(shadowing && pendingMethod === scope && phrasePractice && !restriction && !methodLocked);
+  }
+  function finishTransition(resume: boolean) {
+    pendingMethod = null;
+    if (resume) rememberTarget();
+    else resetExercise();
+  }
+  function resetExercise(): void {
+    shadowing = false;
+    pendingMethod = null;
+    recordedFor = null;
+    waitingForSilence = false;
+    shadow.leave();
     session.cancel();
     session.clearOutcome();
     reference.stop();
@@ -274,8 +352,9 @@
     const chosen = state.chosenMicrophone ?? '';
     if (microphoneSelect && microphoneSelect.value !== chosen) microphoneSelect.value = chosen;
   });
-  $: busy = state.phase === 'starting' || state.phase === 'recording' || state.phase === 'recognizing';
-  $: modelLoaded = state.phase === 'ready' || busy;
+  $: echoBusy = state.phase === 'starting' || state.phase === 'recording' || state.phase === 'recognizing';
+  $: busy = echoBusy || $shadow.busy;
+  $: modelLoaded = state.phase === 'ready' || echoBusy;
 
   const megabytes = (bytes: number): string => (bytes / 1_000_000).toFixed(1);
   /** A size as people read it: megabytes, or gigabytes for a browser's limit. */
@@ -308,7 +387,7 @@
   async function askToInstall(): Promise<void> {
     if (asking) return;
     await session.refreshStorage();
-    if (asking) return;
+    if (asking || shadowing) return;
     if (!installDialog || !canOffer || !state.storage?.canCoordinate || state.storage.capacity.state !== 'sufficient') return;
     acknowledged = false;
     asking = true;
@@ -330,7 +409,8 @@
     if (!acknowledged || state.storage?.capacity.state !== 'sufficient') return;
     closeInstall();
     // The one place that gives the learner's confirmation. Loading never passes one.
-    void session.install({ confirmed: true });
+    installing = true;
+    void session.install({ confirmed: true }).finally(() => { installing = false; });
   }
 
   // The click is the learner's explicit action: the browser is asked here and nowhere else.
@@ -340,7 +420,7 @@
 
   /** Another phrase: a recording in progress, a reference that plays and the last result belong to the previous one. */
   function choose(nextGroup: string, nextPosition: number, nextVariant = 0): void {
-    resetExercise();
+    changeTarget();
     groupId = nextGroup;
     position = nextPosition;
     variantIndex = nextVariant;
@@ -363,18 +443,24 @@
     choose(group.id, (Math.min(position, group.items.length - 1) + by + group.items.length) % group.items.length);
   }
 
-  // The click is the learner's explicit action: the microphone is asked for here and nowhere else.
+  let waitingForSilence = false;
+  // Ordinary sequential practice reaches the recognizer only through this click.
   function record(): void {
-    if (state.phase !== 'ready' || !recordingTarget || (training && phoneticMode !== 'speak') ||
+    if (shadowing || shadow.active() || state.phase !== 'ready' || !recordingTarget || (training && phoneticMode !== 'speak') ||
       (activity === 'connected-speech' && !connectedSpeak) ||
       (activity === 'stress' && !stressSpeak) || (activity === 'rhythm' && (!parts.length || rhythmStage !== 'whole'))) return;
     // What the session learns about the text: whether it is one word. Not the word.
     reference.stop();
+    waitingForSilence = Boolean(reference.outputPending?.());
+    if (waitingForSilence) return; // Only a fresh click can request the microphone.
     recordedFor = { scope, target: recordingTarget, oneWord, timingScope };
     void session.record({ oneWord });
   }
 
   function hidePage(): void {
+    shadowing = false;
+    pendingMethod = null;
+    shadow.leave();
     reference.stop();
     session.pageHidden();
     // Keep Practice's existing behavior for pending textual results.
@@ -394,7 +480,7 @@
     void session.init();
     document.addEventListener('visibilitychange', onVisibility);
     timer = setInterval(() => {
-      seconds = session.recordedSeconds();
+      seconds = shadow.active() ? shadow.seconds() : session.recordedSeconds();
       level = session.inputLevel();
       if (state.phase !== 'recording') {
         quietTicks = 0;
@@ -417,6 +503,7 @@
     guideRequest++;
     unsubscribe();
     forgetReference();
+    shadow.dispose();
     reference.dispose();
     // Leaving the screen releases the microphone and the model's memory.
     session.dispose();
@@ -514,11 +601,11 @@
           {#if referenceState.availability === 'ready'}
             <Button size="sm" icon="listen" onClick={listen} disabled={busy || Boolean(variant.referenceUnavailable)} aria-describedby={variant.referenceUnavailable ? 'reference-unavailable' : undefined} data-action="listen">{referenceState.speaking ? 'Listen again' : 'Listen'}</Button>
           {/if}
-          {#if referenceState.speaking}
+          {#if referenceState.speaking && !$shadow.busy}
             <Button size="sm" icon="stop" onClick={() => reference.stop()} data-action="stop-reference">Stop listening</Button>
           {/if}
-          <Button size="sm" onClick={() => step(-1)} disabled={busy} data-action="previous">Previous</Button>
-          <Button size="sm" onClick={() => step(1)} disabled={busy} data-action="next">Next</Button>
+          <Button size="sm" onClick={() => step(-1)} disabled={echoBusy} data-action="previous">Previous</Button>
+          <Button size="sm" onClick={() => step(1)} disabled={echoBusy} data-action="next">Next</Button>
         </div>
         <ReferenceControls {referenceState} {busy} />
         {#if variant.referenceUnavailable}
@@ -547,7 +634,21 @@
         </article>
       {/if}
 
-      {#if modelLoaded}
+      {#if phrasePractice}
+        <div class="practice-method">
+          <div class="segmented" role="group" aria-label="Practice method" data-practice-method>
+            <button type="button" aria-pressed={!shadowing} data-method="echo" on:click={() => chooseMethod(false)}>Echo</button>
+            <button type="button" aria-pressed={shadowing} data-method="shadowing" disabled={methodLocked} on:click={() => chooseMethod(true)}>Shadowing</button>
+          </div>
+          {#if shadowing}
+            <p id="shadow-guide"><strong>Use headphones.</strong> Speak along with the reference. Your microphone may pick up the reference, so recognition is off. Choose Echo for feedback.</p>
+          {:else}
+            <p class="muted">Listen first, then repeat. Choose Shadowing to speak along without a speech model.</p>
+          {/if}
+        </div>
+      {/if}
+
+      {#if modelLoaded || shadowing}
       <div class="microphone" data-microphone>
         {#if named.length > 0 || chosenMissing}
           <label class="group-choice">
@@ -564,12 +665,20 @@
         {:else}
           <p class="muted" data-microphone-hint>The browser chooses the microphone. After the first recording you can choose one here.</p>
         {/if}
-        {#if state.activeMicrophone}
+        {#if state.activeMicrophone && !shadowing}
           <p data-active-microphone>{recording ? 'Recording from' : 'The last recording came from'}: <strong translate="no">{state.activeMicrophone.label || 'a microphone that the browser does not name'}</strong></p>
         {/if}
       </div>
 
-      <p class="privacy-note" data-recording-privacy>Your latest recording is kept temporarily in this page so you can listen to it. It is not saved or uploaded.</p>
+      <p class="privacy-note" id="recording-privacy" data-recording-privacy>Your latest recording is kept temporarily in this page so you can listen to it. It is not saved or uploaded.</p>
+      {#if shadowing}
+        {#if restriction || referenceState.availability !== 'ready' || !referenceState.voice?.trim()}
+          <p role="status" data-shadow-voice>{restriction || 'Choose an available local English voice to start Shadowing.'}</p>
+        {/if}
+        <ShadowingControls {shadow} start={startShadowing} {seconds} preview={referenceState.speaking}
+          hasRecording={$listening.seconds !== null}
+          ready={!methodLocked && !chosenMissing && !restriction && referenceState.availability === 'ready' && Boolean(referenceState.voice?.trim())} />
+      {:else}
       <div class="record-actions">
         {#if state.phase === 'ready'}
           <Button variant="primary" size="lg" onClick={record} data-action="record">{state.outcome ? 'Record again' : 'Record'}</Button>
@@ -584,7 +693,9 @@
       </div>
 
       <div aria-live="polite" data-record-status>
-        {#if state.phase === 'starting'}
+        {#if waitingForSilence}
+          <p data-echo-wait>Microphone off. The reference is still stopping. Wait a moment, then press Record again.</p>
+        {:else if state.phase === 'starting'}
           <p>Waiting for the microphone. The browser may ask for permission.</p>
         {:else if state.phase === 'recording'}
           <p><span class="recording-dot" aria-hidden="true"></span>Recording: {seconds.toFixed(1)} s. Say the {saying}, then choose Stop.</p>
@@ -605,15 +716,24 @@
         </div>
       {/if}
 
+      {/if}
       {:else}
         <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read and listen now.</p>
       {/if}
 
       <SelfListening {listening} {busy} text={selectedReference}
         canRead={Boolean(selectedReference && !restriction && referenceState.availability === 'ready')}
-        canRecord={state.phase === 'ready' && state.working !== 'removal'}
-        recordAgain={() => { record(); void tick().then(openRecordingControls); }} />
+        canRecord={shadowing ? !methodLocked && !chosenMissing && !restriction && referenceState.availability === 'ready' : state.phase === 'ready' && state.working !== 'removal'}
+        recordAgain={event => { if (shadowing) startShadowing(event); else record(); void tick().then(openRecordingControls); }} />
 
+      {#if shadowing}
+        {#if $listening.error && !expanded($layouts[scope], 'self-listening')}<p role="alert">{$listening.error}</p>{/if}
+        {#if $listening.seconds !== null}
+          <div class="row-actions" data-result-actions>
+            <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'practice' ? 'Next' : 'Next lesson'}</Button>
+          </div>
+        {/if}
+      {:else}
       <div aria-live="polite" data-outcome={state.outcome?.kind ?? 'none'}>
         {#if state.outcome?.kind === 'heard'}
           <Disclosure panel="transcript" label="Transcript and word comparison" summary="Recognized words available">
@@ -663,16 +783,19 @@
           <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'rhythm' || stressSpeak || connectedSpeak ? 'Next lesson' : 'Next'}</Button>
         </div>
       {/if}
+      {/if}
     </section>
   {:else if activity === 'practice'}
     <section class="panel"><p>There is no phrase to record in the current learning material.</p></section>
   {/if}
 
-  <p class="privacy-note">Speech stays on this device. Recognition shows the words the model heard. It does not measure pronunciation.</p>
+  {#if !shadowing}<p class="privacy-note">Speech stays on this device. Recognition shows the words the model heard. It does not measure pronunciation.</p>{/if}
   <section class="panel" aria-labelledby="speech-model">
     <h2 id="speech-model" class="panel__title" tabindex="-1">Speech model</h2>
     <div aria-live="polite" data-model-state>
-      {#if state.phase === 'checking'}
+      {#if shadowing}
+        <p>Shadowing uses only the local reference and your recording. Switch to Echo to use the speech model.</p>
+      {:else if state.phase === 'checking'}
         <p>Checking the speech model…</p>
       {:else if state.phase === 'unsupported'}
         <p>Recording is not available here. {state.notice}</p>
@@ -699,6 +822,7 @@
       {/if}
     </div>
 
+    {#if !shadowing}
     {#if state.notice && state.phase === 'no-model'}
       <Notice tone="error" title="The speech model is not loaded"><p>{state.notice}</p></Notice>
     {/if}
@@ -750,11 +874,12 @@
         <Button onClick={() => session.cancelPrepare()} data-action="cancel-install">Cancel</Button>
       {/if}
     </div>
+    {/if}
     {#if settled && coordinated && leftovers && (!state.installed || filesDamaged)}
       <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="remove-model-files">Remove these files</Button>
     {/if}
     <Disclosure panel="model" label="Model, storage and licences"
-      summary={modelLoaded ? 'Loaded' : state.phase === 'no-model' ? (filesDamaged ? 'Repair required' : state.installed ? 'Load required' : 'Installation required') : ''}>
+      summary={shadowing ? 'Not needed for Shadowing' : modelLoaded ? 'Loaded' : state.phase === 'no-model' ? (filesDamaged ? 'Repair required' : state.installed ? 'Load required' : 'Installation required') : ''}>
       <div class="model-actions">
         {#if settled && coordinated && state.installed && !filesDamaged}
           <Button variant="quiet" icon="trash" disabled={state.working !== null} onClick={() => void session.removeModel()} data-action="delete-model">Delete downloaded model</Button>
@@ -862,7 +987,7 @@
   <Disclosure panel="preview" label="First-use guide and technical information" summary="Backup, browser support and preview notes">
     <Notice tone="info" title="Experimental v3: a test preview" role="none">
       <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
-      <p>Your speech is recognized on this device. Only the latest recording is held in this page for replay. It is not saved or uploaded.</p>
+      <p>{shadowing ? 'Shadowing is for listening only.' : 'Your speech is recognized on this device.'} Only the latest recording is held in this page for replay. It is not saved or uploaded.</p>
       <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
     </Notice>
 
@@ -870,7 +995,7 @@
       <h2 id="first-use" class="panel__title">Before you start</h2>
       <ul class="guide">
         <li data-guide="profile"><strong>Browser profile.</strong> For the first tests, use a separate browser profile. This version shares the browser's storage for this site with the stable version and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
-        <li data-guide="model"><strong>Speech model.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time.</li>
+        <li data-guide="model"><strong>Speech model for Echo.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time. Shadowing works without it.</li>
         <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
         <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
         <li data-guide="limits"><strong>Known limits.</strong> The recognizer sometimes gives no words, or other words than you said. A breath, a movement or changing background noise before you speak makes an empty result more likely. A single short word is recognized less often than a phrase: the result may be empty, or a word that sounds similar. Record again: it is not a result about you.</li>
@@ -929,6 +1054,9 @@
 <style>
   .activity-tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-4); }
   .activities { flex-wrap: wrap; }
+  .practice-method { display: grid; justify-items: start; gap: var(--space-2); }
+  .practice-method p { margin: 0; max-width: 64ch; }
+  .practice-method .segmented { max-width: 100%; flex-wrap: wrap; }
   .layout-action { display: grid; gap: .15rem; font-size: .875rem; }
   .layout-action select { min-height: 44px; font: inherit; max-width: 100%; }
   .privacy-note { margin: 0; color: var(--color-text-secondary); }

@@ -10,7 +10,7 @@
   export let canRead: boolean;
   export let busy: boolean;
   export let canRecord: boolean;
-  export let recordAgain: () => void;
+  export let recordAgain: (event: MouseEvent) => void;
 
   const activity = getContext<ActivityStore>(layoutContext);
   let replay: HTMLButtonElement;

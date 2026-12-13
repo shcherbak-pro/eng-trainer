@@ -112,6 +112,23 @@ describeExperimental('Pronunciation screen', () => {
   };
   const dialog = (): HTMLDialogElement => root.querySelector<HTMLDialogElement>('dialog[data-install-confirm]')!;
 
+  it('does not reopen a stale installation question after selecting model-free Shadowing', async () => {
+    open({ phase: 'no-model', storage: ROOM, installation: ABSENT });
+    click('install-model');
+    root.querySelector<HTMLButtonElement>('[data-method="shadowing"]')!.click();
+    flushSync();
+    await Promise.resolve();
+    flushSync();
+    expect(root.querySelector('[data-shadow-state]')).toBeTruthy();
+    expect(dialog().open).toBe(false);
+    // Let the pending storage check settle before checking the rendered dialog.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    flushSync();
+    expect(fake.calls).toContain('refreshStorage');
+    expect(dialog().dataset.installConfirm).toBe('closed');
+    expect(fake.calls.filter(call => /install|prepare|record/.test(call))).toEqual([]);
+  });
+
   function open(initial: Partial<PracticeState> = {}): void {
     fake = fakeSession(initial);
     component = mount(PronunciationPage, { target: root, props: { catalog, createSession: () => fake.session } });
