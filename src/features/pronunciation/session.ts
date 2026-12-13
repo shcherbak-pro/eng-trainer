@@ -701,7 +701,9 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     const levels = checkLevels(samples, reachedLimit, least);
     // Silence and steady sound can be valid completed captures even without words.
     if (retainFor === mine && (!levels.problem || levels.problem === 'silence')) {
-      deps.listening?.retain(samples);
+      const phraseScope = measurementScope && measurementScope === optionalTiming(() => deps.timingScope?.())
+        ? measurementScope : undefined;
+      deps.listening?.retain(samples, phraseScope);
     }
     retainFor = null;
     if (levels.problem) {

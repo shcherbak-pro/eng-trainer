@@ -42,7 +42,7 @@ describeExperimental('Pronunciation layout preferences', () => {
     expect(get(layouts)['word-stress']?.voice).toBe(true);
     const fresh = createLayouts();
     fresh.hydrate('sentence-stress');
-    expect(Object.values(get(fresh)['sentence-stress']!)).toEqual(Array(9).fill(false));
+    expect(Object.values(get(fresh)['sentence-stress']!)).toEqual(Array(10).fill(false));
     layouts.change('word-stress', 'reset');
     expect(localStorage.getItem(layoutPrefix + 'word-stress')).toBeNull();
     expect(localStorage.getItem(layoutPrefix + 'sentence-stress')).toBeTruthy();
@@ -68,6 +68,31 @@ describeExperimental('Pronunciation layout preferences', () => {
     }
   });
 
+  it('adds closed intonation only to whole-phrase scopes and tolerates older writers', () => {
+    const layouts = createLayouts();
+    for (const scope of Object.keys(layoutNames) as (keyof typeof layoutNames)[]) {
+      const key = layoutPrefix + scope;
+      const old = '{"version":1,"panels":{"voice":true,"self-listening":true}}';
+      localStorage.setItem(key, old);
+      layouts.hydrate(scope);
+      expect(expanded(get(layouts)[scope], 'intonation')).toBe(false);
+      layouts.change(scope, 'intonation', true);
+      expect(JSON.parse(localStorage.getItem(key)!).panels).toEqual({
+        voice: true, 'self-listening': true, ...(scope !== 'phonetic' && { intonation: true })
+      });
+      for (const open of [false, true]) {
+        layouts.change(scope, 'all', open);
+        expect(get(layouts)[scope]?.intonation).toBe(scope === 'phonetic' ? undefined : open);
+      }
+      localStorage.setItem(key, old);
+      layouts.listen(new StorageEvent('storage', { key, storageArea: localStorage }));
+      expect(expanded(get(layouts)[scope], 'intonation')).toBe(false);
+      expect(localStorage.getItem(key)).toBe(old);
+      layouts.change(scope, 'reset');
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+  });
+
   it('isolates every Connected Speech bulk action from the five older records', () => {
     const layouts = createLayouts();
     const scope = 'connected-speech';
@@ -79,7 +104,7 @@ describeExperimental('Pronunciation layout preferences', () => {
       layouts.change(scope, 'all', open);
       const fresh = createLayouts();
       fresh.hydrate(scope);
-      const expected = Object.fromEntries(['voice', 'guide', 'model', 'preview', 'transcript', 'self-listening', 'sources', 'timing', 'intervals'].map(k => [k, open]));
+      const expected = Object.fromEntries(['voice', 'guide', 'model', 'preview', 'transcript', 'self-listening', 'intonation', 'sources', 'timing', 'intervals'].map(k => [k, open]));
       expect(get(fresh)[scope]).toEqual(expected);
       expect(JSON.parse(localStorage.getItem(layoutPrefix + scope)!)).toEqual({ version: 1, panels: expected });
     }

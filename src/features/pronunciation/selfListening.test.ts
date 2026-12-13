@@ -84,6 +84,72 @@ function fixture(lessonVoice?: ReferenceSpeech, events: string[] = []) {
 }
 
 describeExperimental('self-listening', () => {
+  it('keeps analysis private, explicit and independent of playback and its errors', async () => {
+    const { player, events, contexts, buffers, fail } = fixture();
+    const data = Float32Array.from({ length: SAMPLE_RATE }, (_, i) => .3 * Math.sin(i * Math.PI / 40));
+    const original = data.slice();
+    player.retain(data);
+    player.analyzePitch();
+    expect(get(player).pitch).toBeUndefined();
+    player.retain(data, Symbol());
+    expect(get(player).pitch).toBe('ready');
+    data.fill(0);
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const network = vi.spyOn(globalThis, 'fetch');
+    player.analyzePitch();
+    player.analyzePitch();
+    expect(get(player).pitch).toBe('estimating');
+    expect(contexts).toHaveLength(0);
+    expect(events).toEqual([]);
+    expect(Object.keys(player).sort()).toEqual(['analyzePitch', 'discard', 'play', 'reference', 'retain', 'stop', 'subscribe']);
+    fail('init');
+    player.play('recording', text);
+    await vi.waitFor(() => expect(Array.isArray(get(player).pitch)).toBe(true));
+    expect(write).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
+    write.mockRestore();
+    network.mockRestore();
+    expect(get(player).error).toContain('Playback failed');
+    const pitch = get(player).pitch!;
+    expect(typeof pitch !== 'string' && pitch.length === 48 &&
+      pitch.every(hz => hz !== null && Math.abs(hz - 200) < 1)).toBe(true);
+    fail('');
+    player.play('recording', text);
+    await Promise.resolve();
+    expect(buffers[0].every((v, i) => Object.is(v, original[i]))).toBe(true);
+    player.discard();
+    expect(get(player).pitch).toBeUndefined();
+  });
+
+  it.each(['discard', 'replace', 'dispose', 'revoked'])('rejects queued pitch work after %s', reason => {
+    vi.useFakeTimers();
+    const schedule = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      const { player, block } = fixture();
+      player.retain(samples(), Symbol());
+      player.analyzePitch();
+      vi.advanceTimersToNextTimer();
+      const stale = lastCallback();
+      if (reason === 'discard') player.discard();
+      if (reason === 'dispose') player.reference.dispose();
+      if (reason === 'revoked') block();
+      if (reason === 'replace') {
+        player.retain(new Float32Array(SAMPLE_RATE), Symbol());
+        player.analyzePitch();
+      }
+      // Even a callback taken off the queue before clearTimeout cannot
+      // publish the old result or advance the new recording's analysis.
+      for (let i = 0; i < 6; i++) stale();
+      expect(get(player).pitch).toBe(reason === 'replace' ? 'estimating' : undefined);
+      vi.runAllTimers();
+      if (reason === 'replace') expect(get(player).pitch).toEqual(Array(48).fill(null));
+      else expect(get(player).seconds).toBeNull();
+      function lastCallback() {
+        return schedule.mock.calls[schedule.mock.calls.length - 1][0] as () => void;
+      }
+    } finally { schedule.mockRestore(); vi.useRealTimers(); }
+  });
+
   it('copies just the captured view, preserves silence, sample bits, amplitude and rate, and survives transfer', async () => {
     const { player, contexts, buffers, sources } = fixture();
     const data = new Float32Array(SAMPLE_RATE * 3).subarray(200, SAMPLE_RATE + 200);

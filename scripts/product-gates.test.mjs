@@ -413,6 +413,10 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'connected/ConnectedSpeech.svelte',
     'connected/lessons.ts',
     'downloadLocation.ts',
+    'intonation/Intonation.svelte',
+    'intonation/PitchChart.svelte',
+    'intonation/examples.ts',
+    'intonation/pitch.ts',
     'layoutPreferences.ts',
     'lessonReference.ts',
     'models/capacity.ts',
@@ -455,7 +459,7 @@ test('learner PCM owners cannot acquire download, messaging, upload or logging i
   // are separate modules and receive no learner PCM.
   const owners = [
     'capture/capture.ts', 'capture/levels.ts', 'capture/pcm-collector.worklet.js', 'capture/preprocess.ts',
-    'recognition/localMl.ts', 'recognition/moonshine.ts', 'recognition/protocol.ts',
+    'intonation/pitch.ts', 'recognition/localMl.ts', 'recognition/moonshine.ts', 'recognition/protocol.ts',
     'recognition/recognizer.worker.ts', 'recognition/types.ts', 'selfListening.ts', 'session.ts', 'shadowing.ts', 'speechTiming.ts'
   ];
   const pcm = [];
@@ -525,7 +529,8 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/\bAudioContext\b/), ['capture/capture.ts', 'selfListening.ts']);
   assert.deepEqual(filesWith(/\bAudioWorkletNode\b/), ['capture/capture.ts']);
   assert.deepEqual(filesWith(/\.createBufferSource\(/), ['selfListening.ts']);
-  for (const file of ['selfListening.ts', 'SelfListening.svelte', 'shadowing.ts', 'ShadowingControls.svelte']) {
+  for (const file of ['selfListening.ts', 'SelfListening.svelte', 'shadowing.ts', 'ShadowingControls.svelte',
+    'intonation/pitch.ts', 'intonation/Intonation.svelte', 'intonation/PitchChart.svelte', 'intonation/examples.ts']) {
     assert.doesNotMatch(code.get(file), /Storage|\.put\(|\bIDB\w*|\.postMessage\(|\bBlob\b|createObjectURL|FileSystem|showSaveFilePicker|download=|console\.|\.stringify\(|\bfetch\b|state\/settings|\.playbackRate\b/, file);
   }
   assert.match(code.get('selfListening.ts'), /createBuffer\(1, pcm\.length, SAMPLE_RATE\)/);
@@ -543,7 +548,8 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/localStorage|\.getItem\(|\.setItem\(|\.removeItem\(/), ['layoutPreferences.ts']);
   const layout = code.get('layoutPreferences.ts');
   assert.match(layout, /'connected-speech': 'Connected Speech'/);
-  assert.match(layout, /'connected-speech': \[\.\.\.common, 'guide', 'sources', 'timing', 'intervals'\]/);
+  assert.match(layout, /const phrase: Panel\[\] = \[\.\.\.common, 'intonation'\]/);
+  assert.match(layout, /'connected-speech': \[\.\.\.phrase, 'guide', 'sources', 'timing', 'intervals'\]/);
   for (const [path, source] of code) {
     if (path.startsWith('connected/')) {
       assert.doesNotMatch(source, /\b(?:Storage|IDB\w*|caches|setReferencePreferences)\b|state\/settings|eng-trainer\./, path);

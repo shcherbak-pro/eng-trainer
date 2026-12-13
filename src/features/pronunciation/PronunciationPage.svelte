@@ -11,6 +11,7 @@
   import { DEFAULT_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
   import RecognitionComparison from './RecognitionComparison.svelte';
   import SpeechTiming from './SpeechTiming.svelte';
+  import Intonation from './intonation/Intonation.svelte';
   import SelfListening from './SelfListening.svelte';
   import { createSelfListening } from './selfListening';
   import { createShadowing } from './shadowing';
@@ -721,10 +722,12 @@
         <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read and listen now.</p>
       {/if}
 
-      <SelfListening {listening} {busy} text={selectedReference}
+      <SelfListening {listening} {busy} text={selectedReference} intonation={phrasePractice && !shadowing}
         canRead={Boolean(selectedReference && !restriction && referenceState.availability === 'ready')}
         canRecord={shadowing ? !methodLocked && !chosenMissing && !restriction && referenceState.availability === 'ready' : state.phase === 'ready' && state.working !== 'removal'}
-        recordAgain={event => { if (shadowing) startShadowing(event); else record(); void tick().then(openRecordingControls); }} />
+        recordAgain={event => { if (shadowing) startShadowing(event); else record(); void tick().then(openRecordingControls); }}>
+        <Intonation {listening} {groups} {choose} {busy} current={activity === 'practice' ? item : undefined} />
+      </SelfListening>
 
       {#if shadowing}
         {#if $listening.error && !expanded($layouts[scope], 'self-listening')}<p role="alert">{$listening.error}</p>{/if}

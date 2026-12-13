@@ -174,6 +174,112 @@ describeExperimental('Pronunciation screen: practice', () => {
     return { player, summary };
   }
 
+  const pitchPanel = '[data-layout-panel="intonation"]';
+  const expandAll = () => {
+    const menu = one('[data-layout-actions]') as HTMLSelectElement;
+    menu.value = 'expand';
+    menu.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+  };
+
+  it('offers only verified guides with pinned translations and selects the real Practice item', async () => {
+    const { verifiedExamples } = await import('./intonation/examples');
+    const choices = await verifiedExamples(groups);
+    expect(choices).toHaveLength(7);
+    const first = choices[0];
+    const group = groups.find(g => g.id === first.groupId)!;
+    const check = (items: typeof group.items) => verifiedExamples([{ ...group, items }]);
+    expect(await check([first.item, first.item])).toEqual([]);
+    expect(await check([{ ...first.item, translation: 'Changed' }])).toEqual([]);
+    expect(await check([{ ...first.item, target: { ...first.item.target, text: 'Different phrase.' } }])).toEqual([]);
+    open();
+    expandAll();
+    for (const { example, item } of choices) {
+      await vi.waitFor(() => expect(one('[data-control="intonation-example"]')).toBeTruthy());
+      const select = one('[data-control="intonation-example"]') as HTMLSelectElement;
+      select.value = example.entryId;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+      await vi.waitFor(() => expect(text(one('[data-intonation-guide]'))).toContain(example.cue));
+      expect(text(one('[data-target-text]'))).toBe(item.target.text);
+      expect(text(one('[data-intonation-guide]'))).toContain(example.translation);
+    }
+    expect(voice.calls.some(call => call.startsWith('speak'))).toBe(false);
+    expect(fake.calls.some(call => call.startsWith('record'))).toBe(false);
+    topic(VERBS_GROUP_ID);
+    expect(one(pitchPanel)).toBeNull();
+    localStorage.clear();
+  });
+
+  it('draws separate subpaths across silence and keeps panels closed through completion', async () => {
+    localStorage.clear();
+    const { player } = await openWithRecording();
+    const pcm = Float32Array.from({ length: 32000 }, (_, i) =>
+      i >= 12800 && i < 19200 ? 0 : .3 * Math.sin(Math.PI * i / 40));
+    player.retain(pcm, Symbol());
+    flushSync();
+    expect(one(pitchPanel)?.hasAttribute('open')).toBe(false);
+    click(one(pitchPanel + ' summary'));
+    click(action('estimate-pitch'));
+    click(one(pitchPanel + ' summary'));
+    await vi.waitFor(() => expect(Array.isArray(get(player).pitch)).toBe(true));
+    expect(one(pitchPanel)?.hasAttribute('open')).toBe(false);
+    expect(one('[data-pitch-chart]')).toBeNull();
+    click(one(pitchPanel + ' summary'));
+    const d = one('[data-pitch-chart] .curve')!.getAttribute('d')!;
+    expect(d.match(/M/g)).toHaveLength(2);
+    const range = one('[data-pitch-chart] input') as HTMLInputElement;
+    range.value = '49';
+    range.dispatchEvent(new Event('input'));
+    flushSync();
+    expect(range.getAttribute('aria-valuetext')).toContain('no estimate');
+    click(action('discard-recording'));
+    expect(one('[data-pitch-chart]')).toBeNull();
+    expect(document.activeElement).toBe(one('[data-layout-panel="self-listening"] > summary'));
+    localStorage.clear();
+  });
+
+  it.each(['next', 'lesson', 'activity', 'method', 'hidden', 'pagehide', 'unmount'])('revokes pending pitch on %s', async reason => {
+    const { player } = await openWithRecording();
+    // The page fixture normally logs these calls only. Mirror the ordinary
+    // session's revocation here. session.test exercises the real operations.
+    vi.spyOn(fake.session, 'clearOutcome').mockImplementation(player.discard);
+    vi.spyOn(fake.session, 'pageHidden').mockImplementation(player.discard);
+    if (reason === 'lesson') {
+      await openRhythm();
+      wholePhrase();
+      expandAll();
+      click(one('[data-rhythm] input[type="checkbox"]'));
+      expect(one('[data-intonation-guide], [data-control="intonation-example"], [data-rhythm-phrase]')).toBeNull();
+    }
+    click(action('record'));
+    player.retain(new Float32Array(32000), Symbol());
+    player.analyzePitch();
+    expect(get(player).pitch).toBe('estimating');
+    if (reason === 'next') click(action('next'));
+    if (reason === 'lesson') {
+      const select = one('[data-control="rhythm-lesson"]') as HTMLSelectElement;
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (reason === 'activity') click(one('[data-activity="phonetic"]'));
+    if (reason === 'method') {
+      click(one('[data-method="shadowing"]'));
+      expect(one(pitchPanel)).toBeNull();
+    }
+    if (reason === 'hidden') {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+    if (reason === 'pagehide') window.dispatchEvent(new Event('pagehide'));
+    if (reason === 'unmount') { await unmount(component!); component = null; }
+    flushSync();
+    expect(get(player).pitch).toBeUndefined();
+    expect(get(player).seconds).toBeNull();
+    expect(one('[data-pitch-chart]')).toBeNull();
+    localStorage.clear();
+  });
+
   it('collapsing Your recording stops active playback and keeps the same recording available', async () => {
     const { summary } = await openWithRecording();
     const start = vi.fn();

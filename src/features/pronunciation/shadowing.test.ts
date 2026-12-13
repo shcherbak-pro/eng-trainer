@@ -71,6 +71,8 @@ describeExperimental('Shadowing attempt ownership', () => {
     await x.shadow.stop();
     expect(x.retain).toHaveBeenCalledOnce();
     expect(get(x.listening).seconds).toBe(pcm.length / 16000);
+    x.listening.analyzePitch();
+    expect(get(x.listening).pitch).toBeUndefined();
     expect(x.output).not.toHaveBeenCalled();
   });
 

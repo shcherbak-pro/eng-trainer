@@ -40,7 +40,7 @@ let context, page, observedRequests;
 const action = name => page.locator('[data-action="' + name + '"]');
 const phase = name => page.locator('[data-experimental-feature][data-phase="' + name + '"]').waitFor({ timeout: 90000 });
 const layout = () => page.locator('[data-layout-actions]');
-const summary = () => page.locator(panel + ' summary');
+const summary = () => page.locator(panel + ' > summary');
 const saved = () => page.evaluate(p => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(p)).sort()), prefix);
 const hasAudio = async () => (await action('play-recording').count()) > 0;
 const isOpen = () => page.locator(panel).evaluate(el => el.open);
@@ -163,7 +163,7 @@ async function gesture(scope, how) {
     const row = JSON.parse(after[key]);
     assert.deepEqual(Object.keys(row).sort(), ['panels', 'version']);
     assert.equal(row.version, 1);
-    assert(Object.keys(row.panels).every(k => ['voice','model','preview','transcript','timing','intervals','explanation','guide','sources','self-listening'].includes(k)));
+    assert(Object.keys(row.panels).every(k => ['voice','model','preview','transcript','timing','intervals','explanation','guide','sources','self-listening','intonation'].includes(k)));
     assert(Object.values(row.panels).every(v => typeof v === 'boolean'));
     assert.equal(row.panels['self-listening'], how === 'toggle' ? await isOpen() : how === 'expand');
   }
@@ -330,6 +330,7 @@ async function mixedTabs() {
   const after = await saved();
   const legacy = { ...panels, voice: !panels.voice };
   delete legacy['self-listening'];
+  delete legacy.intonation;
   assert.deepEqual(JSON.parse(after[key]), { version: 1, panels: legacy });
   assert.deepEqual(after, { ...before, [key]: after[key] });
   report.mixedVersion = { before, after };
@@ -398,7 +399,7 @@ try {
       await peer.waitForFunction(s => document.querySelector(s).open, panel);
       await action('play-recording').click();
       await page.waitForFunction(() => !window.__outputs.at(-1).stopped);
-      await peer.locator(panel + ' summary').click();
+      await peer.locator(panel + ' > summary').click();
       await page.waitForFunction(s => !document.querySelector(s).open, panel);
       await idle();
       check('cross-tab collapse stops only output', await hasAudio());
