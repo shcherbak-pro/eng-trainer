@@ -44,9 +44,9 @@
     played = false;
     message = '';
   }
-  export function nextLesson() {
+  export function nextLesson(continueSpeaking = false) {
     const index = (lessons.indexOf(lesson) + 1) % lessons.length;
-    onSelect(lessons[index], 0, 'learn');
+    onSelect(lessons[index], 0, continueSpeaking ? 'speak' : 'learn');
     selector.focus();
   }
   function section(next: StressLesson['section']) {
@@ -133,14 +133,14 @@
       <p>The local voice reads the ordinary sentence. Context can help with a word’s reading. The voice may use a different stress pattern from the guide.</p>
       <div class="row">
         <Button size="sm" icon="listen" disabled={busy || !canPlay} onClick={play} data-action="stress-play">{played ? 'Replay sentence' : 'Play sentence'}</Button>
-        {#if referenceState.speaking}<Button size="sm" onClick={() => reference.stop()}>Stop listening</Button>{/if}
+        {#if referenceState.speaking && !busy}<Button size="sm" onClick={() => reference.stop()}>Stop listening</Button>{/if}
       </div>
       {#if !canPlay}<p>{restriction ?? 'Local English reference playback is unavailable. You can repeat from the written guide.'}</p>{/if}
       <p role="status" data-stress-playback>{message}</p>
       {#if mode === 'echo'}
         <Button onClick={() => advance('speak')}>Continue to Speak</Button>
       {:else}
-        <p>Record the complete sentence to review recognized words and descriptive timing. Neither measures your stress placement.</p>
+        <p>Repeat the complete sentence in Echo or speak along in Shadowing. Neither measures your stress placement.</p>
         <Button onClick={onRecordingControls}>Go to recording controls</Button>
       {/if}
     {:else if focus}

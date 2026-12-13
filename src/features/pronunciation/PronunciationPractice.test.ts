@@ -75,6 +75,7 @@ function fakeReference(initial: Partial<ReferenceState> = {}) {
   };
   const reference: ReferenceSpeech = {
     configure: () => undefined,
+    outputPending: vi.fn(() => false),
     subscribe(run) {
       listeners.add(run);
       run(state);
@@ -156,6 +157,7 @@ describeExperimental('Pronunciation screen: practice', () => {
   afterEach(async () => {
     if (component) await unmount(component);
     root.remove();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -270,6 +272,7 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(position).toBeGreaterThan(0);
     topic(vocabulary.id, position);
     expect(text(one('[data-reference] h3'))).toBe('Reference: the word to say');
+    expect(one('[data-practice-method]')).toBeNull();
     expect(text(one('[data-target-transcription]'))).toBe('/ˈɔːrkəstreɪtər/');
     click(action('record'));
     expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":true}']);
@@ -283,6 +286,274 @@ describeExperimental('Pronunciation screen: practice', () => {
     topic(vocabulary.id);
     click(action('record'));
     expect(fake.calls.filter((call) => call.startsWith('record'))).toEqual(['record {"oneWord":false}']);
+  });
+
+  it('keeps a pending browser preview out of Echo, with no delayed automatic start', async () => {
+    open();
+    vi.mocked(voice.reference.outputPending!).mockReturnValueOnce(true);
+    click(action('listen'));
+    click(action('record'));
+    expect(one('[data-echo-wait]')).toBeTruthy();
+    await Promise.resolve();
+    expect(fake.calls.some(call => call.startsWith('record'))).toBe(false);
+    click(action('record'));
+    expect(last(fake.calls)).toBe('record {"oneWord":false}');
+  });
+
+  it('offers model-free listening only for phrases and never requests the microphone by selecting it', async () => {
+    const creation = vi.spyOn(await import('./shadowing'), 'createShadowing');
+    open({ phase: 'no-model', installed: false });
+    const start = vi.spyOn(creation.mock.results[0].value, 'start');
+    expect(one('[data-method="echo"]')?.getAttribute('aria-pressed')).toBe('true');
+    const context = { sampleRate: 16000, audioWorklet: { addModule: vi.fn() }, suspend: vi.fn(), close: vi.fn(async () => {}) };
+    vi.stubGlobal('AudioContext', class { constructor() { return context; } });
+    try {
+      const previous = localStorage.length;
+      click(one('[data-method="shadowing"]'));
+      await vi.waitFor(() => expect(one('[data-shadow-state="ready"]')).toBeTruthy());
+      expect(one('[data-recording-privacy]')?.closest('details')).toBeNull();
+      expect(one('[data-shadow-state]')?.closest('details')).toBeNull();
+      expect(text(one('#shadow-guide'))).toContain('recognition is off');
+      expect(action('install-model')).toBeNull();
+      expect(action('record')).toBeNull();
+      expect(action('start-shadowing')?.disabled).toBe(false);
+      click(action('start-shadowing')); // programmatic click has no capture authority
+      expect(start).not.toHaveBeenCalled();
+      expect(one('[data-shadow-state="ready"]')).toBeTruthy();
+      expect(fake.calls).toEqual(['init', 'cancel', 'clearOutcome']);
+      expect(localStorage.length).toBe(previous);
+      click(one('[data-method="echo"]'));
+      expect(context.close).toHaveBeenCalledOnce();
+      expect(one('[data-record-unavailable]')).toBeTruthy();
+      click(one('[data-activity="phonetic"]'));
+      expect(one('[data-practice-method]')).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('blocks all panel and lesson playback while the Shadowing coordinator owns the microphone', async () => {
+    const creation = vi.spyOn(await import('./shadowing'), 'createShadowing');
+    const { player } = await openWithRecording();
+    const coordinator = creation.mock.results[0].value as ReturnType<typeof import('./shadowing').createShadowing>;
+    const occupied = vi.spyOn(coordinator, 'active').mockReturnValue(true);
+    const contexts = vi.fn();
+    vi.stubGlobal('AudioContext', contexts);
+    try {
+      expect(player.reference.speak('unrelated')).toBe(false);
+      for (const mode of ['reference', 'recording', 'compare'] as const) player.play(mode, 'Other reference');
+      expect(contexts).not.toHaveBeenCalled();
+      expect(voice.calls.some(call => call.startsWith('speak'))).toBe(false);
+      occupied.mockReturnValue(false);
+      expect(player.reference.speak('ordinary')).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it.each(['pagehide', 'model removal', 'different phrase', 'unmount'])('forgets Shadowing audio on %s', async reason => {
+    const { player } = await openWithRecording();
+    click(one('[data-method="shadowing"]'));
+    player.retain(new Float32Array(16000));
+    flushSync();
+    if (reason === 'pagehide') window.dispatchEvent(new Event('pagehide'));
+    if (reason === 'model removal') fake.set({ working: 'removal' });
+    // Leave phrase practice for an ineligible entry. Eligible Next is covered below.
+    if (reason === 'different phrase') topic(VERBS_GROUP_ID);
+    if (reason === 'unmount') { await unmount(component!); component = null; }
+    flushSync();
+    expect(get(player).seconds).toBeNull();
+    expect(one('[data-shadow-state]')).toBeNull();
+  });
+
+  async function selectShadowing() {
+    vi.stubGlobal('AudioContext', class {
+      sampleRate = 16000;
+      audioWorklet = { addModule: vi.fn() };
+      async suspend() {}
+      async close() {}
+    });
+    click(one('[data-method="shadowing"]'));
+    await vi.waitFor(() => expect(one('[data-shadow-state="ready"]')).toBeTruthy());
+  }
+
+  it.each(['voice','speed','microphone'])('discards only on a real %s change', async change => {
+    const { player } = await openWithRecording();
+    await selectShadowing();
+    player.retain(new Float32Array(16000));
+    voice.set({ speaking: true });
+    voice.set({ speaking: false });
+    fake.set({ microphones: [{ deviceId: 'b', label: 'B' }] });
+    expect(get(player).seconds).toBe(1);
+    if (change === 'microphone') fake.set({ chosenMicrophone: 'b' });
+    else voice.set(change === 'voice' ? { selectedId: 'other' } : { rate: 1 });
+    expect(get(player).seconds).toBeNull();
+    expect(one('[data-method="shadowing"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('preserves only the method on eligible changes and respects Echo, word and activity boundaries', async () => {
+    const create = vi.spyOn(await import('./selfListening'), 'createSelfListening');
+    const material = (phrase: string) => createCatalog({ ...realMaterials, irregularVerbs: [], wordIndex: [], phrases:
+      [phrase, 'See you soon.', 'Goodbye'].map((phrase, i) => ({ ...realMaterials.phrases[0], id: 'row-' + i, phrase })) });
+    const replace = await mountReplaceableCatalog(material('Hello again.'));
+    const player = create.mock.results[0].value as import('./selfListening').SelfListening;
+    await selectShadowing();
+    const selected = () => one('[data-method="shadowing"]')?.getAttribute('aria-pressed');
+    player.retain(new Float32Array(16000));
+    replace(material('Hello  again.'));
+    expect(selected()).toBe('true');
+    expect(get(player).seconds).toBe(1);
+    replace(material('Hello once again.'));
+    expect(get(player).seconds).toBeNull();
+    expect(selected()).toBe('true');
+    player.retain(new Float32Array(16000));
+    flushSync();
+    click(action('next-after-result'));
+    expect(text(one('[data-target-text]'))).toBe('See you soon.');
+    expect(get(player).seconds).toBeNull();
+    expect(selected()).toBe('true');
+    click(action('next'));
+    expect(selected()).toBeUndefined();
+    click(action('previous'));
+    expect(selected()).toBe('false');
+    await selectShadowing();
+    click(one('[data-method="echo"]'));
+    click(action('previous'));
+    expect(selected()).toBe('false');
+    await selectShadowing();
+    click(one('[data-activity="phonetic"]'));
+    click(one('[data-activity="practice"]'));
+    expect(selected()).toBe('false');
+    expect(fake.calls.some(c => /record|install|prepare/.test(c))).toBe(false);
+    expect(voice.calls.some(c => c.startsWith('speak'))).toBe(false);
+  });
+
+  it.each(['stress', 'connected-speech', 'rhythm'])('preserves Shadowing through verified Next lesson in %s', async activity => {
+    const { player } = await openWithRecording();
+    if (activity === 'rhythm') { await openRhythm(); wholePhrase(); }
+    else {
+      click(one('[data-activity="' + activity + '"]'));
+      if (activity === 'stress') { await stressLesson('object-verb'); click(stressButton('Speak')); }
+      else connectedStep('speak');
+    }
+    await vi.waitFor(() => expect(one('[data-method="shadowing"]')).toBeTruthy());
+    await selectShadowing();
+    player.retain(new Float32Array(16000));
+    flushSync();
+    let release!: () => void;
+    const gate = new Promise<void>(done => { release = done; });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle,'digest').mockImplementationOnce(async (...args) => { await gate; return digest(...args); });
+    click(action('next-after-result'));
+    expect(get(player).seconds).toBeNull();
+    expect(action('start-shadowing')).toBeNull();
+    release();
+    await vi.waitFor(() => expect(action('start-shadowing')?.disabled).toBe(false));
+    expect(one('[data-method="shadowing"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(fake.calls.some(c => /record|install|prepare/.test(c))).toBe(false);
+    expect(voice.calls.some(c => c.startsWith('speak'))).toBe(false);
+  });
+
+  it.each(['permission', 'speaking', 'stopping', 'unmount'] as const)('revokes %s work even if an old callback arrives after Next or disposal', async stage => {
+    const recorders = vi.spyOn(await import('./capture/capture'), 'createRecorder');
+    const coordinators = vi.spyOn(await import('./shadowing'), 'createShadowing');
+    const { player } = await openWithRecording();
+    const recorder = recorders.mock.results[0].value as import('./capture/capture').Recorder;
+    const owner = coordinators.mock.results[0].value as ReturnType<typeof import('./shadowing').createShadowing>;
+    const close = vi.spyOn(recorder, 'close');
+    const cancel = vi.fn();
+    const track = { readyState: 'live', muted: false } as MediaStreamTrack;
+    let finish!: (samples: Float32Array) => void;
+    const stop = vi.fn(() => new Promise<Float32Array>(resolve => { finish = resolve; }));
+    const capture = { track, microphone: { label: 'fixture', deviceId: null }, seconds: () => 1.25, level: () => .1, cancel, stop };
+    let grant!: (value: typeof capture) => void;
+    const request = vi.spyOn(recorder, 'start').mockImplementation(() => new Promise<typeof capture>(resolve => { grant = resolve; }));
+    voice.set({ selectedId: 'local' });
+    voice.reference.currentVoice = () => 'local';
+    const speak = vi.spyOn(voice.reference, 'speak').mockImplementation((_text, _end, on) => {
+      voice.set({ speaking: true });
+      on?.started();
+      return true;
+    });
+    await selectShadowing();
+    const started = owner.start('A whole phrase.', null, 'local');
+    if (stage !== 'permission') {
+      grant(capture);
+      await started;
+      await vi.waitFor(() => expect(get(owner).phase).toBe('speaking'));
+      expect(action('stop-reference')).toBeNull();
+    }
+    const saving = stage === 'stopping' ? owner.stop() : undefined;
+    flushSync();
+    if (stage === 'unmount') {
+      await unmount(component!);
+      component = null;
+      expect(close).toHaveBeenCalledOnce();
+      expect(fake.calls).toContain('dispose');
+      expect(voice.calls).toContain('dispose');
+    } else {
+      click(action('next'));
+      expect(one('[data-method="shadowing"]')?.getAttribute('aria-pressed')).toBe('true');
+      expect(action('start-shadowing')?.disabled).toBe(false);
+    }
+    expect(request.mock.calls[0][0].signal?.aborted).toBe(true);
+    if (stage === 'permission') { grant(capture); await started; }
+    if (saving) {
+      const late = new Float32Array(20000).fill(.2);
+      finish(late);
+      await saving;
+      expect(late.every(sample => sample === 0)).toBe(true);
+    }
+    speak.mock.calls[0]?.[2]?.started();
+    speak.mock.calls[0]?.[1]?.('ended');
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(owner.active()).toBe(false);
+    expect(request).toHaveBeenCalledOnce();
+    expect(speak).toHaveBeenCalledTimes(stage === 'permission' ? 0 : 1);
+    expect(get(player).seconds).toBeNull();
+  });
+
+  it.each(['starting','recording','recognizing'] as const)('locks out Shadowing during Echo %s', phase => {
+    open({phase});
+    const button = one('[data-method="shadowing"]') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    click(button);
+    expect(one('[data-shadow-state]')).toBeNull();
+  });
+
+  it.each(['phrase','word','verb','phonetic'])('waits for another explicit Echo click after queued speech in %s', async kind => {
+    open();
+    if (kind === 'word') topic(vocabulary.id, vocabulary.items.findIndex(item => item.target.text === 'orchestrator'));
+    if (kind === 'verb') topic(VERBS_GROUP_ID);
+    if (kind === 'phonetic') { click(one('[data-activity="phonetic"]')); click(one('[data-phonetic-mode="speak"]')); }
+    vi.mocked(voice.reference.outputPending!).mockReturnValueOnce(true);
+    const before = voice.calls.length;
+    click(action('record'));
+    expect(voice.calls.slice(before)).toContain('stop');
+    expect(text(one('[data-echo-wait]'))).toContain('Microphone off');
+    voice.finish('ended');
+    await Promise.resolve();
+    expect(fake.calls.some(c => c.startsWith('record'))).toBe(false);
+    click(action('record'));
+    expect(fake.calls.filter(c => c.startsWith('record'))).toHaveLength(1);
+    expect(one('[data-echo-wait]')).toBeNull();
+  });
+
+  it('clears ordinary text, timing and audio before method changes and keeps the saved panel collapsed', async () => {
+    const { summary, player } = await openWithRecording();
+    fake.set({ outcome: { kind: 'heard', text: 'previous words', ...TIMING } });
+    click(summary);
+    expect(one('[data-speech-timing]')).toBeTruthy();
+    const writes = vi.spyOn(Storage.prototype, 'setItem');
+    click(one('[data-method="shadowing"]'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel', 'clearOutcome']);
+    expect(one('[data-outcome], [data-speech-timing], [data-comparison]')).toBeNull();
+    expect(text()).not.toContain('previous words');
+    expect(get(player).seconds).toBeNull();
+    player.retain(new Float32Array(16000));
+    flushSync();
+    expect(one('[data-layout-panel="self-listening"]')?.hasAttribute('open')).toBe(false);
+    expect(writes).not.toHaveBeenCalled();
+    click(one('[data-method="echo"]'));
+    expect(get(player).seconds).toBeNull();
+    click(action('record'));
+    expect(last(fake.calls)).toBe('record {"oneWord":false}');
   });
 
   async function mountReplaceableCatalog(initial: ReturnType<typeof createCatalog>) {
@@ -329,6 +600,7 @@ describeExperimental('Pronunciation screen: practice', () => {
       expect(text(one('[data-connected-guide]'))).toContain(lesson.cue);
       connectedStep('practise');
       const concealed = () => {
+        expect(one('[data-practice-method]')).toBeNull();
         expect(one('[data-connected-phrase] strong, [data-connected-guide], [data-connected] details')).toBeNull();
         for (const value of [lesson.cue, lesson.note, lesson.technique, ...lesson.references.map(key => sources[key])]) {
           expect(text(one('[data-connected]'))).not.toContain(value);
@@ -455,6 +727,7 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(text(one('[data-stress-guide]'))).toContain('syllable 1 of 2');
     await stressLesson('record-verb');
     click(stressButton('Practise'));
+    expect(one('[data-method]')).toBeNull();
     expect(one('[data-stress-guide]')).toBeNull();
     click(stressButton('1 · re'));
     expect(text(one('[data-stress] [role="status"]'))).toContain('Try again');
@@ -464,6 +737,8 @@ describeExperimental('Pronunciation screen: practice', () => {
     click(action('stress-play'));
     expect(last(voice.calls)).toBe('speak May I record our conversation?');
     expect(text(one('[data-stress]'))).toContain('ordinary sentence');
+    click(stressButton('Speak'));
+    expect(one('[data-method="shadowing"]')).toBeTruthy();
     click(stressButton('Sentence Stress'));
     voice.finish('ended');
     expect(one('[data-stress-playback]')).toBeNull();
@@ -593,6 +868,7 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(text(one('[data-rhythm-status]'))).toContain('Playback failed');
     click(action('rhythm-next'));
     click(action('rhythm-whole'));
+    expect(text(one('[data-rhythm-guide] h3'))).toBe('Practice the complete phrase');
     expect(action('record')).toBeNull();
     expect(fake.calls.filter(call => /record|prepare|install/.test(call))).toEqual([]);
     click(action('rhythm-restart'));
@@ -615,7 +891,9 @@ describeExperimental('Pronunciation screen: practice', () => {
     open();
     await openRhythm();
     click(one('[data-rhythm] input[type="checkbox"]'));
+    expect(one('[data-practice-method]')).toBeNull();
     wholePhrase();
+    expect(one('[data-method="shadowing"]')).toBeTruthy();
     expect(one('[data-rhythm-phrase], [data-rhythm-translation]')).toBeNull();
     expect(text(one('[data-rhythm]'))).not.toContain('Good morning everyone');
     click(action('rhythm-play'));

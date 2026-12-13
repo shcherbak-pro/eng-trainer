@@ -103,7 +103,7 @@
     <p class="muted">{item.variants[0].referenceUnavailable ?? 'Local English playback is unavailable. Check the reference voice or practise from the text.'}</p>
   {/if}
 
-  <h3 bind:this={heading} tabindex="-1">{stage === 'listen' ? 'Listen to the phrase' : stage === 'groups' ? 'Echo the thought groups' : 'Echo the complete phrase'}</h3>
+  <h3 bind:this={heading} tabindex="-1">{stage === 'listen' ? 'Listen to the phrase' : stage === 'groups' ? 'Echo the thought groups' : 'Practice the complete phrase'}</h3>
   {#if stage === 'groups'}
     <p>Listen to one group. When playback ends, repeat it aloud at your own pace. These suggested groups are one way to organize the meaning.</p>
     <ol class="groups" aria-label="Suggested thought groups">
@@ -116,7 +116,7 @@
     </ol>
     <p class="muted">The voice reads each group separately. Its phrasing can differ from the complete reference.</p>
   {:else if stage === 'whole'}
-    <p>Listen again, then repeat the whole phrase. You can record it to review the transcript and timing. The timing describes your recording and does not check the suggested grouping.</p>
+    <p>Repeat the whole phrase after the reference in Echo or speak along in Shadowing. Echo timing describes your recording and does not check the suggested grouping.</p>
   {:else}
     <p>Hear the whole idea before trying it in shorter groups. Listening and echoing work without the speech model.</p>
   {/if}
@@ -126,7 +126,7 @@
     {#if stage === 'groups'}
       <Button size="sm" disabled={busy || !canPlay} onClick={() => play(true)} data-action="rhythm-sequence">Listen to all groups</Button>
     {/if}
-    {#if referenceState.speaking}
+    {#if referenceState.speaking && !busy}
       <Button size="sm" onClick={() => reference.stop()} data-action="rhythm-stop">Stop listening</Button>
     {/if}
   </div>

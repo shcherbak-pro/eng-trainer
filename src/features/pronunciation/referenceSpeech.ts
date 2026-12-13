@@ -34,7 +34,12 @@ export type ReferenceSpeech = {
   /** Settings come from the existing v3 store; this module does not persist anything. */
   configure(preferences: ReferencePreferences): void;
   /** Reads the text aloud. Returns false, and says nothing, when there is no voice of this device. */
-  speak(text: string, completed?: (result: 'ended' | 'failed' | 'cancelled') => void): boolean;
+  speak(text: string, completed?: (result: 'ended' | 'failed' | 'cancelled') => void,
+    start?: { voiceId: string; started: () => void }): boolean;
+  /** Recheck the exact selected voice before requesting input, even without voiceschanged. */
+  currentVoice?(): string | null;
+  /** Some engines still report queued speech in the task that calls cancel(). */
+  outputPending?(): boolean;
   /** Ends a reading, also one that another screen's control started. */
   stop(): void;
   dispose(): void;
@@ -43,7 +48,8 @@ export type ReferenceSpeech = {
 type Voice = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService' | 'default'>;
 
 export type ReferenceEnvironment = {
-  synthesis: Pick<SpeechSynthesis, 'getVoices' | 'speak' | 'cancel' | 'addEventListener' | 'removeEventListener'> | undefined;
+  synthesis: (Pick<SpeechSynthesis, 'getVoices' | 'speak' | 'cancel' | 'addEventListener' | 'removeEventListener'> &
+    Partial<Pick<SpeechSynthesis, 'speaking' | 'pending'>>) | undefined;
   createUtterance: ((text: string) => SpeechSynthesisUtterance) | undefined;
 };
 
@@ -124,17 +130,28 @@ export function createReferenceSpeech(environment: ReferenceEnvironment = browse
       readVoices();
     },
 
-    speak(text, completed) {
+    outputPending: () => Boolean(synthesis?.speaking || synthesis?.pending),
+
+    currentVoice() {
+      readVoices();
+      return !disposed && state.voice?.trim() ? state.selectedId : null;
+    },
+
+    speak(text, completed, start) {
       // Recheck on every click as well: some browsers change voices without an event.
       readVoices();
       const words = spokenText(text);
       if (disposed || !synthesis || !createUtterance || !voice || !words) return false;
+      if (start && (state.selectedId !== start.voiceId || !voice.name.trim())) return false;
       stop();
       const utterance = createUtterance(words);
       // The voice is named, so the browser cannot take another one in its place.
       utterance.voice = voice;
       utterance.lang = voice.lang;
       utterance.rate = state.rate;
+      if (start) utterance.onstart = () => {
+        if (current === utterance) start.started();
+      };
       const ended = (result: 'ended' | 'failed'): void => {
         if (current !== utterance) return;
         current = null;

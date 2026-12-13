@@ -403,6 +403,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'RecognitionComparison.svelte',
     'ReferenceControls.svelte',
     'SelfListening.svelte',
+    'ShadowingControls.svelte',
     'SpeechTiming.svelte',
     'audio.ts',
     'capture/capture.ts',
@@ -440,6 +441,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'rhythm/lessons.ts',
     'selfListening.ts',
     'session.ts',
+    'shadowing.ts',
     'speechTiming.ts',
     'spokenTarget.js',
     'stress/StressTraining.svelte',
@@ -454,7 +456,7 @@ test('learner PCM owners cannot acquire download, messaging, upload or logging i
   const owners = [
     'capture/capture.ts', 'capture/levels.ts', 'capture/pcm-collector.worklet.js', 'capture/preprocess.ts',
     'recognition/localMl.ts', 'recognition/moonshine.ts', 'recognition/protocol.ts',
-    'recognition/recognizer.worker.ts', 'recognition/types.ts', 'selfListening.ts', 'session.ts', 'speechTiming.ts'
+    'recognition/recognizer.worker.ts', 'recognition/types.ts', 'selfListening.ts', 'session.ts', 'shadowing.ts', 'speechTiming.ts'
   ];
   const pcm = [];
   for (const path of featureSources) {
@@ -523,7 +525,7 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
   assert.deepEqual(filesWith(/\bAudioContext\b/), ['capture/capture.ts', 'selfListening.ts']);
   assert.deepEqual(filesWith(/\bAudioWorkletNode\b/), ['capture/capture.ts']);
   assert.deepEqual(filesWith(/\.createBufferSource\(/), ['selfListening.ts']);
-  for (const file of ['selfListening.ts', 'SelfListening.svelte']) {
+  for (const file of ['selfListening.ts', 'SelfListening.svelte', 'shadowing.ts', 'ShadowingControls.svelte']) {
     assert.doesNotMatch(code.get(file), /Storage|\.put\(|\bIDB\w*|\.postMessage\(|\bBlob\b|createObjectURL|FileSystem|showSaveFilePicker|download=|console\.|\.stringify\(|\bfetch\b|state\/settings|\.playbackRate\b/, file);
   }
   assert.match(code.get('selfListening.ts'), /createBuffer\(1, pcm\.length, SAMPLE_RATE\)/);
@@ -761,7 +763,7 @@ test('ENG-V3-03A: a word is prepared with other margins and nothing else, and th
   assert.ok(page.includes('void session.record({ oneWord });'));
 });
 
-test('ENG-V3-03A: the reference is read aloud by a voice of this device only, in one module, and never while the microphone is open', async () => {
+test('ENG-V3-03A: one local voice module and ordinary Listen excluded while the microphone is open', async () => {
   const code = new Map();
   for (const path of featureSources) code.set(path.slice('src/features/pronunciation/'.length), withoutComments(await sourceText(path)));
   const filesWith = (pattern) => [...code.entries()].filter(([, source]) => pattern.test(source)).map(([path]) => path);
@@ -792,6 +794,41 @@ test('ENG-V3-03A: the reference is read aloud by a voice of this device only, in
   assert.ok(page.includes('stopPlayback: () => reference.stop()'));
   assert.ok(code.get('session.ts').includes('deps.stopPlayback?.();'));
   assert.ok(page.includes('reference.dispose();'));
+});
+
+test('ENG-V3-03D-05B: only the listening coordinator can start one reference on delivered input', async () => {
+  const sources = await Promise.all(['shadowing.ts', 'ShadowingControls.svelte', 'PronunciationPage.svelte']
+    .map(async file => withoutComments(await sourceText(SPEECH_DIR + file))));
+  const boundary = ([owner, controls, page]) => {
+    assert.deepEqual([...owner.matchAll(/from '([^']+)'/g)].map(m => m[1]),
+      ['svelte/store', './audio', './capture/capture', './capture/levels', './referenceSpeech', './selfListening']);
+    for (const code of [owner, controls]) {
+      assert.doesNotMatch(code, /recogniz|moonshine|analyzeTiming|prepareForRecognition|session\.|\.postMessage|\.record\(|new Worker/i);
+      assert.deepEqual(recordingInterfaces(code === controls ? controls.split('</script>')[0].split('<script lang="ts">')[1] : owner), []);
+    }
+    assert.equal(owner.split('recorder.start(').length, 2);
+    assert.equal(owner.split('voice.speak(').length, 2);
+    assert.equal(page.split('shadow.start(').length, 2);
+    assert.match(page, /if \(!event\.isTrusted \|\| !shadowing \|\| !canShadow\(\) \|\| chosenMissing\) return;\s*void shadow\.start\(selectedReference, state\.chosenMicrophone, referenceState\.selectedId\)/);
+    assert.match(page, /!shadow\.active\(\) && document\.visibilityState !== 'hidden' && state\.phase !== 'starting' &&\s*state\.phase !== 'recording' && state\.phase !== 'recognizing'/);
+    assert.match(owner, /if \(seconds > a\.seconds\) \{\s*a\.progress = now;\s*a\.seconds = seconds;\s*if \(phase === 'input'\) reference\(a, text\);/);
+    assert.match(owner, /listening\.retain\(samples\);/);
+  };
+  boundary(sources);
+  for (const [index, token, replacement] of [
+    [0, 'listening.retain(samples);', 'listening.retain(prepareForRecognition(samples));'],
+    [0, 'listening.retain(samples);', 'listening.retain(samples); session.record();'],
+    [0, 'listening.retain(samples);', 'listening.retain(samples); fetch("/probe");'],
+    [0, 'seconds > a.seconds', 'seconds >= a.seconds'],
+    [0, 'voice.speak(', 'voice.speak(text); voice.speak('],
+    [2, '!event.isTrusted || ', ''],
+    [2, '!shadow.active() && ', '']
+  ]) {
+    const faulty = [...sources];
+    faulty[index] = faulty[index].replace(token, replacement);
+    assert.notEqual(faulty[index], sources[index]);
+    assert.throws(() => boundary(faulty), assert.AssertionError, token);
+  }
 });
 
 test('ENG-V3-03A: transcriptions come from the learning material, and the screen gives no mark for a pronunciation', async () => {
@@ -892,7 +929,8 @@ test('ENG-V3-R1B: a download is confirmed in one place, after room was found, an
   // The screen: the confirmation is given by one handler, of one button, and only with the learner's own statement.
   const page = code.get('PronunciationPage.svelte');
   assert.equal(page.match(/confirmed: true/g).length, 1);
-  assert.match(page, /function confirmInstall\(\): void \{\s*if \(!acknowledged \|\| state\.storage\?\.capacity\.state !== 'sufficient'\) return;\s*closeInstall\(\);\s*void session\.install\(\{ confirmed: true \}\);\s*\}/);
+  assert.match(page, /function confirmInstall\(\): void \{\s*if \(!acknowledged \|\| state\.storage\?\.capacity\.state !== 'sufficient'\) return;\s*closeInstall\(\);\s*installing = true;\s*void session\.install\(\{ confirmed: true \}\)\.finally\(\(\) => \{ installing = false; \}\);\s*\}/);
+  assert.match(page, /methodLocked = installing \|\| asking/);
   assert.equal(page.match(/\bconfirmInstall\b/g).length, 2);
   assert.match(page, /disabled=\{!acknowledged \|\| capacity\?\.state !== 'sufficient'\} on:click=\{confirmInstall\} data-action="confirm-install"/);
   // The statement starts unset each time the question opens, and nothing but the checkbox sets it.

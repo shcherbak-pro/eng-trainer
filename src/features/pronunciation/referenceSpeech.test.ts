@@ -52,6 +52,28 @@ function watch(speech: ReturnType<typeof createReferenceSpeech>): ReferenceState
 const lastOf = <T,>(list: T[]): T => list[list.length - 1];
 
 describeExperimental('reference pronunciation: the voice', () => {
+  it('pins the selected voice through permission and rejects stale start events', () => {
+    const env = fakeEnvironment([DEVICE_US, REMOTE_US]);
+    const speech = createReferenceSpeech(env.environment);
+    const id = voiceIdentity(DEVICE_US);
+    expect(speech.currentVoice?.()).toBe(id);
+    let starts = 0;
+    const request = { voiceId: id, started: () => { starts++; } };
+    env.change([DEVICE_GB], false);
+    expect(speech.speak('Test phrase', undefined, request)).toBe(false);
+    expect(env.spoken).toHaveLength(0);
+    env.change([DEVICE_US]);
+    speech.speak('Test phrase', undefined, request);
+    const late = (env.spoken[0] as Spoken & { onstart: () => void }).onstart;
+    speech.stop();
+    speech.speak('Other phrase', undefined, request);
+    late();
+    expect(starts).toBe(0);
+    (env.spoken[1] as Spoken & { onstart: () => void }).onstart();
+    expect(starts).toBe(1);
+    speech.dispose();
+  });
+
   it('takes an English voice of this device, American English first', () => {
     expect(localEnglishVoice([DEVICE_UK, DEVICE_GB, DEVICE_US])).toBe(DEVICE_US);
     expect(localEnglishVoice([DEVICE_GB, DEVICE_UK])).toBe(DEVICE_GB);
@@ -77,6 +99,17 @@ describeExperimental('reference pronunciation: the voice', () => {
 });
 
 describeExperimental('reference pronunciation: reading aloud', () => {
+  it('uses browser speech flags even after cancel and clears only when both are idle', () => {
+    const { environment } = fakeEnvironment([DEVICE_US]);
+    const service = createReferenceSpeech(environment);
+    const synthesis = environment.synthesis!;
+    for (const [speaking, pending] of [[true, false], [false, true], [true, true], [false, false]]) {
+      Object.assign(synthesis, { speaking, pending });
+      service.stop();
+      expect(service.outputPending?.()).toBe(speaking || pending);
+    }
+    service.dispose();
+  });
   it('reports completion, cancellation and synthesis errors once; ignores stale completions', () => {
     const fake = fakeEnvironment([DEVICE_US]);
     const speech = createReferenceSpeech(fake.environment);
