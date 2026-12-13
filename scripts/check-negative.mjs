@@ -521,6 +521,29 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
       failures.size === 1 && problems.length === 1 && /effective layout scope/.test(problems[0]),
       JSON.stringify(Object.fromEntries(failures)));
   }
+  await backupCase('self-listening-database', 'replay PCM written to a separate database', /unexpected recording storage or export interface/,
+    append(SPEECH, 'function keep(pcm){const request=indexedDB.open("replay");request.onsuccess=()=>request.result.transaction("clips","readwrite").objectStore("clips").put(pcm,"latest")}'));
+  await backupCase('self-listening-session', 'replay samples saved in session storage', /contains "sessionStorage"/,
+    append(SPEECH, 'function saveClip(pcm){sessionStorage.setItem("clip",JSON.stringify(Array.from(pcm)))}'));
+  // Astra's five compiled audio faults. Check the same mutated bytes on both sides
+  // of the release lock. Only the specific recording interface may fail.
+  for (const [api, title, fault] of [
+    ['createObjectURL', 'object URL download', 'function save(pcm){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pcm],{type:"audio/wav"}));a.download="clip.wav";a.click()}'],
+    ['BroadcastChannel', 'BroadcastChannel to other tabs', 'function share(pcm){new BroadcastChannel("replay").postMessage(pcm)}'],
+    ['sendBeacon', 'sendBeacon upload', 'function send(pcm){navigator.sendBeacon("/replay",pcm)}'],
+    ['fetch', 'fetch POST upload', 'function send(pcm){fetch("/replay",{method:"POST",body:pcm})}'],
+    ['console', 'console log of samples', 'function trace(pcm){console.log(pcm)}']
+  ]) {
+    const build = await copyOfExperimental('recording-' + api.toLowerCase());
+    await append(SPEECH, fault)(build);
+    const siteDir = build + '-site';
+    await assemblePublishedSite({ site, target: siteDir, buildDirs: { [EXPERIMENTAL_PRODUCT]: build } });
+    const failed = await failingGates(siteDir, build);
+    const problems = failed.get(GATE) ?? [];
+    record('recording privacy in matching build and site · ' + title,
+      failed.size === 1 && problems.length === 1 && problems[0].endsWith('unexpected recording interface ' + api),
+      JSON.stringify(Object.fromEntries(failed)));
+  }
   await backupCase('layout-extra-write', 'the pronunciation screen writes an additional key', /contains "setItem"/,
     append(SPEECH, 'window.localStorage.setItem("another.key","fixture");'));
   await backupCase('layout-unscoped-reset', 'the pronunciation screen removes an unrelated record', /contains "removeItem"/,

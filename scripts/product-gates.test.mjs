@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { sha256 } from './content-build.mjs';
-import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, hasIndependentLayoutScopes, inventory, readLocks, runProductGates } from './product-gates.mjs';
+import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT_TOKEN, EXPERIMENTAL_MARKER, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, FORBIDDEN_STORAGE_TOKENS, KEY_VALUE_WRITE_TOKEN, LOCK_REQUEST_TOKEN, MODEL_CACHE_TOKEN, MODEL_STORAGE_TOKENS, NETWORK_TOKENS, OTHER_SITE_STORAGE_TOKENS, OTHER_STORAGE_TOKENS, RECOVERY_WRITER_FILE, RECOVERY_WRITER_NAME, SPEECH_SCREEN, STORAGE_MANAGER_CALLS, compareInventory, gateExperimentalBackup, hasIndependentLayoutScopes, inventory, readLocks, recordingInterfaces, runProductGates } from './product-gates.mjs';
 import { PRODUCTION_SITE_DIR, TEST_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot } from './site-config.mjs';
 
@@ -38,6 +38,29 @@ async function syntheticBuilds(t, extra = {}) {
   });
   return root;
 }
+
+test('layout storage binds the entire JavaScript identifier including a leading dollar sign', async t => {
+  const experimentalDir = await tempRoot(t);
+  const speech = 'assets/PronunciationPage-test.js';
+  await write(experimentalDir, {
+    'index.html': '<html></html>',
+    'assets/BackupPage-test.js': `'${BACKUP_SCREEN}';indexedDB.open("eng-trainer-v2");window.localStorage.getItem("englishAssessmentTrainer");"readwrite";import("./recoveryWriter-test.js")`,
+    'assets/recoveryWriter-test.js': 'window.localStorage.setItem(key,value);"readwrite"'
+  });
+  async function problems(name, access = name) {
+    const code = `'${SPEECH_SCREEN}';const ${name}="eng-trainer.v3.pronunciation.layout.v1.",s=window.localStorage;
+      s.getItem(${access}+a);s.setItem(${access}+a,v);s.removeItem(${access}+a)`;
+    await write(experimentalDir, { [speech]: code });
+    return gateExperimentalBackup({ site, experimentalDir, experimentalFiles: await inventory(experimentalDir) });
+  }
+  for (const name of ['r', '$r', '$', 'a$b']) assert.deepEqual(await problems(name), [], name);
+  for (const [name, wrong] of [['$r', 'r'], ['r', '$r'], ['a$b', 'b']]) {
+    const rejected = await problems(name, wrong);
+    for (const method of ['getItem', 'setItem', 'removeItem']) {
+      assert(rejected.some(message => message.includes('missing namespace-bound layout ' + method + ' call')));
+    }
+  }
+});
 
 test('layout scope follows the active page through hydration, disclosure context, reset and bulk changes', () => {
   const page = `
@@ -379,6 +402,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'PronunciationPage.svelte',
     'RecognitionComparison.svelte',
     'ReferenceControls.svelte',
+    'SelfListening.svelte',
     'SpeechTiming.svelte',
     'audio.ts',
     'capture/capture.ts',
@@ -414,6 +438,7 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'referenceSpeech.ts',
     'rhythm/RhythmTraining.svelte',
     'rhythm/lessons.ts',
+    'selfListening.ts',
     'session.ts',
     'speechTiming.ts',
     'spokenTarget.js',
@@ -421,6 +446,63 @@ test('ENG-V3-02 stage A: the experimental-only folder is the speech feature, fil
     'stress/lessons.ts',
     'wordAlignment.ts'
   ]);
+});
+
+test('learner PCM owners cannot acquire download, messaging, upload or logging interfaces', async () => {
+  // Include the capture and inference endpoints. The Worker bootstrap and installer
+  // are separate modules and receive no learner PCM.
+  const owners = [
+    'capture/capture.ts', 'capture/levels.ts', 'capture/pcm-collector.worklet.js', 'capture/preprocess.ts',
+    'recognition/localMl.ts', 'recognition/moonshine.ts', 'recognition/protocol.ts',
+    'recognition/recognizer.worker.ts', 'recognition/types.ts', 'selfListening.ts', 'session.ts', 'speechTiming.ts'
+  ];
+  const pcm = [];
+  for (const path of featureSources) {
+    const source = await sourceText(path);
+    const name = path.slice(SPEECH_DIR.length);
+    if (/Float32Array|\.samples\b|\.pcm\(|inputs\[0\]/.test(withoutComments(source))) pcm.push(name);
+    if (owners.includes(name)) assert.deepEqual(recordingInterfaces(source), [], name);
+  }
+  assert.deepEqual(pcm, owners, 'review new PCM modules before extending this list');
+});
+
+test('the compiled recording check permits Worker startup, local transfer and model GET only in their reviewed forms', () => {
+  const boot = `
+    function start(path) {
+      const $url = URL.createObjectURL(new Blob([bootstrap(path)], { type: 'text/javascript' }));
+      const worker = new Worker($url, { type: 'module' });
+      setTimeout(() => URL.revokeObjectURL($url), 10000);
+      return worker;
+    }`;
+  const install = `
+    function install(options, url) {
+      const load = options.fetchFile ?? fetch;
+      return load(url, { redirect: 'manual', cache: 'no-store', credentials: 'omit', signal: options.signal });
+    }`;
+  const bundle = boot + install + `
+    typeof URL.createObjectURL === 'function';
+    worker.postMessage({ type: 'transcribe', id, samples }, [samples.buffer]);
+    buffer.getChannelData(0).set(pcm);
+    const labels = ["console", "BroadcastChannel", "sendBeacon", "fetch", "createObjectURL"];`;
+  const check = source => recordingInterfaces(source, { bundled: true });
+  assert.deepEqual(check(bundle), []);
+  // Bundle exceptions must never apply inside a module holding audio.
+  assert.deepEqual(recordingInterfaces(boot), ['createObjectURL']);
+  assert.deepEqual(recordingInterfaces(install), ['fetch']);
+  for (const [api, fault] of [
+    ['createObjectURL', boot.replace('bootstrap(path)', 'pcm')],
+    ['createObjectURL', boot.replace('text/javascript', 'audio/wav')],
+    ['createObjectURL', boot.replace('return worker', 'link.href = $url; return worker')],
+    ['fetch', install.replace('cache:', 'method: "POST", body: pcm, cache:')],
+    ['fetch', install.replace('load(url,', 'load(new Request(url, { body: pcm, method: "POST" }),')],
+    ['fetch', install.replace('return load', 'load(url, {body: pcm}); return load')],
+    ['fetch', 'const send = globalThis.fetch; send(url, { method: "POST", body: pcm })'],
+    ['sendBeacon', 'navigator["sendBeacon"](url, pcm)'],
+    ['BroadcastChannel', 'new window.BroadcastChannel("audio").postMessage(pcm)'],
+    ['console', 'globalThis.console?.debug(pcm)']
+  ]) {
+    assert.deepEqual(check(fault), [api], fault);
+  }
 });
 
 test('ENG-V3-02 stage A: each sensitive browser interface is used in one place of the feature', async () => {
@@ -436,9 +518,16 @@ test('ENG-V3-02 stage A: each sensitive browser interface is used in one place o
     assert.doesNotMatch(code.get(file), /\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon/, file);
   }
 
-  // The microphone and the audio graph: the recorder. Nothing encodes or keeps a recording.
+  // Capture owns the only microphone and worklet. A separate output graph can replay one PCM buffer.
   assert.deepEqual(filesWith(/getUserMedia/), ['capture/capture.ts']);
-  assert.deepEqual(filesWith(/\bAudioContext\b|\bAudioWorkletNode\b/), ['capture/capture.ts']);
+  assert.deepEqual(filesWith(/\bAudioContext\b/), ['capture/capture.ts', 'selfListening.ts']);
+  assert.deepEqual(filesWith(/\bAudioWorkletNode\b/), ['capture/capture.ts']);
+  assert.deepEqual(filesWith(/\.createBufferSource\(/), ['selfListening.ts']);
+  for (const file of ['selfListening.ts', 'SelfListening.svelte']) {
+    assert.doesNotMatch(code.get(file), /Storage|\.put\(|\bIDB\w*|\.postMessage\(|\bBlob\b|createObjectURL|FileSystem|showSaveFilePicker|download=|console\.|\.stringify\(|\bfetch\b|state\/settings|\.playbackRate\b/, file);
+  }
+  assert.match(code.get('selfListening.ts'), /createBuffer\(1, pcm\.length, SAMPLE_RATE\)/);
+  assert.match(code.get('selfListening.ts'), /pcm\?\.fill\(0\)/);
   assert.deepEqual(filesWith(/MediaRecorder|createObjectURL\([^)]*(?:audio|wav)/i), []);
   // Exactly one request for the microphone, and one place that starts a Worker.
   assert.equal(code.get('capture/capture.ts').match(/environment\.getUserMedia\(/g).length, 1, 'the recorder asks for the microphone in one place');
@@ -592,7 +681,7 @@ test('ENG-V3-02A-R2: one module lists and asks for microphones, a chosen one is 
   assert.match(page, /on:change=\{\(event\) => session\.chooseMicrophone\(event\.currentTarget\.value \|\| null\)\}/);
 });
 
-test('ENG-V3-02A-R2: the input level is a level, results are told apart, and nothing plays or keeps a recording', async () => {
+test('ENG-V3-02A-R2: the input level is a level, results are told apart and no history or audio export exists', async () => {
   const page = await sourceText('src/features/pronunciation/PronunciationPage.svelte');
   const session = withoutComments(await sourceText('src/features/pronunciation/session.ts'));
 
@@ -616,7 +705,7 @@ test('ENG-V3-02A-R2: the input level is a level, results are told apart, and not
   // Three times, told apart: the recording, what the recognizer got, and how long it took.
   assert.equal(page.split('s recorded, {oneDecimal(state.outcome.processedSeconds)} s of it given to the recognizer, recognized in').length - 1, 2);
 
-  // No playback and no history of attempts: no audio element, no player, no list of recordings, no stored result.
+  // Replay is confined to Web Audio. No audio element, encoded file, stored result or list of recordings.
   assert.doesNotMatch(withoutComments(page), /<audio\b|new Audio\(|\.play\(\)|createObjectURL|MediaRecorder|download=/);
   assert.doesNotMatch(session, /attempts|history|recordings\b|\.push\(\{ kind/);
   assert.doesNotMatch(withoutComments(page), /attempts|history/i);

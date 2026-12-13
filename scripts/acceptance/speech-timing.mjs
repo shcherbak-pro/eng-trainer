@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { createServer } from 'vite';
 
-export async function checkPreparedPcm(page, check, facts) {
+export async function checkPreparedPcm(page, check, facts, oneWord = false) {
   const { raw, digest } = await page.evaluate(async () => ({
     raw: window.__raw.flatMap(chunk => Array.from(chunk)),
     digest: Array.from(new Uint8Array(await window.__preparedDigest))
@@ -10,8 +10,8 @@ export async function checkPreparedPcm(page, check, facts) {
   const server = await createServer({ configFile: false, appType: 'custom',
     optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } });
   try {
-    const { prepareForRecognition, PHRASE_POLICY } = await server.ssrLoadModule('/src/features/pronunciation/capture/preprocess.ts');
-    const { samples } = prepareForRecognition(Float32Array.from(raw), PHRASE_POLICY);
+    const { prepareForRecognition, PHRASE_POLICY, WORD_POLICY } = await server.ssrLoadModule('/src/features/pronunciation/capture/preprocess.ts');
+    const { samples } = prepareForRecognition(Float32Array.from(raw), oneWord ? WORD_POLICY : PHRASE_POLICY);
     const expected = createHash('sha256').update(samples).digest('hex');
     const handed = Buffer.from(digest).toString('hex');
     facts.preparedPcm = { originalSamples: raw.length, preparedSamples: samples.length, expected, handed };

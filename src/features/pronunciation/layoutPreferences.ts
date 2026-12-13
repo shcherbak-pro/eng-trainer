@@ -12,11 +12,11 @@ export const layoutPrefix = 'eng-trainer.v3.pronunciation.layout.v1.';
 
 const defaults = {
   guide: false, voice: false, model: false, preview: false, sources: false,
-  explanation: true, transcript: false, timing: false, intervals: false
+  explanation: true, transcript: false, 'self-listening': false, timing: false, intervals: false
 };
 export type Panel = keyof typeof defaults;
 type Layout = Partial<Record<Panel, boolean>>;
-const common: Panel[] = ['voice', 'model', 'preview', 'transcript'];
+const common: Panel[] = ['voice', 'model', 'preview', 'transcript', 'self-listening'];
 const inventory: Record<LayoutActivity, Panel[]> = {
   practice: [...common, 'timing', 'intervals'],
   phonetic: [...common, 'explanation', 'sources'],

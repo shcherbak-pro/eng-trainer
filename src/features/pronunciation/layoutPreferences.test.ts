@@ -42,10 +42,30 @@ describeExperimental('Pronunciation layout preferences', () => {
     expect(get(layouts)['word-stress']?.voice).toBe(true);
     const fresh = createLayouts();
     fresh.hydrate('sentence-stress');
-    expect(Object.values(get(fresh)['sentence-stress']!)).toEqual(Array(8).fill(false));
+    expect(Object.values(get(fresh)['sentence-stress']!)).toEqual(Array(9).fill(false));
     layouts.change('word-stress', 'reset');
     expect(localStorage.getItem(layoutPrefix + 'word-stress')).toBeNull();
     expect(localStorage.getItem(layoutPrefix + 'sentence-stress')).toBeTruthy();
+  });
+
+  it('adds closed replay controls to each scope and retains earlier choices through a toggle', () => {
+    const layouts = createLayouts();
+    for (const scope of Object.keys(layoutNames) as (keyof typeof layoutNames)[]) {
+      localStorage.setItem(layoutPrefix + scope, '{"version":1,"panels":{"voice":true,"model":false}}');
+      layouts.hydrate(scope);
+      expect(expanded(get(layouts)[scope], 'self-listening')).toBe(false);
+      layouts.change(scope, 'self-listening', true);
+      expect(JSON.parse(localStorage.getItem(layoutPrefix + scope)!)).toEqual({
+        version: 1, panels: { voice: true, model: false, 'self-listening': true }
+      });
+      for (const value of [false, true]) {
+        layouts.change(scope, 'all', value);
+        expect(get(layouts)[scope]?.['self-listening']).toBe(value);
+      }
+      layouts.change(scope, 'reset');
+      expect(expanded(get(layouts)[scope], 'self-listening')).toBe(false);
+      expect(localStorage.getItem(layoutPrefix + scope)).toBeNull();
+    }
   });
 
   it('isolates every Connected Speech bulk action from the five older records', () => {
@@ -59,7 +79,7 @@ describeExperimental('Pronunciation layout preferences', () => {
       layouts.change(scope, 'all', open);
       const fresh = createLayouts();
       fresh.hydrate(scope);
-      const expected = Object.fromEntries(['voice', 'guide', 'model', 'preview', 'transcript', 'sources', 'timing', 'intervals'].map(k => [k, open]));
+      const expected = Object.fromEntries(['voice', 'guide', 'model', 'preview', 'transcript', 'self-listening', 'sources', 'timing', 'intervals'].map(k => [k, open]));
       expect(get(fresh)[scope]).toEqual(expected);
       expect(JSON.parse(localStorage.getItem(layoutPrefix + scope)!)).toEqual({ version: 1, panels: expected });
     }
