@@ -12,18 +12,19 @@ export const layoutPrefix = 'eng-trainer.v3.pronunciation.layout.v1.';
 
 const defaults = {
   guide: false, voice: false, model: false, preview: false, sources: false,
-  explanation: true, transcript: false, 'self-listening': false, timing: false, intervals: false
+  explanation: true, transcript: false, 'self-listening': false, intonation: false, timing: false, intervals: false
 };
 export type Panel = keyof typeof defaults;
 type Layout = Partial<Record<Panel, boolean>>;
 const common: Panel[] = ['voice', 'model', 'preview', 'transcript', 'self-listening'];
+const phrase: Panel[] = [...common, 'intonation'];
 const inventory: Record<LayoutActivity, Panel[]> = {
-  practice: [...common, 'timing', 'intervals'],
+  practice: [...phrase, 'timing', 'intervals'],
   phonetic: [...common, 'explanation', 'sources'],
-  rhythm: [...common, 'guide', 'timing', 'intervals'],
-  'word-stress': [...common, 'explanation', 'sources', 'timing', 'intervals'],
-  'sentence-stress': [...common, 'explanation', 'sources', 'timing', 'intervals'],
-  'connected-speech': [...common, 'guide', 'sources', 'timing', 'intervals']
+  rhythm: [...phrase, 'guide', 'timing', 'intervals'],
+  'word-stress': [...phrase, 'explanation', 'sources', 'timing', 'intervals'],
+  'sentence-stress': [...phrase, 'explanation', 'sources', 'timing', 'intervals'],
+  'connected-speech': [...phrase, 'guide', 'sources', 'timing', 'intervals']
 };
 export const expanded = (layout: Layout | undefined, panel: Panel) => layout?.[panel] ?? defaults[panel];
 

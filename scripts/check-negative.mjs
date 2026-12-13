@@ -525,6 +525,10 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
     append(SPEECH, 'function keep(pcm){const request=indexedDB.open("replay");request.onsuccess=()=>request.result.transaction("clips","readwrite").objectStore("clips").put(pcm,"latest")}'));
   await backupCase('self-listening-session', 'replay samples saved in session storage', /contains "sessionStorage"/,
     append(SPEECH, 'function saveClip(pcm){sessionStorage.setItem("clip",JSON.stringify(Array.from(pcm)))}'));
+  await backupCase('intonation-history', 'derived pitch persisted to a history database', /unexpected recording storage or export interface/,
+    append(SPEECH, 'function history(contour){indexedDB.open("intonation").onsuccess=e=>e.target.result.transaction("history","readwrite").objectStore("history").add(contour)}'));
+  await backupCase('intonation-report', 'derived pitch sent to an analytics endpoint', /unexpected recording interface sendBeacon/,
+    append(SPEECH, 'function report(contour){navigator.sendBeacon("/metrics",JSON.stringify(contour))}'));
   // Astra's five compiled audio faults. Check the same mutated bytes on both sides
   // of the release lock. Only the specific recording interface may fail.
   for (const [api, title, fault] of [

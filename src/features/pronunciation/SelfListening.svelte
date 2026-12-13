@@ -7,6 +7,7 @@
 
   export let listening: SelfListening;
   export let text: string;
+  export let intonation: boolean;
   export let canRead: boolean;
   export let busy: boolean;
   export let canRecord: boolean;
@@ -26,7 +27,7 @@
 
 <div bind:this={panel}>
   <Disclosure panel="self-listening" label="Your recording"
-    summary={available ? `${$listening.seconds?.toFixed(2)} s` : 'Listen and compare'}>
+    summary={(available ? `${$listening.seconds?.toFixed(2)} s` : 'Listen and compare') + (intonation ? ' · Intonation' : '')}>
     {#if available}
       <p>To compare, listen to the reference first, then your recording.</p>
       <div class="actions">
@@ -56,6 +57,7 @@
     {:else}
       <p>Finish a recording to hear it here.</p>
     {/if}
+    {#if open && intonation}<slot />{/if}
   </Disclosure>
 </div>
 

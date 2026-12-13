@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createSelfListening } from './selfListening';
 import { createReferenceSpeech } from './referenceSpeech';
 import { describeExperimental } from '../../test/product';
@@ -204,11 +204,15 @@ describeExperimental('practice session', () => {
   });
 
   it.each(['clearOutcome', 'pageHidden', 'dispose', 'removeModel'] as const)('drops the completed capture on %s', async action => {
+    timingScope = Symbol();
     await ready();
     await recordAndHear('first');
     expect(get(listening).seconds).toBe(2);
+    listening.analyzePitch();
+    expect(get(listening).pitch).toBe('estimating');
     await session[action]();
     expect(get(listening).seconds).toBeNull();
+    expect(get(listening).pitch).toBeUndefined();
   });
 
   // Adapted from Astra's S5 and S6 probes with the session's existing recorder and storage fakes.
@@ -352,6 +356,7 @@ describeExperimental('practice session', () => {
     await session.record();
     const raw = speechLike(4, { lead: 0.8, tail: 1 });
     fake.captures[0].samples = raw;
+    const original = raw.slice();
     const baseline = prepareForRecognition(raw, PHRASE_POLICY).samples;
     const stopping = session.stop();
     await tick();
@@ -366,7 +371,57 @@ describeExperimental('practice session', () => {
     expect(sent.every((byte, i) => byte === expected[i])).toBe(true);
     fake.runs[0].resolve({ text: 'one two three four', uncertainty: null, audioSeconds: 4, elapsedMs: 100 });
     await stopping;
+    listening.analyzePitch();
+    await vi.waitFor(() => expect(Array.isArray(get(listening).pitch)).toBe(true));
+    const contour = get(listening).pitch!;
+    expect(contour).toHaveLength(198);
+    expect(contour[0]).toBeNull();
+    expect(raw.every((v, i) => Object.is(v, original[i]))).toBe(true);
+    expect(sent.every((byte, i) => byte === expected[i])).toBe(true);
     expect(state.outcome?.speechTiming).toMatchObject({ energy: { seconds: 4, leading: 0.8, trailing: 1 }, pace: { words: 4 }, previous: null });
+  });
+
+  it('cannot authorize an estimate when the phrase scope changed during recording', async () => {
+    timingScope = Symbol();
+    await ready();
+    await session.record();
+    timingScope = Symbol();
+    const stopping = session.stop();
+    await tick();
+    last(fake.runs).resolve({ text: '', uncertainty: null, audioSeconds: 2, elapsedMs: 1 });
+    await stopping;
+    listening.analyzePitch();
+    expect(get(listening).pitch).toBeUndefined();
+  });
+
+  it('permits analysis after no activity or recognizer failure, excludes unscoped forms and clears on Record', async () => {
+    await ready();
+    await recordAndHear('ordinary unscoped text');
+    expect(get(listening).pitch).toBeUndefined();
+    timingScope = Symbol();
+    await session.record({ oneWord: true });
+    const word = session.stop();
+    await tick();
+    last(fake.runs).resolve({ text: 'word', uncertainty: null, audioSeconds: 2, elapsedMs: 1 });
+    await word;
+    expect(get(listening).pitch).toBeUndefined();
+    await session.record();
+    last(fake.captures).samples = new Float32Array(SAMPLE_RATE);
+    await session.stop();
+    expect(state.outcome?.kind).toBe('no-activity');
+    listening.analyzePitch();
+    await vi.waitFor(() => expect(get(listening).pitch).toEqual(Array(48).fill(null)));
+    await session.record();
+    expect(get(listening).pitch).toBeUndefined();
+    const failed = session.stop();
+    await tick();
+    last(fake.runs).reject(Error('fixture failure'));
+    await failed;
+    expect(state.outcome?.kind).toBe('failed');
+    listening.analyzePitch();
+    expect(get(listening).pitch).toBe('estimating');
+    await session.record();
+    expect(get(listening).pitch).toBeUndefined();
   });
 
   it('still transcribes when the analyzer fails and bypasses the analyzer for an isolated word', async () => {

@@ -137,7 +137,7 @@ async function change(scope, gesture, method = 'setItem') {
     const record = JSON.parse(write.value);
     assert.deepEqual(Object.keys(record).sort(), ['panels', 'version']);
     assert.equal(record.version, 1);
-    const allowed = ['voice','model','preview','transcript','self-listening','timing','intervals','explanation','guide','sources'];
+    const allowed = ['voice','model','preview','transcript','self-listening','intonation','timing','intervals','explanation','guide','sources'];
     for (const [key, value] of Object.entries(record.panels)) {
       assert(allowed.includes(key));
       assert.equal(typeof value, 'boolean');
@@ -283,7 +283,7 @@ async function connectedSetup() {
   report.saved = await layouts();
   const saved = JSON.parse(report.saved[layoutKey + connected]);
   assert.deepEqual(saved, { version: 1, panels: {
-    guide: true, sources: false, model: false, preview: false, transcript: false, 'self-listening': false, voice: false, timing: false, intervals: false
+    guide: true, sources: false, model: false, preview: false, transcript: false, 'self-listening': false, intonation: false, voice: false, timing: false, intervals: false
   } });
   assert.deepEqual(report.saved, { ...before, [layoutKey + connected]: JSON.stringify(saved) });
   await page.reload();
@@ -338,7 +338,7 @@ async function connectedReopened() {
   })));
   for (const [index, write] of report.explicitWrites.slice(-2).entries()) {
     const saved = JSON.parse(write.value);
-    assert.deepEqual(Object.keys(saved.panels).sort(), ['guide', 'intervals', 'model', 'preview', 'self-listening', 'sources', 'timing', 'transcript', 'voice']);
+    assert.deepEqual(Object.keys(saved.panels).sort(), ['guide', 'intervals', 'intonation', 'model', 'preview', 'self-listening', 'sources', 'timing', 'transcript', 'voice']);
     assert(Object.values(saved.panels).every(open => open === (index === 0)));
   }
   await change(connected, () => summary('timing').press('Space'));

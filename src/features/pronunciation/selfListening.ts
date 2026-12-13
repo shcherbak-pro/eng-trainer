@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
 import { SAMPLE_RATE } from './audio';
 import { MAX_SECONDS } from './capture/levels';
+import { createPitchEstimator, type PitchContour } from './intonation/pitch';
 import type { ReferenceSpeech } from './referenceSpeech';
 
 type Mode = 'reference' | 'recording' | 'compare';
@@ -8,6 +9,7 @@ type Status = {
   seconds: number | null;
   playing: 'reference' | 'recording' | null;
   error: string;
+  pitch?: 'ready' | 'estimating' | 'unavailable' | PitchContour;
 };
 type Operation = {
   context?: AudioContext;
@@ -18,7 +20,8 @@ type Operation = {
 
 export type SelfListening = ReturnType<typeof createSelfListening>;
 
-/** One page owns one private capture. Only duration and control state reach the UI.
+/** One page owns one private capture. Only duration, control state and
+ * an explicitly requested phrase contour reach the UI.
  * Each click owns a distinct operation, including while resume or speech is pending. */
 export function createSelfListening(
   voice: ReferenceSpeech,
@@ -27,6 +30,10 @@ export function createSelfListening(
 ) {
   let pcm: Float32Array | null = null;
   let active: Operation | null = null;
+  let pitch: Status['pitch'];
+  let estimate: ReturnType<typeof createPitchEstimator> = null;
+  let generation = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
   const status = writable<Status>({ seconds: null, playing: null, error: '' });
 
@@ -34,7 +41,8 @@ export function createSelfListening(
     status.set({
       seconds: pcm && pcm.length / SAMPLE_RATE,
       playing: active ? active.waitingForVoice ? 'reference' : 'recording' : null,
-      error
+      error,
+      ...(pitch && { pitch })
     });
   }
 
@@ -57,20 +65,51 @@ export function createSelfListening(
   }
 
   function discard() {
+    generation++;
+    clearTimeout(timer);
+    estimate = null;
+    pitch = undefined;
     if (active) stop();
     pcm?.fill(0);
     pcm = null;
     publish();
   }
 
-  function retain(samples: Float32Array) {
+  // Only the ordinary session can supply a verified whole-phrase scope.
+  // The default (including every simultaneous recording) is replay only.
+  function retain(samples: Float32Array, phraseScope?: symbol) {
     discard();
     // Capture has already enforced its word/phrase level and duration policy.
     // Never retain a view of a larger allocation, or a buffer that may be transferred.
     if (disposed || !(samples instanceof Float32Array) || !samples.length ||
       samples.length > SAMPLE_RATE * MAX_SECONDS || !samples.every(Number.isFinite)) return;
     pcm = new Float32Array(samples);
+    if (phraseScope) pitch = 'ready';
     publish();
+  }
+
+  // A queued callback holds just the generation. It cannot carry the previous
+  // recording, estimator or partial result across a discard or replacement.
+  function advance(mine: number) {
+    if (generation !== mine || !estimate) return;
+    if (disposed || !allowed()) return discard();
+    const contour = estimate();
+    if (!contour) {
+      timer = setTimeout(() => advance(mine), 0);
+      return;
+    }
+    estimate = null;
+    pitch = contour;
+    status.update(current => ({ ...current, pitch }));
+  }
+
+  function analyzePitch() {
+    if (disposed || !allowed() || !pcm || pitch !== 'ready') return;
+    estimate = createPitchEstimator(pcm);
+    pitch = estimate ? 'estimating' : 'unavailable';
+    const mine = generation;
+    if (estimate) timer = setTimeout(() => advance(mine), 0);
+    status.update(current => ({ ...current, pitch }));
   }
 
   function fail(job: Operation) {
@@ -149,5 +188,5 @@ export function createSelfListening(
       voice.dispose();
     }
   };
-  return { subscribe: status.subscribe, retain, discard, reference, play, stop: () => stop() };
+  return { subscribe: status.subscribe, retain, discard, analyzePitch, reference, play, stop: () => stop() };
 }
