@@ -12,6 +12,7 @@ The v3 Pronunciation page starts with activity and layout selection, followed by
 | Pronunciation notes or Situation meaning | Word Stress or Sentence Stress | Open | Target and context, step, spelling-cue qualification, relevant learn cue, ordinary synthetic-voice qualification and written choices. Practise withholds the teaching key until the answer permits feedback. |
 | How the sounds connect | [Connected Speech](CONNECTED-SPEECH.md) | Closed | Complete phrase, translation and essential cue. Practise withholds marking, notes, sources and Continue until a correct answer. |
 | Lesson sources or Sources and lesson licence | Stress, Phonetic or Connected Speech | Closed | Exercise and attribution header when eligible |
+| [Your recording](SELF-LISTENING.md) | All six recording contexts | Closed | Duration when available. Closing stops panel playback and preserves the temporary recording. |
 | Transcript and word comparison | All recording contexts with recognized words | Closed | Result available, retry and next. The header contains no recognized text or answer. Empty recognition, capture failure and repair instructions stay visible. |
 | Speech Timing | Eligible phrase recordings | Closed | A short availability summary. Expanded content groups duration, pace, low-energy intervals, timeline and the previous eligible attempt. |
 | Read interval times | Inside Speech Timing, when measured | Closed | Graph and signal-energy caveat when the parent is open. The interval list supplies a text equivalent for every run. |
@@ -28,7 +29,7 @@ A single activity owns one localStorage item. The prefix is `eng-trainer.v3.pron
 {"version":1,"panels":{"explanation":false}}
 ```
 
-Panel identifiers are `voice`, `guide`, `explanation`, `sources`, `model`, `preview`, `transcript`, `timing` and `intervals`. The activity inventory restricts applicable keys. Missing fields use the defaults in the table. The same semantic preference follows each lesson in that activity. Voice and rate *values* keep their existing product setting. Whether to *show* those controls is activity-specific, so a learner can keep them open for phonetic contrasts and closed for ordinary Practice.
+Panel identifiers are `voice`, `guide`, `explanation`, `sources`, `model`, `preview`, `transcript`, `self-listening`, `timing` and `intervals`. The activity inventory restricts applicable keys. Missing fields use the defaults in the table. The same semantic preference follows each lesson in that activity. Voice and rate *values* keep their existing product setting. Whether to *show* those controls is activity-specific, so a learner can keep them open for phonetic contrasts and closed for ordinary Practice.
 
 The reader accepts only boolean values for known panels and version 1. Other fields, malformed JSON and unknown versions fall back to validated fields or defaults. Reading or rendering performs zero writes. A summary activation saves a boolean. Expand and Collapse all apply to the named activity, including currently unavailable panels such as a future result. Reset removes that activity’s item, including malformed data. Repeating an identical saved choice avoids a duplicate write. An incompatible future schema should use a new versioned namespace.
 
@@ -44,4 +45,4 @@ The compiled product gate permits one localStorage accessor and one prefix-bound
 
 ## Disclosure behavior
 
-The reusable component uses native `details` and `summary`. Pointer, Enter and Space activate the same explicit preference command. Hydration and storage events set the open state directly. Content remains mounted. A collapse that encloses keyboard focus first focuses the summary. Result callbacks have no layout or focus command. Disclosure state never participates in spoken-target selection, playback ownership, recording generation or the timing comparison key.
+The reusable component uses native `details` and `summary`. Pointer, Enter and Space activate the same explicit preference command. Hydration and storage events set the open state directly. Content remains mounted. A collapse that encloses keyboard focus first focuses the summary. Result callbacks have no layout or focus command. Disclosure state never participates in spoken-target selection, recording generation or the timing comparison key. Closing Your recording stops its own playback, including on a storage event. An earlier application can omit the new boolean when it rewrites the same activity. This restores the closed default for that panel.

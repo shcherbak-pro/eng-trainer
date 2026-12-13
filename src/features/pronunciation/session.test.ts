@@ -1,4 +1,7 @@
+import { get } from 'svelte/store';
 import { beforeEach, expect, it } from 'vitest';
+import { createSelfListening } from './selfListening';
+import { createReferenceSpeech } from './referenceSpeech';
 import { describeExperimental } from '../../test/product';
 import { fakeModelStorage, last, speechLike } from './testing';
 import { CaptureError, type Capture, type CaptureOptions, type MicrophoneInfo, type Recorder } from './capture/capture';
@@ -47,6 +50,7 @@ function fakes() {
   /** Recordings that were started. */
   const captures: { options: CaptureOptions; samples: Float32Array; stopped: boolean; cancelled: boolean }[] = [];
   let startCapture: (() => Promise<void>) | null = null;
+  let stopCapture: (() => Promise<void>) | null = null;
   let recorderPrepare: () => Promise<void> = async () => undefined;
   /** What the browser lists, and who listens for a change of it. */
   let devices: MicrophoneInfo[] = [BUILT_IN, HEADSET];
@@ -112,6 +116,7 @@ function fakes() {
         microphone: { label: device.label, deviceId: device.deviceId || null },
         level: () => level,
         stop: async () => {
+          if (stopCapture) await stopCapture();
           record.stopped = true;
           log.push('capture.stop');
           return record.samples;
@@ -145,6 +150,7 @@ function fakes() {
     setInstall: (next: typeof install) => { install = next; },
     setPrepare: (next: typeof prepare) => { prepare = next; },
     setRecorderPrepare: (next: typeof recorderPrepare) => { recorderPrepare = next; },
+    setStopCapture: (next: typeof stopCapture) => { stopCapture = next; },
     setStartCapture: (next: typeof startCapture) => { startCapture = next; },
     makeReady: () => { recognizerState = { status: 'ready' }; }
   };
@@ -157,13 +163,15 @@ describeExperimental('practice session', () => {
   let state: PracticeState;
   let history: PracticeState['phase'][];
   let playbackStopped: number;
+  let listening: ReturnType<typeof createSelfListening>;
 
   let timingScope: symbol | null;
   function create(downloadOffered = true, analyzer = analyzeTiming): void {
     storage = fakeModelStorage();
     // What the cache holds follows the fake recognizer: the session takes "installed" from the cache.
     storage.like.inspect = async () => (fake.status() === 'needs-download' || fake.status() === 'unsupported' ? ABSENT : INSTALLED);
-    session = createPracticeSession({ recognizer: fake.recognizer, modelStorage: storage.like, recorder: fake.recorder, downloadOffered, timingScope: () => timingScope, analyzeTiming: analyzer, stopPlayback: () => { playbackStopped += 1; } });
+    listening = createSelfListening(createReferenceSpeech({ synthesis: undefined, createUtterance: undefined }), () => state.phase === 'ready');
+    session = createPracticeSession({ listening, recognizer: fake.recognizer, modelStorage: storage.like, recorder: fake.recorder, downloadOffered, timingScope: () => timingScope, analyzeTiming: analyzer, stopPlayback: () => { playbackStopped += 1; } });
     history = [];
     session.subscribe((next) => {
       state = next;
@@ -195,6 +203,143 @@ describeExperimental('practice session', () => {
     create();
   });
 
+  it.each(['clearOutcome', 'pageHidden', 'dispose', 'removeModel'] as const)('drops the completed capture on %s', async action => {
+    await ready();
+    await recordAndHear('first');
+    expect(get(listening).seconds).toBe(2);
+    await session[action]();
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  // Adapted from Astra's S5 and S6 probes with the session's existing recorder and storage fakes.
+  it('discards the recording only when a storage refresh observes model removal', async () => {
+    await ready();
+    await recordAndHear('words');
+    await session.refreshStorage();
+    expect(state.installed).toBe(true);
+    expect(get(listening).seconds).toBe(2);
+    storage.like.inspect = async () => ABSENT;
+    expect(get(listening).seconds).toBe(2);
+    await session.refreshStorage();
+    expect(state.installed).toBe(false);
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  it('discards retained audio when the recognizer cancels the current attempt', async () => {
+    await ready();
+    await session.record();
+    const stopping = session.stop();
+    await tick();
+    expect(state.phase).toBe('recognizing');
+    expect(get(listening).seconds).toBe(2);
+    last(fake.runs).reject(new RecognitionCancelled());
+    await stopping;
+    expect(state).toMatchObject({ phase: 'ready', outcome: null });
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  it('keeps audio after empty and failed recognition, including Worker transfer and a model reload prompt', async () => {
+    await ready();
+    await recordAndHear('');
+    expect(state.outcome?.kind).toBe('empty');
+    expect(get(listening).seconds).toBe(2);
+    await session.record({ oneWord: true });
+    const raw = speech(1.3);
+    last(fake.captures).samples = raw;
+    const stopping = session.stop();
+    await tick();
+    const prepared = last(fake.runs).samples!;
+    expect(prepared).toEqual(prepareForRecognition(raw, WORD_POLICY).samples);
+    structuredClone(prepared.buffer, { transfer: [prepared.buffer] });
+    fake.setState({ status: 'installed' });
+    last(fake.runs).reject(Error('Worker stopped'));
+    await stopping;
+    expect(state).toMatchObject({ phase: 'no-model', outcome: { kind: 'failed' } });
+    expect(get(listening).seconds).toBe(1.3);
+    const outcome = state.outcome;
+    listening.discard();
+    expect(state.outcome).toBe(outcome);
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  it('drops the old audio before permission, even if a late grant succeeds after cancellation', async () => {
+    await ready();
+    await recordAndHear('first');
+    let grant!: () => void;
+    fake.setStartCapture(() => new Promise(done => { grant = done; }));
+    const start = session.record();
+    expect(state.phase).toBe('starting');
+    expect(get(listening).seconds).toBeNull();
+    session.cancel();
+    grant();
+    await start;
+    expect(last(fake.captures).cancelled).toBe(true);
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  it('cannot restore a hidden capture from a delayed stop or Worker response', async () => {
+    await ready();
+    let finish!: () => void;
+    fake.setStopCapture(() => new Promise(done => { finish = done; }));
+    await session.record();
+    const stopping = session.stop();
+    session.pageHidden();
+    finish();
+    await tick();
+    expect(get(listening).seconds).toBeNull();
+    last(fake.runs).resolve({ text: 'late words', uncertainty: null, audioSeconds: 2, elapsedMs: 1 });
+    await stopping;
+    expect(state.outcome?.kind).toBe('heard');
+    expect(get(listening).seconds).toBeNull();
+  });
+
+  it('cancels or discards during inference without reviving a stale recording', async () => {
+    await ready();
+    for (const cancel of [false, true]) {
+      await session.record();
+      const stopping = session.stop();
+      await tick();
+      expect(get(listening).seconds).toBe(2);
+      // The recording owner cannot clear samples that capture or inference still owns.
+      const capture = last(fake.captures).samples;
+      const prepared = last(fake.runs).samples!;
+      const rawCopy = capture.slice();
+      const inputCopy = prepared.slice();
+      if (cancel) session.cancel();
+      else listening.discard();
+      expect(capture.every((value, i) => Object.is(value, rawCopy[i]))).toBe(true);
+      expect(prepared.every((value, i) => Object.is(value, inputCopy[i]))).toBe(true);
+      last(fake.runs).resolve({ text: 'words', uncertainty: null, audioSeconds: 2, elapsedMs: 1 });
+      await stopping;
+      expect(get(listening).seconds).toBeNull();
+    }
+  });
+
+  it('refuses incomplete, invalid, excessive, clipped and limit-interrupted audio, but preserves completed quiet sound', async () => {
+    await ready();
+    for (const bad of [speech(0.5), speech(21), new Float32Array(16000).fill(1), speech(2).fill(NaN, 100, 101)]) {
+      await session.record();
+      last(fake.captures).samples = bad;
+      await session.stop();
+      expect(get(listening).seconds).toBeNull();
+    }
+    await session.record();
+    last(fake.captures).options.onLimit();
+    await tick();
+    expect(get(listening).seconds).toBeNull();
+    await session.record();
+    fake.setStopCapture(async () => { throw Error('lost'); });
+    await session.stop();
+    expect(state.outcome?.kind).toBe('unable');
+    expect(get(listening).seconds).toBeNull();
+    fake.setStopCapture(null);
+    await session.record();
+    last(fake.captures).samples = new Float32Array(SAMPLE_RATE);
+    await session.stop();
+    expect(state.outcome?.kind).toBe('no-activity');
+    expect(get(listening).seconds).toBe(1);
+  });
+
   it('times the original PCM after recognition receives byte-identical prepared input from one capture', async () => {
     timingScope = Symbol();
     const observed: Float32Array[] = [];
@@ -212,6 +357,7 @@ describeExperimental('practice session', () => {
     await tick();
     expect(observed).toHaveLength(1);
     expect(observed[0]).toBe(raw);
+    expect(get(listening).seconds).toBe(4);
     expect(fake.captures).toHaveLength(1);
     expect(fake.log.indexOf('recognizer.finish')).toBeLessThan(fake.log.indexOf('timing'));
     const sent = new Uint8Array(fake.runs[0].samples!.buffer);

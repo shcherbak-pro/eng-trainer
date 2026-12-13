@@ -362,6 +362,92 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
   return problems;
 }
 
+// PCM modules need none of these interfaces. The compiled page also contains
+// the pinned installer and the Worker bootstrap, with two narrow exceptions.
+// Inspect syntax, including literal bracket access, without evaluating a bundle.
+export function recordingInterfaces(source, { bundled = false } = {}) {
+  const file = ts.createSourceFile('speech.ts', source, ts.ScriptTarget.Latest, true);
+  if (file.parseDiagnostics.length) return ['unparseable code'];
+  const prohibited = new Set(['createObjectURL', 'BroadcastChannel', 'sendBeacon', 'fetch', 'console']);
+  const found = new Set();
+  let allowedDownload = bundled;
+  let allowedBootstrap = bundled;
+
+  // Follow the local binding within its block, irrespective of minified names.
+  function usesOf(initializer) {
+    const declaration = initializer.parent;
+    if (!ts.isVariableDeclaration(declaration) || !ts.isIdentifier(declaration.name)) return [];
+    const block = ts.findAncestor(declaration, ts.isBlock);
+    const uses = [];
+    function visit(node) {
+      if (ts.isIdentifier(node) && node !== declaration.name && node.text === declaration.name.text) uses.push(node);
+      ts.forEachChild(node, visit);
+    }
+    if (block) visit(block);
+    return uses;
+  }
+
+  function modelDownload(node) {
+    const fallback = node.parent;
+    if (!ts.isBinaryExpression(fallback) || fallback.right !== node ||
+        fallback.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken ||
+        !ts.isPropertyAccessExpression(fallback.left) || fallback.left.name.text !== 'fetchFile') return false;
+    const uses = usesOf(fallback);
+    if (uses.length !== 1) return false;
+    const call = uses[0].parent;
+    if (!ts.isCallExpression(call) || call.expression !== uses[0] || call.arguments.length !== 2 ||
+        !ts.isIdentifier(call.arguments[0])) return false;
+    const options = call.arguments[1];
+    // The installer has no body, method override, spread or second use.
+    if (!ts.isObjectLiteralExpression(options) || options.properties.length !== 4 ||
+        !options.properties.every(ts.isPropertyAssignment)) return false;
+    const fields = new Map(options.properties.map(p => [p.name.text, p.initializer]));
+    const signal = fields.get('signal');
+    return fields.get('redirect')?.text === 'manual' && fields.get('cache')?.text === 'no-store' &&
+      fields.get('credentials')?.text === 'omit' && signal && ts.isPropertyAccessExpression(signal) &&
+      signal.name.text === 'signal';
+  }
+
+  function workerBootstrap(node) {
+    const access = node.parent;
+    if (!ts.isPropertyAccessExpression(access) || access.expression.getText(file) !== 'URL') return false;
+    const call = access.parent;
+    if (!ts.isCallExpression(call) || call.expression !== access || call.arguments.length !== 1) return false;
+    const blob = call.arguments[0];
+    if (!ts.isNewExpression(blob) || blob.expression.getText(file) !== 'Blob' || blob.arguments?.length !== 2) return false;
+    const [parts, options] = blob.arguments;
+    if (!ts.isArrayLiteralExpression(parts) || parts.elements.length !== 1 || !ts.isCallExpression(parts.elements[0]) ||
+        !ts.isObjectLiteralExpression(options) || options.properties.length !== 1) return false;
+    const type = options.properties[0];
+    if (!ts.isPropertyAssignment(type) || type.name.text !== 'type' || type.initializer.text !== 'text/javascript') return false;
+    const uses = usesOf(call);
+    return uses.length === 2 && uses.every(use => use.parent.arguments?.[0] === use) &&
+      uses.some(use => ts.isNewExpression(use.parent) && use.parent.expression.getText(file) === 'Worker') &&
+      uses.some(use => ts.isCallExpression(use.parent) && use.parent.expression.getText(file) === 'URL.revokeObjectURL');
+  }
+
+  function inspect(node) {
+    const key = ts.isIdentifier(node) || (ts.isStringLiteralLike(node) &&
+      (ts.isElementAccessExpression(node.parent) || ts.isComputedPropertyName(node.parent)));
+    if (key && prohibited.has(node.text)) {
+      if (bundled && node.text === 'createObjectURL' && ts.isPropertyAccessExpression(node.parent) &&
+          node.parent.expression.getText(file) === 'URL' && ts.isTypeOfExpression(node.parent.parent)) return;
+      if (node.text === 'fetch' && allowedDownload && modelDownload(node)) {
+        allowedDownload = false;
+        return;
+      }
+      if (node.text === 'createObjectURL' && allowedBootstrap && workerBootstrap(node)) {
+        allowedBootstrap = false;
+        return;
+      }
+      found.add(node.text);
+    }
+    ts.forEachChild(node, inspect);
+  }
+  inspect(file);
+  return [...found];
+}
+
 /**
  * Follow the compiled page's layout selection without depending on the names
  * assigned by the minifier. Only Stress can translate an activity into a different
@@ -455,10 +541,20 @@ export function gateExperimentalBackup({ site, experimentalDir, experimentalFile
   // Consume one exact receiver and one prefix-bound call per operation. Every
   // remaining storage token still goes through the original cross-product gates.
   const checkedText = new Map(code.map(file => [file, text(file)]));
-  for (const file of code.filter(file => /^assets\/PronunciationPage-[\w-]+\.js$/.test(file.path))) {
+  for (const file of code.filter(file => /^assets\/PronunciationPage-[\w-]+\.js$/.test(file.path) ||
+    (file.path.endsWith('.js') && checkedText.get(file).includes(SPEECH_SCREEN)))) {
     let body = text(file);
+    for (const api of recordingInterfaces(body, { bundled: true })) {
+      problems.push(`${file.path}: unexpected recording interface ${api}`);
+    }
+    // The model uses Cache Storage. No pronunciation page has a reason to
+    // open a database, persist a recording in the origin file system or export it.
+    if (/\b(?:indexedDB|getDirectory|showSaveFilePicker|MediaRecorder)\b/.test(body)) {
+      problems.push(`${file.path}: unexpected recording storage or export interface`);
+    }
     if (!body.includes('localStorage')) continue; // Earlier v3 bundles have no layout store.
-    const prefix = body.match(/\b([\w$]+)="eng-trainer\.v3\.pronunciation\.layout\.v1\."/);
+    // A word boundary would drop a leading "$" and could then accept its suffix.
+    const prefix = body.match(/(?<![\w$])([A-Za-z_$][\w$]*)="eng-trainer\.v3\.pronunciation\.layout\.v1\."/);
     if (!prefix || !body.includes(SPEECH_SCREEN)) {
       problems.push(`${file.path}: missing pronunciation layout namespace or screen`);
       continue;

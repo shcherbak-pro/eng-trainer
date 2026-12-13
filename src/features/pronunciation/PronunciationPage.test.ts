@@ -140,7 +140,7 @@ describeExperimental('Pronunciation screen', () => {
     // The address is public, and the screen says so. It never calls the page private.
     expect(text(root.querySelector('[data-preview-notice]'))).toBe('This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.');
     expect(text()).not.toMatch(/\bprivate\b|\bunlisted\b|\bhidden\b|\bsecret\b/i);
-    expect(text()).toContain('Your speech is recognized on this device. The recording is not stored and is not sent anywhere.');
+    expect(text()).toContain('Your speech is recognized on this device. Only the latest recording is held in this page for replay. It is not saved or uploaded.');
     expect(text(root.querySelector('[data-result-limits]'))).toBe('The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.');
     expect(actions()).toEqual(['previous', 'next']);
   });
@@ -883,9 +883,11 @@ describeExperimental('Pronunciation screen', () => {
     visibility.mockReturnValue('visible');
     document.dispatchEvent(new Event('visibilitychange'));
     expect(fake.calls).not.toContain('pageHidden');
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    expect(last(fake.calls)).toBe('pageHidden');
     visibility.mockReturnValue('hidden');
     document.dispatchEvent(new Event('visibilitychange'));
-    expect(fake.calls).toContain('pageHidden');
+    expect(fake.calls.filter(call => call === 'pageHidden')).toHaveLength(2);
 
     unmount(component!);
     component = null;
@@ -893,6 +895,7 @@ describeExperimental('Pronunciation screen', () => {
     // The listener is gone: a later event reaches no session.
     const before = fake.calls.length;
     document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
     expect(fake.calls).toHaveLength(before);
     visibility.mockRestore();
   });

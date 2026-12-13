@@ -9,6 +9,7 @@ import type { Installation } from './models/store';
 import { DownloadNotOffered, ModelFilesError } from './recognition/localMl';
 import { RecognitionCancelled, type RecognitionRun, type SpeechRecognizer } from './recognition/types';
 import { SAMPLE_RATE } from './audio';
+import type { SelfListening } from './selfListening';
 import { analyzeTiming, recognizedPace, validatedTiming, type AttemptTiming, type EnergyTiming, type TimingSummary } from './speechTiming';
 
 /**
@@ -19,9 +20,8 @@ import { analyzeTiming, recognizedPace, validatedTiming, type AttemptTiming, typ
  *
  *   model loaded  ->  click  ->  microphone  ->  recording  ->  level checks  ->  preparation  ->  recognizer  ->  text
  *
- * It keeps no recording and no result beyond the last one, marks nothing as learned and
- * compares nothing with the phrase. A result that arrives after a cancel, after a new
- * recording started or after the screen was left is dropped.
+ * The page may retain one completed capture for listening. No PCM is published to
+ * subscribers. A result arriving after cancellation, replacement or disposal is dropped.
  *
  * Three waits can be ended at any moment, and each releases what it had acquired:
  *
@@ -202,6 +202,8 @@ export type PracticeDependencies = {
   downloadOffered: boolean;
   /** Reference playback elsewhere in the application is stopped before recording, so it is not recorded. */
   stopPlayback?: () => void;
+  /** The page's temporary playback slot. It never receives prepared audio. */
+  listening?: Pick<SelfListening, 'retain' | 'discard'>;
   /** Opaque identity for this visit to a phrase and revision. Absent for other exercises. */
   timingScope?: () => symbol | null;
   analyzeTiming?: typeof analyzeTiming;
@@ -232,6 +234,13 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
   let preparing: AbortController | null = null;
   /** Each recording has a number. Whatever belongs to an older number is ignored. */
   let attempt = 0;
+  // Hiding Practice can leave a text request running, even across a pending stop().
+  // Revoke permission to retain its sound independently of the text result.
+  let retainFor: number | null = null;
+  function forgetRecording() {
+    retainFor = null;
+    deps.listening?.discard();
+  }
   let scope: symbol | null = null;
   let lastEligible: TimingSummary | null = null;
   /** Ends the recorder's start, also while it still waits for the permission or the audio device. */
@@ -269,13 +278,15 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
 
   function set(next: Partial<PracticeState>): void {
     if (disposed) return;
+    if (state.installed && next.installed === false) forgetRecording();
     state = { ...state, ...next };
     for (const listener of listeners) listener(state);
   }
 
   /** Ends the current recording and recognition, if any, and releases the microphone. */
-  function endAttempt(): void {
+  function endAttempt(keepCompleted = false): void {
     attempt += 1;
+    if (!keepCompleted) forgetRecording();
     // The recorder stops a microphone it has acquired at once, also before it returned a capture.
     starting?.abort();
     starting = null;
@@ -462,9 +473,10 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     },
 
     async record(options = {}) {
-      if (state.phase !== 'ready') return;
+      if (disposed || state.phase !== 'ready' || state.working === 'removal') return;
       endAttempt();
       const mine = attempt;
+      retainFor = mine;
       policy = options.oneWord === true ? WORD_POLICY : PHRASE_POLICY;
       const nextScope = policy === PHRASE_POLICY ? optionalTiming(() => deps.timingScope?.()) ?? null : null;
       if (scope !== nextScope) lastEligible = null;
@@ -530,13 +542,17 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     },
 
     clearOutcome() {
+      forgetRecording();
       lastEligible = null;
       scope = null;
       if (state.outcome) set({ outcome: null });
     },
 
     pageHidden() {
-      if (state.phase !== 'starting' && state.phase !== 'recording') return;
+      if (state.phase !== 'starting' && state.phase !== 'recording') {
+        forgetRecording();
+        return;
+      }
       endAttempt();
       set({ phase: 'ready', outcome: { kind: 'unable', message: 'The recording was stopped because the page was hidden. Record again.' } });
     },
@@ -644,8 +660,22 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     capture = null;
     set({ phase: 'recognizing' });
 
-    const samples = await recording.stop();
+    let samples: Float32Array;
+    try {
+      samples = await recording.stop();
+    } catch {
+      recording.cancel();
+      if (mine !== attempt) return;
+      endAttempt();
+      set({ phase: 'ready', outcome: { kind: 'unable', message: 'The recording did not finish. Record again.' } });
+      return;
+    }
     if (mine !== attempt) return;
+    if (!(samples instanceof Float32Array) || samples.length > MAX_SECONDS * SAMPLE_RATE) {
+      endAttempt();
+      set({ phase: 'ready', outcome: { kind: 'unable', message: 'The recording is invalid. Record again.' } });
+      return;
+    }
     const measurementScope = scope;
     function measure(): EnergyTiming | null {
       if (!measurementScope) return null;
@@ -665,10 +695,15 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     }
     function rejectRecording(outcome: Outcome): void {
       const speechTiming = timingFor(measure());
-      endAttempt();
+      endAttempt(outcome.kind === 'no-activity');
       set({ phase: 'ready', outcome: { ...outcome, speechTiming } });
     }
     const levels = checkLevels(samples, reachedLimit, least);
+    // Silence and steady sound can be valid completed captures even without words.
+    if (retainFor === mine && (!levels.problem || levels.problem === 'silence')) {
+      deps.listening?.retain(samples);
+    }
+    retainFor = null;
     if (levels.problem) {
       // A recording without sound is no usable activity. The other problems are recordings that cannot be used.
       rejectRecording(levels.problem === 'silence' ? { kind: 'no-activity', reason: 'quiet', message: NO_ACTIVITY_MESSAGES.quiet, recordedSeconds: levels.seconds } : { kind: 'unable', message: levels.problem === 'too-short' && least === MIN_WORD_SECONDS ? WORD_TOO_SHORT_MESSAGE : LEVEL_MESSAGES[levels.problem] });
@@ -692,12 +727,15 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
     let energy: EnergyTiming | null = null;
     try {
       hand(prepared.samples);
+      deliver = null;
       const recognition = current.finish();
       if (measurementScope) {
         // Let the recognizer consume its resolved PCM promise and dispatch the Worker first.
         await Promise.resolve();
         if (mine === attempt) energy = measure();
       }
+      // Timing has finished reading the capture. Do not pin it across inference.
+      samples = new Float32Array(0);
       const heard = await recognition;
       if (mine !== attempt) return;
       run = null;
@@ -706,7 +744,12 @@ export function createPracticeSession(deps: PracticeDependencies): PracticeSessi
       const timing = { recordedSeconds: prepared.recordedSeconds, processedSeconds: prepared.processedSeconds, elapsedMs: heard.elapsedMs, ...(speechTiming && { speechTiming }) };
       set({ phase: 'ready', outcome: text ? { kind: 'heard', text, ...timing } : { kind: 'empty', ...timing } });
     } catch (error) {
-      if (mine !== attempt || error instanceof RecognitionCancelled) return;
+      if (mine !== attempt) return;
+      if (error instanceof RecognitionCancelled) {
+        endAttempt();
+        set({ phase: 'ready', outcome: null });
+        return;
+      }
       run = null;
       await recognizerFailed(error, timingFor(energy));
     }

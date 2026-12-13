@@ -2,6 +2,7 @@
 let flushSync: typeof import('svelte').flushSync;
 let mount: typeof import('svelte').mount;
 let unmount: typeof import('svelte').unmount;
+import { get } from 'svelte/store';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 let createCatalog: typeof import('../../content/catalog').createCatalog;
 let realMaterials: typeof import('../../test/content').realMaterials;
@@ -156,6 +157,66 @@ describeExperimental('Pronunciation screen: practice', () => {
     if (component) await unmount(component);
     root.remove();
     vi.restoreAllMocks();
+  });
+
+  // Observe the real controller the page constructs. No test hook bypasses its phase check.
+  async function openWithRecording() {
+    const module = await import('./selfListening');
+    const create = vi.spyOn(module, 'createSelfListening');
+    open();
+    const player = create.mock.results[0].value as import('./selfListening').SelfListening;
+    player.retain(new Float32Array(16_000).fill(0.25));
+    flushSync();
+    const summary = one('[data-layout-panel="self-listening"] summary')!;
+    if (!summary.parentElement!.hasAttribute('open')) click(summary);
+    return { player, summary };
+  }
+
+  it('collapsing Your recording stops active playback and keeps the same recording available', async () => {
+    const { summary } = await openWithRecording();
+    const start = vi.fn();
+    const stop = vi.fn();
+    const close = vi.fn(async () => {});
+    vi.stubGlobal('AudioContext', class {
+      state = 'running';
+      async resume() {}
+      close = close;
+      createBuffer() { return { getChannelData: () => new Float32Array(16_000) }; }
+      createBufferSource() { return { start, stop, connect() {}, disconnect() {} }; }
+    });
+    try {
+      click(action('play-recording'));
+      await Promise.resolve();
+      expect(start).toHaveBeenCalledOnce();
+      click(summary);
+      expect(stop).toHaveBeenCalledOnce();
+      expect(close).toHaveBeenCalledOnce();
+      click(summary);
+      expect(text(summary)).toContain('1.00 s');
+      click(action('play-recording'));
+      await Promise.resolve();
+      expect(start).toHaveBeenCalledTimes(2);
+      click(summary);
+    } finally {
+      vi.unstubAllGlobals();
+      localStorage.removeItem('eng-trainer.v3.pronunciation.layout.v1.practice');
+    }
+  });
+
+  it('the page controller refuses playback during recognition even behind the disabled controls', async () => {
+    const { player, summary } = await openWithRecording();
+    fake.set({ phase: 'recognizing' });
+    expect(action('listen')!.disabled).toBe(true);
+    expect(action('play-recording')).toBeNull();
+    const calls = [...voice.calls];
+    expect(player.reference.speak('Lesson')).toBe(false);
+    for (const mode of ['reference', 'recording', 'compare'] as const) player.play(mode, 'Reference');
+    expect(voice.calls).toEqual(calls);
+    expect(get(player)).toEqual({ seconds: 1, playing: null, error: '' });
+    fake.set({ phase: 'ready' });
+    expect(player.reference.speak('Lesson')).toBe(true);
+    click(summary);
+    localStorage.removeItem('eng-trainer.v3.pronunciation.layout.v1.practice');
   });
 
   it('keeps the active session, playback and focus when layout changes', () => {
@@ -536,6 +597,18 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(fake.calls.filter(call => /record|prepare|install/.test(call))).toEqual([]);
     click(action('rhythm-restart'));
     expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('listen');
+  });
+
+  it('invalidates the whole phrase on returning to groups, even without changing the lesson', async () => {
+    open();
+    await openRhythm();
+    wholePhrase();
+    click(action('record'));
+    fake.set({ outcome: { kind: 'heard', text: 'welcome back', ...TIMING } });
+    expect(one('[data-layout-panel="self-listening"]')).toBeTruthy();
+    click(action('rhythm-back'));
+    expect(fake.calls.slice(-2)).toEqual(['cancel', 'clearOutcome']);
+    expect(one('[data-layout-panel="self-listening"]')).toBeNull();
   });
 
   it('conceals the reference and groups, then uses the phrase policy and the shared comparison', async () => {

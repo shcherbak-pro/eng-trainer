@@ -2,7 +2,7 @@
   import { afterUpdate, onDestroy, onMount, setContext, tick } from 'svelte';
   import { writable } from 'svelte/store';
   import Disclosure from './Disclosure.svelte';
-  import { layoutContext, layoutNames, layouts, type LayoutActivity } from './layoutPreferences';
+  import { expanded, layoutContext, layoutNames, layouts, type LayoutActivity } from './layoutPreferences';
   import type { ContentCatalog } from '../../content/catalog';
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
@@ -11,6 +11,8 @@
   import { DEFAULT_REFERENCE_RATE, readVoiceIdentity } from '../../state/referencePreferences';
   import RecognitionComparison from './RecognitionComparison.svelte';
   import SpeechTiming from './SpeechTiming.svelte';
+  import SelfListening from './SelfListening.svelte';
+  import { createSelfListening } from './selfListening';
   import { targetRevisionInput } from './spokenTarget.js';
   import ReferenceControls from './ReferenceControls.svelte';
   import ConnectedSpeech from './connected/ConnectedSpeech.svelte';
@@ -46,7 +48,11 @@
   };
 
   // The reference: the text to say, read aloud by a voice of this device, or not at all.
-  const reference = (createReference ?? createReferenceSpeech)();
+  let state: PracticeState;
+  const listening = createSelfListening((createReference ?? createReferenceSpeech)(), () =>
+    document.visibilityState !== 'hidden' && state.phase !== 'starting' &&
+    state.phase !== 'recording' && state.phase !== 'recognizing');
+  const reference = listening.reference;
   let referenceState: ReferenceState;
   const forgetReference = reference.subscribe((next) => (referenceState = next));
   $: reference.configure({ referenceVoice: $settings.referenceVoice ?? '', referenceRate: $settings.referenceRate ?? DEFAULT_REFERENCE_RATE });
@@ -60,6 +66,7 @@
       modelStorage: createBrowserModelStorage(),
       recorder: createRecorder(browserCaptureEnvironment(workletModuleUrl)),
       downloadOffered,
+      listening,
       timingScope: () => timingScope,
       // A reference that still plays would be recorded: it ends before the microphone is asked for.
       stopPlayback: () => reference.stop()
@@ -67,7 +74,6 @@
   }
 
   const session = (createSession ?? browserSession)();
-  let state: PracticeState;
   const unsubscribe = session.subscribe((next) => (state = next));
 
   $: groups = practiceGroups(catalog);
@@ -203,6 +209,8 @@
   let nextPhonetic: (() => void) | undefined;
   $: selectedReference = activity === 'connected-speech' ? connectedPhrase :
     activity === 'stress' ? stressSentence : activity === 'rhythm' ? rhythmItem?.target.text ?? '' : training ? phoneticWord.text : variant?.target.text ?? '';
+  $: restriction = activity === 'practice' ? variant?.referenceUnavailable :
+    activity === 'rhythm' ? rhythmItem?.variants[0].referenceUnavailable : training ? undefined : guideItem?.variants[0].referenceUnavailable;
   $: oneWord = training || (activity === 'practice' && variant ? wordCount(variant.target.text) === 1 : false);
   $: recordingTarget = activity === 'connected-speech' ? (connectedPhrase ? guideInput : null) :
     activity === 'stress' ? stressTarget : activity === 'rhythm' ? (parts.length ? rhythmKey : null) : training ? phoneticWord : variant ? targetRevisionInput(variant.target) : null;
@@ -212,8 +220,9 @@
   $: timingScope = timingKey ? Symbol() : null;
   // Keep the context through completion or cancellation, while a comparison can still exist.
   // The session owns the attempt generation and rejects late grants and Worker replies on cancel.
-  let recordedFor: { target: typeof recordingTarget; oneWord: boolean; timingScope: symbol | null } | null = null;
-  $: if (recordedFor && (recordedFor.target !== recordingTarget ||
+  let recordedFor: { scope: LayoutActivity; target: typeof recordingTarget; oneWord: boolean; timingScope: symbol | null } | null = null;
+  $: if (recordedFor && (recordedFor.scope !== scope || recordedFor.target !== recordingTarget ||
+    (activity === 'rhythm' && rhythmStage !== 'whole') ||
     recordedFor.oneWord !== oneWord || recordedFor.timingScope !== timingScope)) resetExercise();
   function resetExercise(): void {
     recordedFor = null;
@@ -356,29 +365,32 @@
 
   // The click is the learner's explicit action: the microphone is asked for here and nowhere else.
   function record(): void {
-    if (state.phase !== 'ready' || (activity === 'connected-speech' && !connectedSpeak) ||
+    if (state.phase !== 'ready' || !recordingTarget || (training && phoneticMode !== 'speak') ||
+      (activity === 'connected-speech' && !connectedSpeak) ||
       (activity === 'stress' && !stressSpeak) || (activity === 'rhythm' && (!parts.length || rhythmStage !== 'whole'))) return;
     // What the session learns about the text: whether it is one word. Not the word.
     reference.stop();
-    recordedFor = { target: recordingTarget, oneWord, timingScope };
+    recordedFor = { scope, target: recordingTarget, oneWord, timingScope };
     void session.record({ oneWord });
   }
 
-  function onVisibility(): void {
-    if (document.visibilityState === 'hidden') {
-      reference.stop();
-      session.pageHidden();
-      // Phonetic rounds are transient: a pending text result also belongs to the
-      // hidden round. Keep the existing Practice page-hidden behavior unchanged.
-      if (activity !== 'practice') {
-        session.cancel();
-        session.clearOutcome();
-      }
+  function hidePage(): void {
+    reference.stop();
+    session.pageHidden();
+    // Keep Practice's existing behavior for pending textual results.
+    if (activity !== 'practice') {
+      session.cancel();
+      session.clearOutcome();
     }
+  }
+
+  function onVisibility(): void {
+    if (document.visibilityState === 'hidden') hidePage();
   }
 
   onMount(() => {
     window.addEventListener('storage', layouts.listen);
+    window.addEventListener('pagehide', hidePage);
     void session.init();
     document.addEventListener('visibilitychange', onVisibility);
     timer = setInterval(() => {
@@ -399,6 +411,7 @@
   onDestroy(() => {
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('storage', layouts.listen);
+    window.removeEventListener('pagehide', hidePage);
     clearInterval(timer);
     revisionRequest++;
     guideRequest++;
@@ -556,16 +569,16 @@
         {/if}
       </div>
 
+      <p class="privacy-note" data-recording-privacy>Your latest recording is kept temporarily in this page so you can listen to it. It is not saved or uploaded.</p>
       <div class="record-actions">
         {#if state.phase === 'ready'}
           <Button variant="primary" size="lg" onClick={record} data-action="record">{state.outcome ? 'Record again' : 'Record'}</Button>
           <span class="muted">Recording stops by itself after {MAX_SECONDS} seconds.</span>
-        {:else if state.phase === 'starting'}
-          <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
-        {:else if state.phase === 'recording'}
-          <Button variant="primary" size="lg" icon="stop" onClick={() => { if (stressSpeak || connectedSpeak) recordingSection?.querySelector<HTMLElement>('#say-this')?.focus(); void session.stop(); }} data-action="stop">Stop</Button>
-          <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
         {:else}
+          {#if state.phase === 'recording'}
+            <Button variant="primary" size="lg" icon="stop" onClick={() => { if (stressSpeak || connectedSpeak) recordingSection?.querySelector<HTMLElement>('#say-this')?.focus(); void session.stop(); }} data-action="stop">Stop</Button>
+          {/if}
+          <!-- Keep keyboard focus on Cancel as a pending grant becomes a recording. -->
           <Button onClick={() => session.cancel()} data-action="cancel">Cancel</Button>
         {/if}
       </div>
@@ -591,6 +604,15 @@
           <p class="muted">The level shows that the microphone hears something. It says nothing about how you speak.</p>
         </div>
       {/if}
+
+      {:else}
+        <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read and listen now.</p>
+      {/if}
+
+      <SelfListening {listening} {busy} text={selectedReference}
+        canRead={Boolean(selectedReference && !restriction && referenceState.availability === 'ready')}
+        canRecord={state.phase === 'ready' && state.working !== 'removal'}
+        recordAgain={() => { record(); void tick().then(openRecordingControls); }} />
 
       <div aria-live="polite" data-outcome={state.outcome?.kind ?? 'none'}>
         {#if state.outcome?.kind === 'heard'}
@@ -635,12 +657,11 @@
       {#if state.outcome && state.phase === 'ready'}
         <!-- Outside the announced region: the result is announced, its two ways on are not read out with it. -->
         <div class="row-actions" data-result-actions>
-          <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
+          {#if !$listening.seconds || !expanded($layouts[scope], 'self-listening')}
+            <Button variant="primary" onClick={record} data-action="record-again">Record this {saying} again</Button>
+          {/if}
           <Button iconEnd="arrow-right" onClick={nextResult} data-action="next-after-result">{activity === 'rhythm' || stressSpeak || connectedSpeak ? 'Next lesson' : 'Next'}</Button>
         </div>
-      {/if}
-      {:else}
-        <p class="muted" data-record-unavailable>Recording is unavailable until the speech model is ready. You can read and listen now.</p>
       {/if}
     </section>
   {:else if activity === 'practice'}
@@ -841,7 +862,7 @@
   <Disclosure panel="preview" label="First-use guide and technical information" summary="Backup, browser support and preview notes">
     <Notice tone="info" title="Experimental v3: a test preview" role="none">
       <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
-      <p>Your speech is recognized on this device. The recording is not stored and is not sent anywhere.</p>
+      <p>Your speech is recognized on this device. Only the latest recording is held in this page for replay. It is not saved or uploaded.</p>
       <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
     </Notice>
 
