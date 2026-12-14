@@ -35,7 +35,7 @@ The input is fixed at 16 kHz mono, with at most 320,000 normalized Float32 sampl
 
 ### Validation before integration
 
-[Frozen criteria](../evidence/eng-v3-03d-06/criteria.md) · [Original run](../evidence/eng-v3-03d-06/validation.json) · [Supplement](../evidence/eng-v3-03d-06/supplement.md) · [Selected run](../evidence/eng-v3-03d-06/filtered.json) · [Technical report](../evidence/eng-v3-03d-06/FINAL-TECHNICAL.md)
+The repository includes [estimator tests](../../src/features/pronunciation/intonation/pitch.test.ts), [chart geometry and keyboard readout tests](../../src/features/pronunciation/intonation/PitchChart.test.ts) and a [compiled browser check](../../scripts/acceptance/intonation.mjs). The browser check records frame centres, displayed values, cursor positions and the plotted path for its generated tones before checking the mapping.
 
 The selected estimator covered all 1,078 windows in the eleven required synthetic accuracy cases. Worst per-case median absolute relative error was 0.0078% rounded up, worst 95th percentile 0.0517% rounded up. No gross or octave errors occurred there. Seven rejection cases produced zero detections in 686 windows. Both mixed pairs gave 98 gaps each. The additional modulated harmonic case had 98 estimates with 0.439% absolute relative error at the 95th percentile, rounded up. These numbers apply only to the specified generated inputs.
 

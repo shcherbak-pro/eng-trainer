@@ -292,9 +292,26 @@ async function attempt(scope, label = scope) {
     await page.evaluate(() => window.__utterance.onend());
     await action('compare-recording').click();
     await page.evaluate(() => { window.__speaking = false; window.__utterance.onerror(); window.__utterance.onend(); });
-    await page.getByText(/Playback failed\. Check your audio/).waitFor();
+    await page.getByText('Playback failed: the local reference voice could not play. Check Reference voice and speed, then try again. You can try “Play your recording” separately.', { exact: true }).waitFor();
     assert.equal(await outputCount(), n, 'late callback revived audio');
-    if (label === scope) await shot('reference-failed');
+    if (label === scope) {
+      await shot('reference-failed');
+      // Fail this output request alone. Reference errors must not be reported for it.
+      await page.evaluate(() => {
+        const original = window.AudioContext;
+        window.AudioContext = class {
+          constructor() {
+            window.AudioContext = original;
+            throw new Error('Simulated output failure');
+          }
+        };
+      });
+      await action('play-recording').click();
+      await page.getByText('Playback failed: audio output could not start or was interrupted. Check your speakers or headset, then try again.', { exact: true }).waitFor();
+      assert.equal(await outputCount(), n);
+      assert(await hasAudio());
+      await shot('output-failed');
+    }
     await action('play-reference').click();
     await endVoice();
   } else {

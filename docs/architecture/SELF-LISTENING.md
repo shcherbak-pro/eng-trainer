@@ -4,7 +4,7 @@ ENG-V3-03D-05A adds one **Your recording** disclosure to the existing Pronunciat
 
 ## What is kept
 
-The page creates [one playback controller](../../src/features/pronunciation/selfListening.ts) and passes a narrow retain/discard interface to the existing [practice session](../../src/features/pronunciation/session.ts). The controller holds one private `Float32Array`. The view subscribes only to duration, playback status and a fixed failure message. There is no list of recordings. The recognizer, the reference service and the settings store cannot retrieve the retained samples.
+The page creates [one playback controller](../../src/features/pronunciation/selfListening.ts) and passes a narrow retain/discard interface to the existing [practice session](../../src/features/pronunciation/session.ts). The controller holds one private `Float32Array`. The view receives duration, playback state, distinct local voice and audio output failures and the optional [Intonation contour](INTONATION-TRAINING.md). Only the private controller holds the replay samples. Discard cancels queued analysis and releases the contour as well as the clip. There is no list of recordings. The recognizer, the reference service and the settings store cannot retrieve the retained samples.
 
 **Before recording** the page says “Your latest recording is kept temporarily in this page so you can listen to it. It is not saved or uploaded.”
 

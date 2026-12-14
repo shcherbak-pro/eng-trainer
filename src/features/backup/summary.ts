@@ -16,6 +16,7 @@ export type SectionSummary = {
   /** Items in the Focus list. */
   focus: number;
   learnPasses: number;
+  missingPass?: boolean;
   /** Flashcard decks with a saved place. */
   flashcardDecks: number;
   /** Saved preferences. Null for the first version, which keeps them inside its state. */
@@ -40,6 +41,7 @@ export function summarizeDatabaseSection(section: DatabaseSection): SectionSumma
     hidden: count(LIST_GROUPS.hidden),
     focus: count(LIST_GROUPS.focus),
     learnPasses: progress.learnPasses.length,
+    ...(missingPass(section.stores) ? { missingPass: true } : {}),
     flashcardDecks: Object.keys(progress.flashcardSessions).length,
     preferences: section.stores.settings.length,
     collections: vocabulary.collections.map((collection) => ({
@@ -72,6 +74,12 @@ export function summarizeLegacySection(section: LegacySection): SectionSummary {
   };
 }
 
+function missingPass(stores: Record<string, StorePairs>): boolean {
+  const selected = stores.progress?.find(([key]) => key === 'selectedLearnPassId')?.[1];
+  return typeof selected === 'string' && selected !== 'default' &&
+    !stores.learnPasses?.some(([key, value]) => key === selected && isPlainObject(value) && value.id === key);
+}
+
 /** Whether the first version's section has its theme record. */
 export function legacyTheme(section: LegacySection): string | null {
   return section.records[LEGACY_THEME_KEY] ?? null;
@@ -93,7 +101,8 @@ export function learningDataIn(stores: Record<string, StorePairs>): string[] {
   let other = 0;
   for (const [key, value] of stores.progress ?? []) {
     if (key === 'selectedLearnPassId') {
-      if (value !== 'default') other += 1;
+      if (missingPass(stores)) found.push('1 saved selection for a missing Learn Pass');
+      else if (value !== 'default') other += 1;
     } else if (Array.isArray(value)) {
       listed += value.length;
     } else {

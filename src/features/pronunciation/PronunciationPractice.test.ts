@@ -211,6 +211,41 @@ describeExperimental('Pronunciation screen: practice', () => {
     localStorage.clear();
   });
 
+  it.each(['rhythm', 'word-stress', 'sentence-stress', 'connected-speech'])(
+    'keeps the pitch panel but excludes Practice guides in %s', async activity => {
+      localStorage.clear();
+      const examples = vi.spyOn(await import('./intonation/examples'), 'verifiedExamples');
+      const selector = '[data-control="intonation-example"]';
+      open();
+      expandAll();
+      await vi.waitFor(() => expect(one(selector)).toBeTruthy());
+      expect(examples).toHaveBeenCalled();
+      examples.mockClear();
+
+      if (activity === 'rhythm') {
+        await openRhythm();
+        wholePhrase();
+      } else if (activity === 'connected-speech') {
+        click(one('[data-activity="connected-speech"]'));
+        connectedStep('speak');
+      } else {
+        click(one('[data-activity="stress"]'));
+        if (activity === 'sentence-stress') click(stressButton('Sentence Stress'));
+        await stressLesson(activity === 'sentence-stress' ? 'agenda-focus' : 'object-verb');
+        click(stressButton('Speak'));
+      }
+      await vi.waitFor(() => expect(one('[data-method="echo"]')).toBeTruthy());
+      expandAll();
+      expect(one(pitchPanel + '[open]')).toBeTruthy();
+      // A missing guard starts asynchronous verification before the selector appears.
+      expect(examples).not.toHaveBeenCalled();
+      expect(one(selector + ', [data-intonation-guide]')).toBeNull();
+      click(one('[data-activity="practice"]'));
+      await vi.waitFor(() => expect(one(selector)).toBeTruthy());
+      localStorage.clear();
+    }
+  );
+
   it('draws separate subpaths across silence and keeps panels closed through completion', async () => {
     localStorage.clear();
     const { player } = await openWithRecording();
@@ -528,6 +563,77 @@ describeExperimental('Pronunciation screen: practice', () => {
     expect(selected()).toBe('false');
     expect(fake.calls.some(c => /record|install|prepare/.test(c))).toBe(false);
     expect(voice.calls.some(c => c.startsWith('speak'))).toBe(false);
+  });
+
+  it('stops the previous reference before continuing Shadowing on a new target', async () => {
+    open();
+    await selectShadowing();
+    click(action('listen'));
+    expect(last(voice.calls)).toMatch(/^speak /);
+    click(action('next'));
+    expect(last(voice.calls)).toBe('stop');
+    expect(one('[data-method="shadowing"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it.each(['manual', 'pagehide', 'locked'])('returns to Listen for a %s Rhythm transition', async reason => {
+    const { player } = await openWithRecording();
+    await openRhythm();
+    wholePhrase();
+    await selectShadowing();
+    click(one('[data-rhythm] input[type="checkbox"]'));
+    player.retain(new Float32Array(16000));
+    flushSync();
+    const select = one('[data-control="rhythm-lesson"]') as HTMLSelectElement;
+    const old = select.value;
+    if (reason === 'manual') {
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      let release!: () => void;
+      const gate = new Promise<void>(done => { release = done; });
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      vi.spyOn(crypto.subtle, 'digest').mockImplementationOnce(async (...args) => { await gate; return digest(...args); });
+      click(action('next-after-result'));
+      if (reason === 'pagehide') window.dispatchEvent(new Event('pagehide'));
+      else fake.set({ phase: 'loading' });
+      release();
+    }
+    await vi.waitFor(() => expect(one('[data-rhythm-guide]')?.dataset.stage).toBe('listen'));
+    expect(select.value).not.toBe(old);
+    expect(one('[data-method]')).toBeNull();
+    fake.set({ phase: 'ready' });
+    wholePhrase();
+    expect(one('[data-method="echo"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(one('[data-rhythm-phrase]')).toBeTruthy();
+  });
+
+  it.each(['stress', 'connected-speech'])('opens Learn after Echo Next lesson in %s', async activity => {
+    open();
+    click(one('[data-activity="' + activity + '"]'));
+    if (activity === 'stress') { await stressLesson('object-verb'); click(stressButton('Speak')); }
+    else connectedStep('speak');
+    await vi.waitFor(() => expect(action('record')).toBeTruthy());
+    click(action('record'));
+    fake.set({ outcome: { kind: 'heard', text: 'test words', ...TIMING } });
+    click(action('next-after-result'));
+    expect(action('record')).toBeNull();
+    const learn = activity === 'stress' ? stressButton('Learn') : one('[data-connected] [data-mode="learn"]');
+    expect(learn?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it.each(['discard', 'moved', 'hidden'])('keeps Echo focus with the learner on %s', reason => {
+    open();
+    action('record')!.focus();
+    fake.set({ phase: 'starting' });
+    expect(document.activeElement).toBe(action('cancel'));
+    fake.set({ phase: 'recording' });
+    expect(document.activeElement).toBe(action('cancel'));
+    action('stop')!.focus();
+    const other = one('[data-layout-actions]')!;
+    if (reason === 'moved') other.focus();
+    if (reason === 'hidden') vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    fake.set({ phase: 'ready' });
+    expect(document.activeElement).toBe(reason === 'discard' ? action('record') : reason === 'moved' ? other : document.body);
   });
 
   it.each(['stress', 'connected-speech', 'rhythm'])('preserves Shadowing through verified Next lesson in %s', async activity => {

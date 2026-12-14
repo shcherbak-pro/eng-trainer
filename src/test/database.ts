@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
-import { DATABASE_NAME, DATABASE_VERSION, META_STORE_NAME, STORE_NAMES, type StoreName } from '../storage/database';
+import { DATABASE_NAME, DATABASE_VERSION, META_SCHEMA_KEY, META_CREATED_AT_KEY, META_STORE_NAME, STORE_NAMES, type StoreName } from '../storage/database';
 
 export type SavedRecords = Partial<Record<StoreName, Record<string, unknown>>>;
 
@@ -25,7 +25,9 @@ async function open() {
       // The experimental database has one more store (ENG-V3-01). A database seeded here must
       // have the product's complete schema, because the application will not upgrade it.
       if (__ENG_PRODUCT__ === 'experimental-v3' && !db.objectStoreNames.contains(META_STORE_NAME)) {
-        db.createObjectStore(META_STORE_NAME);
+        const meta = db.createObjectStore(META_STORE_NAME);
+        void meta.put(DATABASE_VERSION, META_SCHEMA_KEY);
+        void meta.put('2026-01-01T00:00:00.000Z', META_CREATED_AT_KEY);
       }
     }
   });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collection, native } from '../test/collections';
 import { createContentFetch, realMaterials } from '../test/content';
 import { readDatabase, resetDatabase, seedDatabase } from '../test/database';
-import { productBase } from '../test/product';
+import { describeExperimental, productBase } from '../test/product';
 import { PAGE_LABELS } from './navigation';
 
 /**
@@ -139,6 +139,138 @@ afterEach(async () => {
   running = [];
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describeExperimental('Hidden entries on learning screens', () => {
+  const action = (card: Element, label: string) => card.querySelector<HTMLButtonElement>('button[aria-label="' + label + '"]')!;
+
+  it.each([
+    ['phrases', '.phrase-card'], ['topic/conditionals', '.topic-section .phrase-card'],
+    ['wordIndex', '.word-card'], ['irregularVerbs', '.verb-card']
+  ])('keeps additions disabled while Show hidden is on in %s', async (page, selector) => {
+    window.location.hash = page;
+    const app = await startApp();
+    await ready(app);
+    const first = app.root.querySelector(selector)!;
+    const key = first.querySelector<HTMLElement>('[data-hide-for]')!.dataset.hideFor!;
+    const labels = ['Add to Focus List'];
+    if (selector.endsWith('.phrase-card')) labels.push('Mark as learned');
+    for (const label of labels) press(app, first, label);
+    press(app, first, 'Hide item');
+    await app.saved();
+    press(app, app.root, 'Show hidden');
+    await app.saved();
+    const before = await readDatabase();
+    const card = app.root.querySelector('[data-hide-for="' + key + '"]')!.closest('.entry')!;
+    for (const label of labels) {
+      expect(action(card, label).disabled, 'hidden ' + label).toBe(true);
+      action(card, label).click();
+    }
+    await app.saved();
+    expect(await readDatabase()).toEqual(before);
+    expect(app.root.querySelector('.storage-notice')).toBeNull();
+    expect(action(card, 'Show item').disabled).toBe(false);
+    press(app, card, 'Show item');
+    for (const label of labels) {
+      expect(action(card, label).disabled).toBe(false);
+      press(app, card, label);
+    }
+    await app.saved();
+    expect(action(card, 'Remove from Focus List').disabled).toBe(false);
+    if (labels.length === 2) expect(action(card, 'Mark as not learned').disabled).toBe(false);
+    expect(app.root.querySelector('.storage-notice')).toBeNull();
+  });
+
+  it('leaves explicit removals enabled on imported hidden overlaps and disables re-addition', async () => {
+    const { entries } = native();
+    const [word, phrase] = entries;
+    const progress = { hiddenWords: [word.id], favoriteWords: [word.id], hiddenPhrases: [phrase.id],
+      favoritePhrases: [phrase.id], learnedPhrases: [phrase.id] };
+    await seedDatabase({
+      userCollections: { [collection.id]: {
+        ...collection, version: 1, createdAt: '2026-11-22T00:00:00.000Z', updatedAt: '2026-11-22T00:00:00.000Z', revision: 1,
+        lastImport: { fileName: 'synthetic.json', format: 'json', importedAt: '2026-11-22T00:00:00.000Z', added: 2, skipped: 0 }
+      } },
+      userEntries: Object.fromEntries(entries.map((item, position) => [item.id, { ...item, collectionId: collection.id, position }])),
+      settings: { collectionFilter: collection.id, showHiddenPhrases: true, showHiddenWords: true }, progress
+    });
+    const app = await startApp();
+    await ready(app);
+    expect((await readDatabase()).progress).toEqual(progress);
+    for (const [page, selector] of [['phrases', '.phrase-card'], ['wordIndex', '.word-card']]) {
+      goTo(app, page);
+      const card = app.root.querySelector(selector + '.hidden')!;
+      expect(action(card, 'Remove from Focus List').disabled).toBe(false);
+      press(app, card, 'Remove from Focus List');
+      expect(action(card, 'Add to Focus List').disabled, 'imported Focus addition').toBe(true);
+      if (page === 'phrases') {
+        expect(action(card, 'Mark as not learned').disabled).toBe(false);
+        press(app, card, 'Mark as not learned');
+        expect(action(card, 'Mark as learned').disabled).toBe(true);
+      }
+    }
+    await app.saved();
+    expect((await readDatabase()).progress).toEqual({ ...progress, favoriteWords: [], favoritePhrases: [], learnedPhrases: [] });
+  });
+
+  it('excludes every hidden kind from the daily pool, including its empty fallback', async () => {
+    const { phrases, wordIndex, irregularVerbs } = realMaterials;
+    await seedDatabase({ progress: { hiddenPhrases: phrases.map(p => p.id), hiddenWords: wordIndex.map(w => w.id),
+      hiddenIrregular: irregularVerbs.map(v => v.id) } });
+    const app = await startApp();
+    await ready(app);
+    expect(app.root.querySelector('.daily'), 'no hidden daily card').toBeNull();
+    expect(text(app.root)).toContain('No daily item available');
+    expect(text(app.root)).toContain('select Show hidden');
+    const { progress } = await import('../state');
+    for (const [kind, id, name] of [
+      ['phrase', phrases[0].id, phrases[0].phrase], ['word', wordIndex[0].id, wordIndex[0].term],
+      ['irregular', irregularVerbs[0].id, irregularVerbs[0].base]
+    ] as const) {
+      progress.unhideItem(kind, id);
+      app.flush();
+      expect(text(app.root.querySelector('.daily__term'))).toBe(name);
+      press(app, app.root, 'Show another');
+      expect(text(app.root.querySelector('.daily__term'))).toBe(name);
+      progress.hideItem(kind, id);
+      app.flush();
+      expect(app.root.querySelector('.daily')).toBeNull();
+    }
+    await app.saved();
+    expect(app.root.querySelector('.storage-notice')).toBeNull();
+  });
+
+  it.each(['navigation', 'edit'])('reports that a failed reset was canceled by %s while saving earlier work', async mode => {
+    window.location.hash = 'settings';
+    const app = await startApp();
+    await ready(app);
+    await app.saved();
+    const { progress, settings } = await import('../state');
+    const { retrySave } = await import('../state/persistence');
+    const fail = () => vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    fail();
+    progress.toggleLearnedPhrase('pending');
+    await app.saved();
+    fail();
+    press(app, app.root, 'Reset learning progress…');
+    press(app, app.root, 'Reset progress');
+    await app.saved();
+    expect(app.root.querySelector('.storage-notice')).not.toBeNull();
+    expect(text(document.body)).not.toContain('Learning progress was reset.');
+    if (mode === 'navigation') goTo(app, 'phrases');
+    else settings.setSpeechRepeatCount(20);
+    await app.saved();
+    app.flush();
+    expect(text(document.querySelector('.toast__message')), 'failed reset feedback').toContain('Reset was not completed');
+    expect(text(document.body)).not.toContain('Learning progress was reset.');
+    await retrySave();
+    const raw = await readDatabase();
+    expect(raw.progress).toEqual({ learnedPhrases: ['pending'] });
+    expect(raw.settings).toMatchObject(mode === 'navigation' ? { activePage: 'phrases' } : { speechRepeatCount: 20 });
+    expect(app.root.querySelector('.storage-notice')).toBeNull();
+  });
 });
 
 describe('shared header (ENG-V2-03)', () => {

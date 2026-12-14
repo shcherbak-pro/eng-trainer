@@ -1,4 +1,5 @@
-import { openDB, type IDBPDatabase, type IDBPTransaction } from 'idb';
+import { openDB, unwrap, type IDBPDatabase, type IDBPTransaction } from 'idb';
+import { planStateWrite, type StateOperation, type SavedState } from './stateConditions';
 
 /**
  * IndexedDB access for the application.
@@ -36,7 +37,9 @@ export const META_SCHEMA_KEY = 'schema';
 export const META_CREATED_AT_KEY = 'createdAt';
 
 /** Optimistic concurrency checks, read inside the same transaction as the writes. */
-export type WriteCondition = { store: StoreName; key: string; expected: unknown };
+export type WriteCondition =
+  | { store: StoreName; key: string; expected: unknown }
+  | { store: StoreName; key?: string; expected?: never; check: (value: unknown) => boolean };
 
 export type WriteOp =
   | { type: 'put'; store: StoreName; key: string; value: unknown }
@@ -88,7 +91,7 @@ export class StorageError extends Error {
   }
 }
 
-export interface AppStorage {
+export interface AppStorage<Operation = WriteOp> {
   /**
    * Reads every saved record in one read-only transaction.
    * A record that was never saved is simply absent from the result.
@@ -100,7 +103,7 @@ export interface AppStorage {
    * Resolves only after the transaction has completed. If anything fails, the
    * transaction is aborted, nothing is saved and the promise rejects.
    */
-  write(ops: WriteOp[], conditions?: WriteCondition[]): Promise<void>;
+  write(ops: Operation[], conditions?: WriteCondition[]): Promise<void>;
   close(): void;
 }
 
@@ -116,7 +119,7 @@ export interface AppStorage {
  * transactions are never touched.
  */
 function releaseAfterFailure(
-  tx: IDBPTransaction<unknown, StoreName[], IDBTransactionMode> | undefined,
+  tx: Pick<IDBPTransaction, 'abort' | 'done'> | undefined,
   pending: Promise<unknown>[]
 ): void {
   if (!tx) return;
@@ -128,6 +131,96 @@ function releaseAfterFailure(
   }
 
   for (const promise of [...pending, tx.done]) promise.catch(() => undefined);
+}
+
+/**
+ * A closed tab can stop issuing requests and never reach catch. IndexedDB can
+ * then commit the prefix. As in recovery, queue a guaranteed duplicate first.
+ * The only error we suppress is that duplicate, after the last write is queued.
+ * Use the existing v3 schema key so even a stop inside the guard changes nothing.
+ */
+async function writeExperimentalBatch(db: IDBPDatabase, ops: WriteOp[], conditions: WriteCondition[]) {
+  const stores = new Set<string>([META_STORE_NAME, ...ops.map(op => op.store), ...conditions.map(c => c.store)]);
+  let tx: IDBPTransaction<unknown, string[], 'readwrite'> | undefined;
+  const pending: Promise<unknown>[] = [];
+  try {
+    tx = db.transaction([...stores], 'readwrite');
+    pending.push(tx.done);
+    const meta = tx.objectStore(META_STORE_NAME);
+    const schema = meta.get(META_SCHEMA_KEY);
+    pending.push(schema);
+    for (const condition of conditions) {
+      const store = tx.objectStore(condition.store);
+      pending.push(condition.key === undefined ? store.getAllKeys() : store.get(condition.key));
+    }
+    const [version, ...values] = await Promise.all(pending.slice(1));
+    if (version !== DATABASE_VERSION) throw new Error('Invalid storage schema');
+    conditions.forEach((condition, i) => {
+      const matches = 'check' in condition
+        ? condition.check(values[i])
+        : JSON.stringify(values[i]) === JSON.stringify(condition.expected);
+      if (!matches) throw new StorageConflictError();
+    });
+
+    const guard = unwrap(meta).add(DATABASE_VERSION, META_SCHEMA_KEY);
+    guard.onsuccess = () => guard.transaction!.abort();
+    for (const op of ops) {
+      const store = tx.objectStore(op.store);
+      pending.push(op.type === 'put' ? store.put(op.value, op.key) : store.delete(op.key));
+    }
+    guard.onerror = event => {
+      if (guard.error?.name !== 'ConstraintError') return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    await Promise.all(pending);
+  } catch (error) {
+    releaseAfterFailure(tx, pending);
+    throw new StorageError('write', error);
+  }
+}
+
+/**
+ * v3 state services replace whole records (including lists). Compare each one
+ * with this tab's last committed view in the write transaction. Collections
+ * already supply their own revision checks. Last-page navigation is per tab.
+ */
+export function guardState(storage: AppStorage): AppStorage<StateOperation> {
+  const adapter = { ...storage };
+  let saved: SavedState | undefined;
+
+  const guarded: AppStorage<StateOperation> = {
+    ...adapter,
+    async readAll() {
+      const records = await adapter.readAll();
+      saved = {
+        progress: new Map(records.progress),
+        learnPasses: new Map(records.learnPasses),
+        flashcardSessions: new Map(records.flashcardSessions),
+        settings: new Map(records.settings)
+      };
+      return records;
+    },
+    async write(batch, conditions = []) {
+      const view = saved;
+      if (!view) throw new StorageError('write', new Error('State has not been loaded.'));
+      const { ops, checks, updates } = planStateWrite(view, batch);
+      try {
+        await adapter.write(ops, [...conditions, ...checks]);
+      } catch (error) {
+        if (updates.size && error instanceof StorageError && error.kind === 'conflict') {
+          error.message = 'Another tab or saved operation changed these records. Preserve your unsaved work. Finish other saves, close duplicate tabs, reload and deliberately reapply your changes.';
+          if (batch.some(op => op.type === 'reset')) error.message += ' Reset was refused. Review the fresh state and confirm reset again if still intended.';
+        }
+        throw error;
+      }
+      for (const op of updates.values()) {
+        if (op.type === 'put') view[op.store].set(op.key, op.value);
+        else view[op.store].delete(op.key);
+      }
+    }
+  };
+  return Object.assign(storage, guarded);
 }
 
 function createStorage(db: IDBPDatabase): AppStorage {
@@ -174,6 +267,7 @@ function createStorage(db: IDBPDatabase): AppStorage {
 
     async write(ops, conditions = []) {
       if (!ops.length && !conditions.length) return;
+      if (__ENG_PRODUCT__ === 'experimental-v3' && (ops.length > 1 || conditions.length)) return writeExperimentalBatch(db, ops, conditions);
 
       let tx: IDBPTransaction<unknown, StoreName[], 'readwrite'> | undefined;
       const pending: Promise<unknown>[] = [];
@@ -183,7 +277,7 @@ function createStorage(db: IDBPDatabase): AppStorage {
         pending.push(tx.done);
         if (conditions.length) {
           const checks = conditions.map((condition) => {
-            const request = tx!.objectStore(condition.store).get(condition.key);
+            const request = tx!.objectStore(condition.store).get(condition.key!);
             pending.push(request);
             return request;
           });

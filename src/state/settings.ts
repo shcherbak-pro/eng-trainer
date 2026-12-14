@@ -81,6 +81,11 @@ export type SettingKey = keyof SettingsState;
 /** Every stored preference, in a stable order. */
 export const SETTING_KEYS = Object.keys(defaultState) as SettingKey[];
 
+export function resettableDefaults() {
+  const { theme, ...defaults } = defaultState;
+  return defaults;
+}
+
 function isString(value: unknown): boolean {
   return typeof value === 'string';
 }

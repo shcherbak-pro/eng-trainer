@@ -124,7 +124,8 @@ async function writeSection(database: IDBDatabase, section: DatabaseSection): Pr
       const [keys, values] = await Promise.all([settle(store.getAllKeys()), settle(store.getAll())]);
       current[name] = keys.map((key, index): [string, unknown] => [String(key), values[index]]);
     }));
-    if (learningDataIn(current).length) throw new BackupError('not-empty', NOT_EMPTY);
+    const holds = learningDataIn(current);
+    if (holds.length) throw new BackupError('not-empty', NOT_EMPTY + ' Saved here: ' + holds.join(', ') + '. Check the destination version, browser profile and verified external backup.');
 
     // A browser commits a transaction as soon as its requests are done and no script adds more.
     // It does not know that this script meant to add more. If the script stops between two
@@ -249,8 +250,10 @@ export async function restoreOwnSection(file: BackupFile, options: { screenOpen?
         await persistenceSettled();
         // From here to the hold nothing is awaited, so nothing can change between a question and the hold.
         if (options.screenOpen && !options.screenOpen()) throw new BackupError('unavailable', LEFT);
-        // A change that could not be saved exists in this tab only. It stays there, with its way to try again.
-        if (get(saveStatus).state === 'error') throw new BackupError('unavailable', UNSAVED);
+        const status = get(saveStatus);
+        if (status.state === 'error') throw new BackupError('unavailable', status.conflict
+          ? 'Nothing was recovered because a recovery must not replace changes that exist only here. ' + status.message
+          : UNSAVED);
         const hold = holdState();
         if (hold === 'unavailable') throw new BackupError('unavailable', stateHeld() ? ALREADY_RUNNING : NOT_CONNECTED);
         held = hold === 'held';

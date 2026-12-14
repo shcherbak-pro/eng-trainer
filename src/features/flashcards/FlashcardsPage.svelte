@@ -5,6 +5,7 @@
   import { inCollection, resolvedCollection } from '../../content/userCatalog';
   import CollectionFilter from '../../shared/ui/CollectionFilter.svelte';
   import { progress, type UndoToken } from '../../state/progress';
+  import { requireVisibleCard } from '../../state';
   import { settings } from '../../state/settings';
   import type { Flashcard, FlashcardAnswer, FlashcardMode } from './types';
   import {
@@ -146,6 +147,7 @@
         ? `End of the deck. Starting again with the ${plural(next.order.length, 'card')} you are still learning.`
         : '';
 
+      if (__ENG_BACKUP__ && choice === 'know' && !requireVisibleCard(card.id, card.wordIds)) return;
       progress.saveFlashcardSession(
         targetDeckKey,
         preserveUnavailableCards(savedSession, next, targetAvailableIds),
@@ -224,7 +226,13 @@
    */
   async function undoLearnAgain(token: UndoToken, id: string): Promise<HTMLElement | null> {
     if (!progress.redeemUndo(token)) return null;
-    if (!get(progress).learnedPhrases.includes(id)) progress.toggleLearnedPhrase(id);
+    if (!get(progress).learnedPhrases.includes(id)) {
+      if (__ENG_BACKUP__) {
+        const card = cardById.get(id);
+        if (!card || !requireVisibleCard(id, card.wordIds)) return null;
+      }
+      progress.toggleLearnedPhrase(id);
+    }
     await tick();
     return learnAgainButtons().find((item) => item.dataset.cardId === id) ?? (reviewToggle?.isConnected ? reviewToggle : null);
   }

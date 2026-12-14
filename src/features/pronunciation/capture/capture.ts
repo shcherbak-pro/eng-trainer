@@ -106,7 +106,7 @@ export class CaptureCancelled extends CaptureError {
 
 /** The level falls by this share with every block of the worklet (8 ms), so a peak stays visible for about a tenth of a second. */
 const LEVEL_DECAY = 0.9;
-const CHOSEN_UNAVAILABLE = 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.';
+export const CHOSEN_UNAVAILABLE = 'The microphone that you chose is not available. It may have been unplugged. No other microphone was used in its place. Choose another microphone, then record again.';
 
 function describeFailure(error: unknown, chosen: boolean): string {
   const name = error instanceof DOMException || error instanceof Error ? error.name : '';

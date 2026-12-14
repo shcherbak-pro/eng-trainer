@@ -80,7 +80,7 @@
       {:else if phase === 'stopping'}Finishing recording…
       {:else if preview}Reference playing.
       {:else if hasRecording}Ready to play in Your recording.
-      {:else if phase === 'ready' && ready}The reference starts when microphone input arrives.{/if}
+      {:else if phase === 'ready' && ready && !$shadow.error}The reference starts when microphone input arrives.{/if}
     {/if}
   </div>
   {#if $shadow.error}<p role="alert" data-shadow-error>{$shadow.error}</p>{/if}

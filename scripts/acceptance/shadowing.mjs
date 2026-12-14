@@ -20,7 +20,7 @@ assert(offset > 0 && wav.readUInt32LE(24) === 16000 && wav.readUInt16LE(22) === 
 const count = wav.readUInt32LE(offset + 4) / 2;
 const samples = new Float32Array(count + 12800);
 for (let i = 0; i < count; i++) samples[i + 6400] = wav.readInt16LE(offset + 8 + i * 2) / 32768;
-const out = resolve('docs/evidence/eng-v3-03d-05b-03/rc1', label + '-' + engine);
+const out = resolve('.local', 'shadowing-' + label + '-' + engine);
 mkdirSync(out);
 const base = resolve('.local/p');
 mkdirSync(base, { recursive: true });
@@ -434,6 +434,11 @@ try {
   report.passed = true;
 } catch (error) {
   report.failure = error.message.slice(0, 280);
+  report.state = await page?.evaluate(() => ({
+    fixture: window.__captureStatus?.(),
+    phase: document.querySelector('[data-shadow-state]')?.dataset.shadowState,
+    issue: document.querySelector('[data-shadow-error]')?.textContent
+  })).catch(() => null);
   report.line = error.stack?.split('\n').filter(line => line.includes('shadowing.mjs:')).map(line => line.split('shadowing.mjs:').pop());
   throw error;
 } finally {

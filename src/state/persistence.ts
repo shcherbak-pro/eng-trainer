@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
-import type { AppStorage, WriteOp } from '../storage/database';
+import type { AppStorage } from '../storage/database';
+import type { StateOperation } from '../storage/stateConditions';
 
 /**
  * The write side of persistence.
@@ -11,28 +12,31 @@ import type { AppStorage, WriteOp } from '../storage/database';
  *
  * `saveStatus` tells the shell what actually happened:
  * - `saved` is set only after the transaction has completed;
- * - `error` keeps the failed operations queued, so nothing is reported as saved
- *   and the next change or an explicit retry tries again;
+ * - `error` keeps failed work visible. A conflict needs a fresh read. Only
+ *   transient failures can retry, and reset needs an explicit retry;
  * - `disabled` means the app runs without storage and nothing is saved.
  */
 export type SaveStatus =
   | { state: 'idle' }
-  | { state: 'saving' }
+  | { state: 'saving'; resetCanceled?: boolean }
   | { state: 'saved' }
-  | { state: 'error'; message: string }
+  | { state: 'error'; message: string; conflict?: boolean }
   | { state: 'disabled' };
 
 export const saveStatus = writable<SaveStatus>({ state: 'idle' });
 
-let storage: AppStorage | null = null;
-let queue: WriteOp[] = [];
+let storage: AppStorage<StateOperation> | null = null;
+let queue: StateOperation[] = [];
 let scheduled = false;
 let running: Promise<void> | null = null;
+let conflicted = false;
+let resetting = false;
 
 /** Called once at startup, after the saved state has been loaded. */
 export function connectStorage(next: AppStorage): void {
   storage = next;
   queue = [];
+  if (__ENG_BACKUP__) conflicted = resetting = false;
   saveStatus.set({ state: 'idle' });
 }
 
@@ -40,6 +44,7 @@ export function connectStorage(next: AppStorage): void {
 export function disablePersistence(): void {
   storage = null;
   queue = [];
+  if (__ENG_BACKUP__) conflicted = resetting = false;
   saveStatus.set({ state: 'disabled' });
 }
 
@@ -67,7 +72,7 @@ export type ChangeHold = 'held' | 'unsaved' | 'unavailable';
 let held = false;
 
 export function changesHeld(): boolean {
-  return held;
+  return held || resetting;
 }
 
 export function holdChanges(): ChangeHold {
@@ -83,11 +88,38 @@ export function releaseChanges(): void {
   if (storage && queue.length) void flush();
 }
 
-export function persist(ops: WriteOp[]): void {
+/** A reset is last in this tab until its transaction settles. Keep the
+ * pre-reset screen (including any unsaved work) until the commit callback. */
+export function persistReset(intent: Extract<StateOperation, { type: 'reset' }>): void {
+  if (!storage || held || resetting || conflicted) return;
+  persist([intent]);
+}
+
+/** Queue only a condition, in the same turn as the deck answer or its Undo. */
+export function queueCardVisibility(id: string, wordIds: string[]): boolean {
+  if (held || resetting) return false;
+  persist([{ type: 'visibleCard', id, wordIds }]);
+  return true;
+}
+
+export function persist(ops: StateOperation[]): void {
   if (!storage || !ops.length) return;
 
+  let resetCanceled = false;
+  if (__ENG_BACKUP__) {
+    // After a transient failure only an explicit retry or confirmation may
+    // reset. Any new write, even a page hint, keeps the earlier edits.
+    const confirming = ops.some(op => op.type === 'reset');
+    if (!resetting) {
+      resetCanceled = !confirming && queue.some(op => op.type === 'reset');
+      queue = queue.filter(op => op.type !== 'reset');
+    }
+    if (confirming) resetting = true;
+  }
   queue.push(...ops);
-  saveStatus.set({ state: 'saving' });
+  if (__ENG_BACKUP__ && conflicted) return;
+  if (__ENG_BACKUP__ && resetCanceled) saveStatus.set({ state: 'saving', resetCanceled: true });
+  else saveStatus.set({ state: 'saving' });
 
   if (__ENG_BACKUP__ && held) return;
   if (scheduled) return;
@@ -106,6 +138,7 @@ function flush(): Promise<void> {
 }
 
 async function commitQueue(): Promise<void> {
+  if (__ENG_BACKUP__ && conflicted) return;
   while (storage && queue.length) {
     const batch = queue;
     queue = [];
@@ -115,8 +148,23 @@ async function commitQueue(): Promise<void> {
     } catch (error) {
       // Keep the failed operations first, so a retry replays them in order.
       queue = [...batch, ...queue];
+      if (__ENG_BACKUP__) {
+        resetting = false;
+        if ((error as { kind?: unknown } | null)?.kind === 'conflict') {
+          conflicted = true;
+          saveStatus.set({ state: 'error', conflict: true, message: (error as Error).message });
+          return;
+        }
+      }
       saveStatus.set({ state: 'error', message: error instanceof Error ? error.message : String(error) });
       return;
+    }
+    if (__ENG_BACKUP__) {
+      for (const op of batch) {
+        if (op.type !== 'reset') continue;
+        resetting = false;
+        op.committed();
+      }
     }
   }
 
@@ -127,6 +175,8 @@ async function commitQueue(): Promise<void> {
 export function retrySave(): Promise<void> {
   if (!storage || !queue.length) return Promise.resolve();
   if (__ENG_BACKUP__ && held) return Promise.resolve();
+  if (__ENG_BACKUP__ && conflicted) return Promise.resolve();
+  if (__ENG_BACKUP__) resetting = queue.some(op => op.type === 'reset');
   saveStatus.set({ state: 'saving' });
   return flush();
 }

@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { expect, it, vi } from 'vitest';
 import { describeExperimental } from '../../test/product';
 import { SAMPLE_RATE, MAX_SECONDS } from './capture/levels';
-import { createSelfListening } from './selfListening';
+import { createSelfListening, PLAYBACK_MESSAGES } from './selfListening';
 import { createReferenceSpeech, type ReferenceSpeech } from './referenceSpeech';
 
 const text = 'Pick it up.';
@@ -337,7 +337,9 @@ describeExperimental('self-listening', () => {
       contexts[0].state = 'suspended';
       contexts[0].onstatechange!();
     }
-    expect(get(player)).toMatchObject({ seconds: 1, playing: null, error: expect.stringContaining('Playback failed') });
+    // ENG-V3-FINAL-F01: the voice and the audio output each have their own message.
+    const cause = why === 'speech' || why === 'unavailable' ? 'voice' : 'output';
+    expect(get(player)).toMatchObject({ seconds: 1, playing: null, error: PLAYBACK_MESSAGES[cause] });
     for (const context of contexts) expect(context.close).toHaveBeenCalledOnce();
   });
 

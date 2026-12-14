@@ -493,6 +493,9 @@ async function openScreen(page) {
   await page.goto('about:blank');
   await page.goto(`${V3}#pronunciation`, { waitUntil: 'load' });
   await page.waitForSelector(`${SCREEN}:not([data-phase="checking"])`, { timeout: 40000 });
+  // The original harness predates layout preferences. Expose the existing controls
+  // without making a synthetic layout preference write during storage accounting.
+  await page.locator('[data-layout-panel=model]').evaluate(element=>element.open=true);
 }
 
 async function waitPhase(page, name, timeout = 30000) {
@@ -1362,6 +1365,7 @@ try {
       await page.goto(`${V3}#pronunciation`, { waitUntil: 'load' });
       await setFault(page, 'locks', 'absent');
       await page.waitForSelector(`${SCREEN}:not([data-phase="checking"])`, { timeout: 40000 });
+      await page.locator('[data-layout-panel=model]').evaluate(element=>element.open=true);
       await page.click('[data-action="refresh-storage"]');
       await until(async () => (await text(page, '[data-no-coordination]')) !== '', 'the explanation');
       const from = appLog.length;

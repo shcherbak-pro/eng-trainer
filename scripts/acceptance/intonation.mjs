@@ -10,7 +10,7 @@ import { checkPreparedPcm, startWriteObservation } from './speech-timing.mjs';
 
 const [engine, label, previous] = process.argv.slice(2);
 assert(['chromium', 'firefox'].includes(engine) && /^[a-z0-9-]+$/.test(label));
-const out = resolve('docs/evidence/eng-v3-03d-06', label + '-' + engine);
+const out = resolve('.local', 'intonation-' + label + '-' + engine);
 mkdirSync(out);
 const api = createRequire(import.meta.url)(process.env.PROBE_PLAYWRIGHT)[engine];
 const report = { engine, passed: false, checks: [], screens: [], errors: [] };
@@ -169,11 +169,49 @@ try {
   await chart().waitFor();
   report.elapsedMs = Date.now() - start;
   const range = chart().getByRole('slider', { name: 'Recording time' });
+  // Save the generated fixture's full trace before any geometry assertion can fail.
+  // Read labels through the same slider as a keyboard user. Never retain audio.
+  const mapping = await range.evaluate(async el => {
+    const figure = el.closest('figure');
+    const path = figure.querySelector('.curve').getAttribute('d');
+    const duration = __raw.reduce((n, chunk) => n + chunk.length, 0) / 16000;
+    const original = el.value;
+    const frames = [];
+    const select = async index => {
+      el.value = String(index);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    try {
+      for (let i = 0; i <= Number(el.max); i++) {
+        await select(i);
+        frames.push({ i, centre: .025 + i * .02, reading: el.getAttribute('aria-valuetext'),
+          cursor: figure.querySelector('svg line').getAttribute('x1') });
+      }
+    } finally {
+      await select(original);
+    }
+    return { path, frames, duration, ticks: [...figure.querySelectorAll('.ticks span')].map(s => s.textContent) };
+  });
+  writeFileSync(join(out, 'frames.json'), JSON.stringify(mapping, null, 2) + '\n');
   await range.press('Home');
   const first = await range.getAttribute('aria-valuetext');
   await range.press('ArrowRight');
   check('keyboard inspection', first.includes('no estimate') && first !== await range.getAttribute('aria-valuetext'));
   check('measured gaps', (await chart().locator('.curve').getAttribute('d')).split('M').length >= 3);
+  const points = [...mapping.path.matchAll(/([ML])([\d.]+) ([\d.]+)/g)].map(m => [m[1], Number(m[2])]);
+  const expected = [];
+  let voiced = false;
+  for (const { centre, reading, cursor } of mapping.frames) {
+    assert(reading.startsWith(centre.toFixed(3) + ' s'));
+    assert(Math.abs(Number(cursor) - 1000 * centre / mapping.duration) < 1e-6);
+    const gap = reading.includes('no estimate');
+    if (!gap) expected.push([voiced ? 'L' : 'M', Number((1000 * centre / mapping.duration).toFixed(2))]);
+    voiced = !gap;
+  }
+  assert.deepEqual(points, expected);
+  check('gap between generated tones', mapping.frames.some(f => f.centre > 1.5 && f.centre < 1.7 && f.reading.includes('no estimate')));
   await range.press('End');
   check('uncut time axis', Number(await range.getAttribute('max')) === Math.floor((report.preparedPcm.originalSamples - 800) / 320));
   await range.press('Home');

@@ -52,7 +52,7 @@ Each situation asks for a distinction the speaker wants to make. The written exe
 | `evening-walk` · If I finish work early, I'll go for a walk. | early | Specify when work must finish. Для прогулянки важливо закінчити роботу раніше. |
 | | walk | Clarify the activity after a friend expects a run. Я планую саме прогулянку. |
 
-Four existing entry/revision pairs supply the catalog sentences. The same agenda and meeting entries also serve the two word lessons. Imported catalog replacements must resolve to the unique phrase and pass its canonical revision check. A changed or missing mapping disables that reference. The six short homograph examples and the report sentence belong exclusively to the teaching layer. They create no catalog entries or learner history. [Full resolved inventory, cues, choices, revisions and catalog translations](../evidence/eng-v3-03d-03/rc1/lessons.json)
+Four existing entry/revision pairs supply the catalog sentences. The same agenda and meeting entries also serve the two word lessons. Imported catalog replacements must resolve to the unique phrase and pass its canonical revision check. A changed or missing mapping disables that reference. The six short homograph examples and the report sentence belong exclusively to the teaching layer. They create no catalog entries or learner history. [Lesson definitions](../../src/features/pronunciation/stress/lessons.ts) and [catalog verification](../../src/features/pronunciation/stress/lessons.test.ts)
 
 ## Implementation and result ownership
 

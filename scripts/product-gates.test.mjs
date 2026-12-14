@@ -309,17 +309,21 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/app/App.svelte __ENG_BACKUP__',
     'src/app/App.svelte __ENG_PRONUNCIATION__',
     'src/app/AppShell.svelte __ENG_BACKUP__',
+    'src/app/AppShell.svelte __ENG_PRONUNCIATION__',
     'src/app/AppShell.svelte __SITE_BASE__',
     'src/app/navigation.ts __ENG_BACKUP__',
     'src/app/navigation.ts __ENG_PRONUNCIATION__',
     'src/collections/service.ts __ENG_BACKUP__',
     'src/features/backup/BackupPage.svelte __ENG_VERSION_LINKS__',
+    'src/features/flashcards/FlashcardsPage.svelte __ENG_BACKUP__',
     'src/features/flashcards/flashcards.ts __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_DATABASE__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_VERSION_LINKS__',
     'src/features/pronunciation/recognition/localMl.ts __SITE_BASE__',
+    'src/features/settings/SettingsPage.svelte __ENG_BACKUP__',
     'src/features/settings/SettingsPage.svelte __SITE_BASE__',
+    'src/state/index.ts __ENG_PRODUCT__',
     'src/state/index.ts __ENG_PRONUNCIATION__',
     'src/state/persistence.ts __ENG_BACKUP__',
     'src/state/progress.ts __ENG_BACKUP__',
@@ -328,6 +332,15 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/storage/database.ts __ENG_DATABASE__',
     'src/storage/database.ts __ENG_PRODUCT__'
   ]);
+});
+
+test('v3 installs record checks before hydration and reveals navigation only behind its product flags', async () => {
+  const state = withoutComments(await sourceText('src/state/index.ts'));
+  assert.match(state, /const storage = await openStorage\(options\);\s*if \(__ENG_PRODUCT__ === 'experimental-v3'\) guardState\(storage\);\s*try \{\s*const records = await storage\.readAll\(\);/);
+  const shell = withoutComments(await sourceText('src/app/AppShell.svelte'));
+  assert.equal(shell.match(/__ENG_PRONUNCIATION__/g)?.length, 2);
+  assert.match(shell, /if \(__ENG_PRONUNCIATION__\) revealCurrentSection\(\);/);
+  assert.match(shell, /if \(__ENG_PRONUNCIATION__\) void tick\(\)\.then\(revealCurrentSection\);/);
 });
 
 test('ENG-V3-R1A-RC3: every way in which the application changes its saved state asks for the hold first, behind the constant', async () => {
@@ -359,7 +372,8 @@ test('ENG-V3-R1A-RC3: every way in which the application changes its saved state
   // while it lasts nothing is written, whoever asks.
   const persistence = code.get('src/state/persistence.ts');
   assert.match(persistence, /export function holdChanges\(\): ChangeHold \{\s*if \(held \|\| !storage\) return 'unavailable';\s*if \(queue\.length \|\| scheduled \|\| running\) return 'unsaved';\s*held = true;\s*return 'held';\s*\}/);
-  assert.match(persistence, /export function persist\(ops: WriteOp\[\]\): void \{[\s\S]*?queue\.push\(\.\.\.ops\);[\s\S]*?if \(__ENG_BACKUP__ && held\) return;\s*if \(scheduled\) return;/);
+  assert.match(persistence, /export function persist\(ops: StateOperation\[\]\): void \{[\s\S]*?queue\.push\(\.\.\.ops\);[\s\S]*?if \(__ENG_BACKUP__ && held\) return;\s*if \(scheduled\) return;/);
+  assert.match(persistence, /if \(!storage \|\| held \|\| resetting \|\| conflicted\) return;\s*persist\(\[intent\]\);/);
   assert.match(persistence, /export function retrySave\(\): Promise<void> \{\s*if \(!storage \|\| !queue\.length\) return Promise\.resolve\(\);\s*if \(__ENG_BACKUP__ && held\) return Promise\.resolve\(\);/);
   // Both parts of the hold begin and end together, in one place.
   const state = code.get('src/state/index.ts');
@@ -387,7 +401,7 @@ test('ENG-V3-R1A-RC3: every way in which the application changes its saved state
   }
   assert.doesNotMatch(collections, /from '\.\.\/state/);
   assert.doesNotMatch(app, /from '\.\.\/state\/persistence'/);
-  assert.doesNotMatch(persistence, /^import (?!\{ writable \} from 'svelte\/store'|type \{ AppStorage, WriteOp \} from '\.\.\/storage\/database').*$/m);
+  assert.doesNotMatch(persistence, /^import (?!\{ writable \} from 'svelte\/store'|type \{ AppStorage \} from '\.\.\/storage\/database'|type \{ StateOperation \} from '\.\.\/storage\/stateConditions').*$/m);
 });
 
 /** The experimental-only sources of the application, without their tests and test helpers. */
@@ -1285,7 +1299,7 @@ test('ENG-V3-R1A-RC2: after the writing transaction has completed, a failure is 
   // its questions, and takes the hold, with nothing awaited between a question and the hold. The
   // transaction is started in the step that took the hold.
   const restore = code.get('restore.ts');
-  assert.match(restore, /while \(!held\) \{\s*await persistenceSettled\(\);\s*if \(options\.screenOpen && !options\.screenOpen\(\)\) throw new BackupError\('unavailable', LEFT\);\s*if \(get\(saveStatus\)\.state === 'error'\) throw new BackupError\('unavailable', UNSAVED\);\s*const hold = holdState\(\);\s*if \(hold === 'unavailable'\) throw new BackupError\('unavailable', stateHeld\(\) \? ALREADY_RUNNING : NOT_CONNECTED\);\s*held = hold === 'held';\s*if \(!held\) await retrySave\(\);\s*\}\s*await writeSection\(database, section\);\s*\} finally \{\s*database\.close\(\);\s*\}/);
+  assert.match(restore, /while \(!held\) \{\s*await persistenceSettled\(\);\s*if \(options\.screenOpen && !options\.screenOpen\(\)\) throw new BackupError\('unavailable', LEFT\);\s*const status = get\(saveStatus\);\s*if \(status\.state === 'error'\) throw new BackupError\('unavailable', status\.conflict\s*\? '[^']+' \+ status\.message\s*: UNSAVED\);\s*const hold = holdState\(\);\s*if \(hold === 'unavailable'\) throw new BackupError\('unavailable', stateHeld\(\) \? ALREADY_RUNNING : NOT_CONNECTED\);\s*held = hold === 'held';\s*if \(!held\) await retrySave\(\);\s*\}\s*await writeSection\(database, section\);\s*\} finally \{\s*database\.close\(\);\s*\}/);
   assert.equal(restore.match(/holdState\(\)/g).length, 1);
   // Before the transaction nothing of the running application is switched off, replaced or loaded.
   const body = restore.slice(restore.indexOf('export async function restoreOwnSection'));
