@@ -16,7 +16,10 @@ import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, RESERVED_ROUTE_SEGMENTS, STABLE_P
 //
 // Small synthetic files in temporary folders. No model is downloaded, and no host is contacted.
 
-const site = loadSiteConfig();
+import { rollbackSite } from './site-config.mjs';
+
+// Retain the original route and negative tests on their pre-promotion arrangement.
+const site = rollbackSite(loadSiteConfig());
 const COMMIT = 'b'.repeat(40);
 const read = (path) => readFile(join(repoRoot, path), 'utf8');
 
@@ -95,8 +98,9 @@ test('the declared model assets are the pinned files and the licence notice, in 
 
   // The application asks for exactly this directory, on its own origin, below its own base path.
   const recognizer = await read('src/features/pronunciation/recognition/localMl.ts');
-  assert.match(recognizer, /const base = new URL\(import\.meta\.env\.BASE_URL, globalThis\.location\.href\)\.href;/);
-  assert.match(recognizer, /: `\$\{base\}models\/\$\{MODEL\.id\}\/\$\{file\.path\}`\)/);
+  assert.ok(recognizer.includes("const base = new URL('/eng-trainer/', page);"));
+  assert.ok(recognizer.includes("new URL('models/' + MODEL.id + '/' + file.path, base).href"));
+  assert.ok(recognizer.includes('!mayOfferDownload(page) || !PINNED_FILES.includes(file)'));
   assert.equal(MODEL_ASSETS_FOLDER, 'models');
 });
 
@@ -245,16 +249,17 @@ test('gate 1: below a published experimental route the site holds exactly its bu
 test('the application offers a download on the loopback address and on the one approved deployment, decided in one module and asked in one place', async () => {
   const location = await read('src/features/pronunciation/downloadLocation.ts');
   // The approved deployment is the published route of the experimental product on the Pages host of this repository.
-  assert.match(location, /export const APPROVED_DEPLOYMENT = Object\.freeze\(\{ protocol: 'https:', hostname: 'shcherbak-pro\.github\.io', path: '\/eng-trainer\/v3\/' \}\);/);
+  assert.match(location, /export const APPROVED_DEPLOYMENT = Object\.freeze\(\{ protocol: 'https:', hostname: 'shcherbak-pro\.github\.io', path: '\/eng-trainer\/' \}\);/);
   assert.equal(routeUrl(site, routeOf(site, EXPERIMENTAL_PRODUCT)), '/eng-trainer/v3/');
+  assert.equal(routeUrl(loadSiteConfig(), routeOf(loadSiteConfig(), EXPERIMENTAL_PRODUCT)), '/eng-trainer/');
   const pages = new URL(REPORT_ADDRESS).pathname.split('/');
   assert.equal(`${pages[1]}.github.io`, 'shcherbak-pro.github.io');
   assert.equal(`/${pages[2]}/`, site.base);
   // Exact comparisons: no pattern, no list of hosts, no "ends with".
-  assert.match(location, /return \(\s*location\.protocol === APPROVED_DEPLOYMENT\.protocol &&\s*location\.hostname === APPROVED_DEPLOYMENT\.hostname &&\s*location\.port === '' &&\s*location\.pathname\.startsWith\(APPROVED_DEPLOYMENT\.path\)\s*\);/);
-  assert.match(location, /export function mayOfferDownload\(location: PageLocation\): boolean \{\s*return isLoopbackHost\(location\.hostname\) \|\| isApprovedDeployment\(location\);\s*\}/);
+  assert.match(location, /return \(\s*location\.protocol === APPROVED_DEPLOYMENT\.protocol &&\s*location\.hostname === APPROVED_DEPLOYMENT\.hostname &&\s*location\.port === '' &&\s*\(location\.pathname === APPROVED_DEPLOYMENT\.path \|\| location\.pathname === APPROVED_DEPLOYMENT\.path \+ 'index\.html'\)\s*\);/);
+  assert.match(location, /export function mayOfferDownload\(location: PageLocation\): boolean \{\s*return \(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\) && isLoopbackHost\(location\.hostname\)\) \|\| isApprovedDeployment\(location\);\s*\}/);
   const code = location.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /RegExp|\.test\(|\.match\(|endsWith|includes\(|indexOf/);
+  assert.doesNotMatch(code, /RegExp|startsWith|\.test\(|\.match\(|endsWith|includes\(|indexOf/);
   assert.equal(code.match(/github\.io/g).length, 1);
 
   // One place asks, with the page's own address, and the answer goes to the recognizer and to the session.

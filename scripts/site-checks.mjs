@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readGeneratedContent } from './content-build.mjs';
-import { isAppProduct, repoRoot, routeUrl } from './site-config.mjs';
+import { EXPERIMENTAL_PRODUCT, isAppProduct, repoRoot, routeUrl } from './site-config.mjs';
 
 const FONT_LICENCES = ['OFL-Literata.txt', 'OFL-EngTrainerSans.txt', 'FONTLOG-EngTrainerSans.txt'];
 
@@ -31,7 +31,8 @@ export async function checkAssembledSite({ site, routes, siteDir, root = repoRoo
     const app = isAppProduct(name);
     const indexPath = join(dir, 'index.html');
     const assetsDir = join(dir, 'assets');
-    const dataPath = join(dir, 'data', app ? 'manifest.json' : 'materials.json');
+    const data = name === EXPERIMENTAL_PRODUCT && route.path === '' ? 'data-v3' : 'data';
+    const dataPath = join(dir, data, app ? 'manifest.json' : 'materials.json');
 
     for (const path of [indexPath, assetsDir, dataPath, join(dir, 'favicon.svg')]) {
       if (!existsSync(path)) problems.push(`${name}: missing ${path}`);
@@ -79,8 +80,8 @@ export async function checkAssembledSite({ site, routes, siteDir, root = repoRoo
     notes.push(`${name} fonts: ${new Set(fontUrls).size} self-hosted font files under ${prefix}, licences and FONTLOG published, no Google Fonts references, no replaced subsets.`);
 
     try {
-      const { manifest } = await readGeneratedContent(join(dir, 'data'));
-      if (existsSync(join(dir, 'data', 'materials.json'))) problems.push(`${name}: obsolete monolithic materials.json is still published`);
+      const { manifest } = await readGeneratedContent(join(dir, data));
+      if (existsSync(join(dir, data, 'materials.json'))) problems.push(`${name}: obsolete monolithic materials.json is still published`);
       notes.push(`${name} content: verified manifest and all ${manifest.packs.length} pack hashes, identities, counts and links.`);
     } catch (error) {
       problems.push(`${name} content: ${error.message}`);

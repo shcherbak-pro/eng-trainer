@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { jsonText, sha256 } from './content-build.mjs';
 import { ACTIVE_RELEASE, CATALOG_LOCK_FILE, SITE_LOCK_FILE, readActiveLocks, verifyRecord } from './release-locks.mjs';
+import { PRIOR, PROMOTION, readPromotionLocks, verifyPromotion } from './promotion-locks.mjs';
 import { repoRoot } from './site-config.mjs';
 
 const read = path => readFileSync(join(repoRoot, path));
@@ -88,8 +89,13 @@ test('environment and arguments cannot select the historical file', () => {
 
 // Feed the actual CLI a disposable Git object fixture. No checkout, index, branch,
 // commit command or access to the project's Git database. The record is the only
-// file in releases/ so the verifier must prune that directory and retain its siblings.
-test('publication CLI checks the committed tree only, rejecting a mismatched sourceTree', t => {
+// file in releases/ for FINAL-02. FINAL-03 must preserve the older sibling too.
+test('publication CLI checks the committed tree only, rejecting a mismatched sourceTree', t =>
+  publicationFixture(t, 'release', selected, readActiveLocks, 'siteLock'));
+test('promotion CLI includes the repaired lock and rejects a mismatched sourceTree', t =>
+  publicationFixture(t, 'promotion', PROMOTION.path, readPromotionLocks, 'promotion'));
+
+function publicationFixture(t, type, selection, load, key) {
   const dir = mkdtempSync(join(tmpdir(), 'eng-trainer-release-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'refs'));
@@ -121,19 +127,20 @@ test('publication CLI checks the committed tree only, rejecting a mismatched sou
     }
     node.set(name, bytes);
   }
-  readActiveLocks(path => {
+  const original = load(path => {
     const bytes = read(path);
-    if (path !== selected) put(path, bytes);
+    if (path !== selection) put(path, bytes);
     return bytes;
   });
   const sourceTree = tree(root);
+  const siteLock = original[key];
   function invoke(claim) {
     const bytes = Buffer.from(jsonText({ ...siteLock, sourceTree: claim }));
     // A well-formed claim has no effect on subsequent output-only checks.
-    assert.equal(substitute(selected, bytes).siteLock.filesSha256, ACTIVE_RELEASE.filesSha256);
-    put(selected, bytes);
+    assert.equal(load(path => path === selection ? bytes : read(path))[key].filesSha256, siteLock.filesSha256);
+    put(selection, bytes);
     const id = object('commit', Buffer.from('tree ' + tree(root) + '\n\nfixture\n'));
-    return spawnSync(process.execPath, [join(repoRoot, 'scripts/verify-release-source.mjs'), id], {
+    return spawnSync(process.execPath, [join(repoRoot, 'scripts/verify-' + type + '-source.mjs'), id], {
       cwd: dir, env: { ...process.env, GIT_DIR: dir }, encoding: 'utf8'
     });
   }
@@ -150,4 +157,58 @@ test('publication CLI checks the committed tree only, rejecting a mismatched sou
   const later = invoke(sourceTree);
   assert.equal(later.status, 1);
   assert.match(later.stderr, /sourceTree mismatch: recorded [0-9a-f]{40}, computed [0-9a-f]{40}/);
+}
+
+const prior = readPromotionLocks();
+const promoted = read(PROMOTION.path);
+const changed = (path, bytes) => readPromotionLocks(name => name === path ? bytes : read(name));
+test('promotion selection binds both earlier releases and the 83-file Linux inventory', () => {
+  assert.equal(prior.rollback.length, 83);
+  assert.equal(prior.promotion.files.length, 150);
+  assert.equal(prior.promotion.filesSha256, '2ee28d507a02a0ce04fd72f1cd239f03503d029cef0ff0c3fb5078a088b21dfa');
+  assert.throws(() => verifyPromotion(selected, promoted, prior), /Wrong promotion selection/);
+  assert.throws(() => changed(selected, Buffer.from(jsonText({ ...siteLock, sourceTree: 'a'.repeat(40) }))), /Repaired release/);
+  assert.throws(() => changed(PRIOR.inventory, Buffer.from(jsonText(prior.rollback.slice(1)))), /exactly 83/);
+  assert.throws(() => changed(PRIOR.inventory, Buffer.concat([read(PRIOR.inventory), Buffer.from(' ')])), /Non-canonical/);
+  assert.throws(() => changed(PROMOTION.path, record));
+  assert.throws(() => changed(PROMOTION.path, Buffer.from(promoted.toString().replace('{', '{"release":"ignored",'))), /Non-canonical/);
+  assert.throws(() => readPromotionLocks(path => {
+    if (path === PROMOTION.path) throw new Error('no promotion');
+    return read(path);
+  }), /no promotion/);
+});
+
+for (const [label, mutate] of [
+  ['release', r => { r.release = siteLock.release; }],
+  ['source', r => { r.sourceTree = 'main'; }],
+  ['previous commit', r => { r.previousCommit = 'a'.repeat(40); }],
+  ['repaired record', r => { r.previousRecordSha256 = 'a'.repeat(64); }],
+  ['Linux digest', r => { r.previousFilesSha256 = 'a'.repeat(64); }],
+  ['extra field', r => { r.delta = {}; }],
+  ['extra file', r => r.files.push(r.files[0])],
+  ['missing file', r => r.files.pop()],
+  ['unsafe path', r => { r.files[0].path = '../oops'; }],
+  ['case alias', r => { r.files[1].path = r.files[0].path.toUpperCase(); }],
+  ['order', r => r.files.reverse()],
+  ...['v1/index.html', 'v2/data/manifest.json', 'data/manifest.json', 'v3/index.html', 'v3/continue.js',
+    'index.html', 'data-v3/manifest.json', 'v2/index.html'].map(path =>
+    [path, r => { r.files.find(f => f.path === path).bytes++; }])
+]) {
+  test('promotion rejects changes even with a recomputed digest: ' + label, () => {
+    const copy = JSON.parse(promoted);
+    mutate(copy);
+    copy.filesSha256 = sha256(JSON.stringify(copy.files));
+    assert.throws(() => changed(PROMOTION.path, Buffer.from(jsonText(copy))));
+  });
+}
+
+test('environment and arguments cannot select a different promotion record', () => {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+    "import { readPromotionLocks } from './scripts/promotion-locks.mjs'; console.log(readPromotionLocks().promotion.filesSha256)",
+    selected], {
+    cwd: repoRoot, encoding: 'utf8',
+    env: { ...process.env, ENG_RELEASE_LOCK: selected, ENG_RELEASE_RECORD: selected, ACTIVE_RELEASE: selected, PROMOTION: selected }
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), PROMOTION.filesSha256);
 });

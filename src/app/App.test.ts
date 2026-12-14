@@ -1,3 +1,7 @@
+// Compile the shared shell during collection. Each mount still resets modules.
+// The lazy screens load only when a test actually navigates to them.
+import './App.svelte';
+import { guardAppLifetime } from '../test/appLifetime';
 import { openDB } from 'idb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_NAME, STATE_STORE_NAMES } from '../storage/database';
@@ -26,6 +30,7 @@ type RunningApp = {
   close: () => void;
 };
 
+const lifetime = guardAppLifetime();
 let running: RunningApp[] = [];
 /** Undo functions for failures injected by a test. They always run after the test. */
 let cleanups: (() => void)[] = [];
@@ -36,6 +41,7 @@ function text(root: ParentNode = document.body): string {
 
 async function waitFor(condition: () => boolean, what: string): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
+    lifetime.check();
     if (condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -43,19 +49,21 @@ async function waitFor(condition: () => boolean, what: string): Promise<void> {
 }
 
 async function startApp(): Promise<RunningApp> {
+  lifetime.check();
   vi.resetModules();
   const svelte = await import('svelte');
   const { persistenceSettled } = await import('../state/persistence');
   const { default: App } = await import('./App.svelte');
 
+  lifetime.check();
   const root = document.createElement('div');
   document.body.appendChild(root);
   const component = svelte.mount(App, { target: root });
 
   const app: RunningApp = {
     root,
-    flush: () => svelte.flushSync(),
-    saved: persistenceSettled,
+    flush: () => { lifetime.check(); svelte.flushSync(); },
+    saved: async () => { lifetime.check(); await persistenceSettled(); lifetime.check(); },
     close: () => {
       svelte.unmount(component);
       root.remove();
@@ -150,6 +158,7 @@ function frontText(app: RunningApp): string {
 
 async function reload(app: RunningApp): Promise<RunningApp> {
   await app.saved();
+  lifetime.check();
   app.close();
   running = running.filter((item) => item !== app);
   window.location.hash = '';
@@ -170,6 +179,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  lifetime.end();
   // A lazily loaded screen (experimental product) may still be importing when a test ends.
   // Let it finish inside this test, before the next one resets the module registry.
   await vi.dynamicImportSettled();
@@ -211,6 +221,7 @@ describe('application shell', () => {
     await waitFor(() => app.root.querySelector('.error-card') !== null, 'the pack error');
     expect(app.root.querySelector('.app-shell')).toBeNull();
     expect(await readDatabase()).toEqual({ ...stored, userCollections: {}, userEntries: {} });
+    lifetime.check();
     vi.stubGlobal('fetch', vi.fn(createContentFetch()));
     press(app, app.root, 'Try again');
     await ready(app);
@@ -300,6 +311,7 @@ describe('application shell', () => {
     first.root.querySelector<HTMLButtonElement>('.theme-toggle')!.click();
     first.flush();
     await first.saved();
+    lifetime.check();
     first.close();
     running = [];
     window.location.hash = '';

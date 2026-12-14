@@ -340,8 +340,8 @@ test('the staged folder of the experimental product is regenerated: complete, se
   }));
   const expected = [
     ...filesOf(await snapshot(join(root, 'public'))).filter((file) => !file.path.startsWith('data/')),
-    { path: 'data/manifest.json', bytes: Buffer.byteLength(manifestText), sha256: sha256(manifestText) },
-    ...effective.assets.map(asset => ({ path: `data/${asset.url}`, bytes: Buffer.byteLength(asset.text), sha256: sha256(asset.text) })),
+    { path: 'data-v3/manifest.json', bytes: Buffer.byteLength(manifestText), sha256: sha256(manifestText) },
+    ...effective.assets.map(asset => ({ path: `data-v3/${asset.url}`, bytes: Buffer.byteLength(asset.text), sha256: sha256(asset.text) })),
     ...notices
   ].sort((a, b) => (a.path < b.path ? -1 : 1));
 
@@ -359,7 +359,7 @@ test('the staged folder of the experimental product is regenerated: complete, se
 
   // The published files validate as a catalog. Nothing else in the repository changed:
   // not the stable public folder, not its generated data, not a source and not a build.
-  const { manifest } = await readGeneratedContent(join(staged, 'data'));
+  const { manifest } = await readGeneratedContent(join(staged, 'data-v3'));
   assert.equal(manifest.packs.length, 14);
   assert.deepEqual(difference(before, await outside()), []);
 });
@@ -368,7 +368,7 @@ test('the staged folder is created when it does not exist yet, and the assembly 
   const { base, root } = await fixture(t);
   assert.equal(existsSync(join(root, '.variant')), false);
   assert.equal(generate(root).refused, false);
-  assert.equal(existsSync(join(root, ...STAGED.split('/'), 'data', 'manifest.json')), true);
+  assert.equal(existsSync(join(root, ...STAGED.split('/'), 'data-v3', 'manifest.json')), true);
 
   const site = validateSiteConfig(structuredClone(committed));
   await write(root, { 'site-dist/stale.txt': 'old', '.site-test/stale.txt': 'old' });
@@ -379,11 +379,13 @@ test('the staged folder is created when it does not exist yet, and the assembly 
   // Since ENG-V3-PREVIEW-01 the experimental route is published, so both sites hold the three products.
   // The stale files are gone from both. (The model files of the published route are added by
   // assemblePublishedSite, which model-assets.test.mjs covers.)
-  const three = ['assets/app.js', 'index.html', 'v1/index.html', 'v3/index.html'];
+  const three = ['index.html', 'v1/index.html', 'v2/assets/app.js', 'v2/index.html'];
   assert.deepEqual(filesOf(await snapshot(join(root, 'site-dist'))).map((file) => file.path), three);
   assert.deepEqual(filesOf(await snapshot(join(root, '.site-test'))).map((file) => file.path), three);
   // Without the flag the production site has no file of the experimental product.
   const unpublished = structuredClone(committed);
+  unpublished.routes.find(route => route.path === '').path = 'v3/';
+  unpublished.routes.find(route => route.path === 'v2/').path = '';
   unpublished.routes.find((route) => route.path === 'v3/').publish = false;
   const held = validateSiteConfig(unpublished);
   await assembleRoutes({ site: held, routes: held.routes.filter((route) => route.publish), target: 'site-dist', root });

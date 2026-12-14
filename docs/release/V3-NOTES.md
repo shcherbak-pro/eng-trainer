@@ -1,6 +1,6 @@
 # English Trainer v3 candidate release notes
 
-**Status on 14 December 2026** — feature freeze. Stable v2 remains at the main address. V3 is a separate preview. These notes describe the stabilization candidate. Publication and the change of default version require separate approval.
+**Promotion candidate, 14 December 2026.** These routes take effect after independent review, Linux verification and owner acceptance and authorization. V3 opens at the main address. **Continue in v2** opens the repaired archive at `/eng-trainer/v2/`. Legacy v1 stays at `/eng-trainer/v1/`. Earlier v3 bookmarks follow the same screen, including Backup and Pronunciation.
 
 ## What v3 adds to v2
 
@@ -19,7 +19,7 @@
 
 ## Before switching
 
-Open the version that holds your work in the original browser profile. Keep a complete backup outside the browser before installing the model. V3 does not import or combine existing v2 records automatically. Progress, collections and settings in one version remain separate from the other. A missing device voice can require a new selection.
+Preserve unsaved work, verify a complete backup, close outdated tabs and reload. Leave site storage intact. Open the version that holds your work in the original browser profile. Keep a complete backup outside the browser before installing the model. V3 does not import or combine existing v2 records automatically. Progress, collections and settings in one version remain separate from the other. A missing device voice can require a new selection.
 
 Browser storage can be evicted. Installing a speech model needs additional space even when the estimate looks sufficient. Recognition can return no words. Reference audio can leak into the microphone in Shadowing. Pitch can have gaps or octave errors. None of these results assesses the learner. Treat a missing or interrupted recording as a reason to check input and try another take.
 

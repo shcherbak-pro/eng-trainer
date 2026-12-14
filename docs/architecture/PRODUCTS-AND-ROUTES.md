@@ -1,5 +1,7 @@
 # Products and routes (ENG-V3-01, ENG-V3-02 stage A, ENG-V3-R1A, ENG-V3-R1B)
 
+> **ENG-V3-FINAL-03 promotion candidate.** The following historical design describes the earlier deployment. The [current route table](../../README.md#products-and-routes) and [promotion contract](../../scripts/promotion-locks.mjs) supersede its addresses and release selection. V3 uses the root and `data-v3/`, repaired v2 uses `v2/` and v1 remains at `v1/`. The compatibility entry at `v3/` forwards the query and fragment. PR #28 asset paths remain available for old tabs. Product and backup identifiers keep their original names.
+
 One source tree builds two applications, and the site still contains the frozen v1. This document describes how a build learns which product it is, where each product is published, and which gates keep the released site unchanged.
 
 It describes what ENG-V3-01 implemented, and what ENG-V3-02 stage A, ENG-V3-R1A and ENG-V3-R1B changed in the builds and gates. The speech feature itself is described in [Pronunciation prototype](PRONUNCIATION-PROTOTYPE.md), backup and recovery in [Backup and recovery](BACKUP-AND-RECOVERY.md), and the storage of the speech model in [Model storage safety](MODEL-STORAGE-SAFETY.md). The design and its reasons are in the ENG-V3-00 architecture plan and its two reviews. Those documents, and the implementation handoff of ENG-V3-01 with its evidence, are local records of the owner and are not part of this repository.
@@ -9,7 +11,7 @@ It describes what ENG-V3-01 implemented, and what ENG-V3-02 stage A, ENG-V3-R1A 
 - A **product** is what an application is: its database, its features and its content.
 - A **route** is where a product is published inside the GitHub Pages site.
 
-| Product | Built from | Route today | Published | Browser storage | Pronunciation capability | Backup screen |
+| Product | Built from | Pre-promotion route | Published | Browser storage | Pronunciation capability | Backup screen |
 |---|---|---|---|---|---|---|
 | `stable-v2` | `src/` | `/eng-trainer/` | yes | IndexedDB `eng-trainer-v2`, version 2, six stores | off | no |
 | `legacy-v1` | `v1/` (frozen project) | `/eng-trainer/v1/` | yes | `localStorage`, two records | — | — |

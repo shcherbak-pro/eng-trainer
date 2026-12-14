@@ -14,7 +14,7 @@ export default mergeConfig(
       // Svelte components must be compiled for the browser to be mounted in tests.
       conditions: ['browser'],
       // The generated content of the product under test (src/test/content.ts).
-      alias: { '$product-public': resolve(viteConfig.publicDir as string) }
+      alias: { '$product-public/data': resolve(viteConfig.publicDir as string, experimental ? 'data-v3' : 'data'), '$product-public': resolve(viteConfig.publicDir as string) }
     },
     test: {
       environment: 'jsdom',

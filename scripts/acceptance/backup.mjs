@@ -51,7 +51,7 @@ if (!['chromium', 'firefox'].includes(engine) || !process.env.PROBE_PLAYWRIGHT) 
   console.error('Usage: PROBE_PLAYWRIGHT=<playwright package> node scripts/acceptance/backup.mjs <chromium|firefox> [--out <result.json>] [--keep <backup.json>]');
   process.exit(2);
 }
-if (!existsSync(join(repoRoot, TEST_SITE_DIR, 'v3', 'index.html'))) {
+if (!['', 'v1', 'v2'].every(dir => existsSync(join(repoRoot, TEST_SITE_DIR, dir, 'index.html')))) {
   console.error(`The local assembly is missing (${TEST_SITE_DIR}/). Run: npm run prototype:build`);
   process.exit(2);
 }
@@ -139,13 +139,13 @@ const appLog = [];
 const server = createServer(createPrototypeHandler({ intercept: ({ path }) => { appLog.push(path); return false; } }));
 await new Promise((resolveStart, reject) => { server.once('error', reject); server.listen(0, HOST, resolveStart); });
 const origin = `http://${HOST}:${server.address().port}`;
-const V3 = `${origin}/eng-trainer/v3/`;
-const V2 = `${origin}/eng-trainer/`;
+const V3 = `${origin}/eng-trainer/`;
+const V2 = `${origin}/eng-trainer/v2/`;
 const V1 = `${origin}/eng-trainer/v1/`;
 /** A file of the site that runs no application: the test prepares storage from here. */
 const NEUTRAL = `${origin}/eng-trainer/fonts/OFL-Literata.txt`;
 /** The request for the recovery writer, as the server sees it. */
-const isWriterRequest = (path) => /\/v3\/assets\/recoveryWriter-[\w-]+\.js$/.test(path);
+const isWriterRequest = (path) => /\/eng-trainer\/assets\/recoveryWriter-[\w-]+\.js$/.test(path);
 
 // ---- Browser helpers ------------------------------------------------------------------
 
@@ -289,7 +289,7 @@ const HANDOVER_HOOKS = `(() => {
 function watch(page) {
   page.on('pageerror', (error) => pageProblems.push(`${page.url()} : ${error.message}`));
   page.on('console', (message) => {
-    if (message.type() === 'error' && page.url().startsWith(V3)) pageProblems.push(`${page.url()} : console: ${message.text()}`);
+    if (message.type() === 'error' && new URL(page.url()).pathname === new URL(V3).pathname) pageProblems.push(`${page.url()} : console: ${message.text()}`);
   });
   return page;
 }
@@ -627,7 +627,7 @@ try {
     await askFor(page, OWN);
     const dialog = await text(page, 'dialog.dialog');
     check('C8', 'an explicit confirmation names the file, the data, the replaced preferences and the untouched other versions',
-      dialog.includes('Recover into this version?') && dialog.includes('exported.json') && dialog.includes('are replaced by those of the backup') && dialog.includes('The stable version and the previous version (v1) are not changed.'), dialog);
+      dialog.includes('Recover into this version?') && dialog.includes('exported.json') && dialog.includes('are replaced by those of the backup') && dialog.includes('Archived v2 and the previous version (v1) are not changed.'), dialog);
     const beforeConfirm = await storageLog(page);
     check('C9', 'opening the confirmation wrote nothing', same((await logSince(page, beforeFile)).modes, previewLog.modes));
 
@@ -686,7 +686,7 @@ try {
 
     const cases = [
       ['D2', 'a file with one changed value', asFile('changed.json', exported.text.replace('"phrase-301"', '"phrase-999"')), 'does not match its digest'],
-      ['D3', 'a file with one changed value of the stable version', asFile('changed-stable.json', exported.text.replace('"phrase-201"', '"phrase-999"')), 'The section "stable-v2" does not match its digest'],
+      ['D3', 'a file with one changed value of archived v2', asFile('changed-stable.json', exported.text.replace('"phrase-201"', '"phrase-999"')), 'The section "stable-v2" does not match its digest'],
       ['D4', 'a file that was cut short', asFile('cut.json', exported.text.slice(0, Math.floor(exported.text.length / 2))), 'not complete JSON'],
       ['D5', 'a backup of a newer format version', asFile('newer.json', exported.text.replace('"version": 1', '"version": 2')), 'made by a newer version'],
       ['D6', 'a backup with an unknown member', asFile('unknown.json', exported.text.replace('"format": "eng-trainer-backup",', '"format": "eng-trainer-backup", "note": "x",')), 'unknown: note'],
@@ -709,13 +709,13 @@ try {
       check('D10', 'a record that the application does not accept is refused, also when the digest matches', problem.includes('settings: "theme" has a value that the application does not accept'), problem);
     }
     {
-      // The same for the stable version: one unacceptable record refuses the whole file, also its good parts.
+      // The same for archived v2: one unacceptable record refuses the whole file, also its good parts.
       const file = JSON.parse(exported.text);
       file.sections[STABLE].stores.settings = file.sections[STABLE].stores.settings.map(([key, value]) => [key, key === 'theme' ? 'purple' : value]);
       file.integrity.sections[STABLE] = sha256(canonical(file.sections[STABLE]));
       await chooseFile(page, asFile('record-stable.json', JSON.stringify(file)));
       const problem = await text(page, '[data-backup-problem]');
-      check('D11', 'an unacceptable record of the stable version refuses the whole file: no part of it is offered', problem.includes('settings: "theme" has a value that the application does not accept') && (await offeredParts(page)).length === 0, problem);
+      check('D11', 'an unacceptable record of archived v2 refuses the whole file: no part of it is offered', problem.includes('settings: "theme" has a value that the application does not accept') && (await offeredParts(page)).length === 0, problem);
     }
     const log = await logSince(page, beforeRefusals);
     check('D12', 'no refusal wrote anything, requested another database or loaded the recovery writer',
@@ -865,17 +865,17 @@ try {
 
     await askFor(page, STABLE);
     const dialog = await text(page, 'dialog.dialog');
-    check('F6', 'the confirmation names the stable version as the storage that is written, and what is not changed',
-      dialog.includes('Recover into the stable version?') && dialog.includes('into the storage of the stable version in this browser') && dialog.includes('Synthetic collection 2') && dialog.includes('This version and the previous version (v1) are not changed.') && dialog.includes('Close every tab of the stable version first.'), dialog);
+    check('F6', 'the confirmation names archived v2 as the storage that is written, and what is not changed',
+      dialog.includes('Recover into archived v2?') && dialog.includes('into the storage of archived v2 in this browser') && dialog.includes('Synthetic collection 2') && dialog.includes('This version and the previous version (v1) are not changed.') && dialog.includes('Close every tab of archived v2 first.'), dialog);
     const beforeConfirm = await storageLog(page);
     const requestsBefore = appLog.length;
     check('F7', 'opening the confirmation wrote nothing and loaded nothing', same((await snapshot(page)).databases[V2_NAME], opened.databases[V2_NAME]) && !appLog.slice(firstRequest).some(isWriterRequest));
 
     await page.click('[data-backup-action="confirm-recover"]');
-    await until(async () => (await outcomeOf(page)) !== null && !(await dialogOpen(page)), 'the result of the recovery of the stable version');
+    await until(async () => (await outcomeOf(page)) !== null && !(await dialogOpen(page)), 'the result of the recovery of archived v2');
     const result = await text(page, backupScreen);
-    check('F8', 'the result is a success, after the data was read back, with a link to the stable version',
-      (await outcomeOf(page)) === 'success' && result.includes('The data of the stable version from') && result.includes('matches the backup file') && (await page.evaluate((href) => document.querySelector('[data-backup-open]')?.getAttribute('href') === href, stableHref)), result.slice(0, 400));
+    check('F8', 'the result is a success, after the data was read back, with a link to archived v2',
+      (await outcomeOf(page)) === 'success' && result.includes('The data of archived v2 from') && result.includes('matches the backup file') && (await page.evaluate((href) => document.querySelector('[data-backup-open]')?.getAttribute('href') === href, stableHref)), result.slice(0, 400));
     await waitForDestination(page, STABLE, 'recovered');
     const log = await logSince(page, beforeConfirm);
     check('F9', 'the recovery used one read-write transaction, in the stable database, and every other transaction was read-only',
@@ -883,7 +883,7 @@ try {
     check('F10', 'it requested the stable database only, never with a version, created no store, deleted nothing and touched no key-value record',
       log.open.length > 0 && log.open.every((name) => name === V2_NAME) && !log.created.length && !log.getItem.length && wroteNoRecord(log), log);
     const loaded = appLog.slice(requestsBefore);
-    check('F11', 'the confirmation loaded the recovery writer, and requested nothing but files of the experimental build', loaded.filter(isWriterRequest).length === 1 && loaded.every((path) => path.startsWith('/eng-trainer/v3/assets/')), loaded);
+    check('F11', 'the confirmation loaded the recovery writer, and requested nothing but files of the experimental build', loaded.filter(isWriterRequest).length === 1 && loaded.every((path) => path.startsWith('/eng-trainer/assets/')), loaded);
 
     const restored = await snapshot(page);
     check('F12', 'the stable database is deeply equal to the backed-up state: version 2, six stores, every record', same(restored.databases[V2_NAME], expected.stable));
@@ -906,7 +906,7 @@ try {
     await chooseFile(page, exported.path);
     const part = await text(page, sectionOf(STABLE));
     check('F16', 'a stable product that holds learning data is refused: the recovery is not offered, and the screen says how to go on',
-      (await destinationOf(page, STABLE)) === 'occupied' && !(await offered(page, STABLE)) && part.includes('The stable version already holds learning data in this browser: 1 learned, hidden or Focus item. A recovery never overwrites data.'), part);
+      (await destinationOf(page, STABLE)) === 'occupied' && !(await offered(page, STABLE)) && part.includes('Archived v2 already holds learning data in this browser: 1 learned, hidden or Focus item. A recovery never overwrites data.'), part);
     check('F17', 'the refusal changed nothing', same(await snapshot(page), holding));
     await context.close();
   }
@@ -923,7 +923,7 @@ try {
     await until(async () => (await outcomeOf(page)) !== null && !(await dialogOpen(page)), 'the refusal at the last moment');
     const result = await text(page, backupScreen);
     check('F18', 'learning data that appeared after the preview stops the recovery: the destination is judged again inside the writing transaction',
-      (await outcomeOf(page)) === 'error' && result.includes('Nothing was recovered') && result.includes('The stable version already holds learning data in this browser.'), result.slice(0, 400));
+      (await outcomeOf(page)) === 'error' && result.includes('Nothing was recovered') && result.includes('Archived v2 already holds learning data in this browser.'), result.slice(0, 400));
     await waitForDestination(page, STABLE, 'occupied');
     check('F19', 'nothing was written over it, and the recovery is not offered any more', same(await snapshot(page), holding) && !(await offered(page, STABLE)));
     await context.close();
@@ -1017,11 +1017,11 @@ try {
     const start = await snapshot(page);
     await askFor(page, STABLE);
     await armListingFault(page, 'once');
-    const outcome = await confirmAndWait(page, 'the result of a recovery of the stable version whose check fails');
+    const outcome = await confirmAndWait(page, 'the result of a recovery of archived v2 whose check fails');
     const result = await text(page, backupScreen);
-    check('F30', 'the stable version: a recovery that was written, and whose check then failed, is reported as written but not checked, never as nothing recovered',
-      outcome === 'error' && (await listingsRefused(page)) === 1 && result.includes('Written, but not checked') && !result.includes('Nothing was recovered') && result.includes('The data of the stable version was written, but it could not be read back to check it.'), result.slice(0, 500));
-    check('F31', 'the learner is sent to the stable version to look, is told not to reset anything, and this tab needs no reload',
+    check('F30', 'archived v2: a recovery that was written, and whose check then failed, is reported as written but not checked, never as nothing recovered',
+      outcome === 'error' && (await listingsRefused(page)) === 1 && result.includes('Written, but not checked') && !result.includes('Nothing was recovered') && result.includes('The data of archived v2 was written, but it could not be read back to check it.'), result.slice(0, 500));
+    check('F31', 'the learner is sent to archived v2 to look, is told not to reset anything, and this tab needs no reload',
       result.includes('Do not reset anything because of this message.') && (await page.evaluate((href) => document.querySelector('[data-backup-open]')?.getAttribute('href') === href, stableHref)) && !(await reloadOffered(page)), result.slice(0, 500));
     await waitForDestination(page, STABLE, 'identical');
     const part = await text(page, sectionOf(STABLE));
@@ -1042,11 +1042,11 @@ try {
     await chooseFile(page, exported.path);
     await askFor(page, STABLE);
     await armListingFault(page, 'always');
-    await confirmAndWait(page, 'the result of a recovery of the stable version while the storage cannot be listed');
+    await confirmAndWait(page, 'the result of a recovery of archived v2 while the storage cannot be listed');
     await waitForDestination(page, STABLE, 'unverified');
     const part = await text(page, sectionOf(STABLE));
-    check('F35', 'while the storage cannot be read, the stable part says written but not checked, links to the stable version, and gives no advice to reset',
-      part.includes('Written, but not checked. The data of this part may already be in the stable version in this browser. Do not reset or remove anything because of this message.') && !part.includes('Reset learning progress') && !(await offered(page, STABLE)) &&
+    check('F35', 'while the storage cannot be read, the stable part says written but not checked, links to archived v2, and gives no advice to reset',
+      part.includes('Written, but not checked. The data of this part may already be in archived v2 in this browser. Do not reset or remove anything because of this message.') && !part.includes('Reset learning progress') && !(await offered(page, STABLE)) &&
       (await page.evaluate(([selector, href]) => document.querySelector(`${selector} [data-backup-open-first]`)?.getAttribute('href') === href, [sectionOf(STABLE), stableHref])), part);
     await armListingFault(page, null);
     await page.click(`[data-backup-action="check-again"][data-backup-product="${STABLE}"]`);
@@ -1065,7 +1065,7 @@ try {
     await askFor(page, LEGACY);
     const dialog = await text(page, 'dialog.dialog');
     check('G1', 'the confirmation names the previous version, its data and theme, says that its two records cannot be written in one step, and warns about other tabs',
-      dialog.includes('Recover into the previous version (v1)?') && dialog.includes('into the storage of the previous version in this browser') && dialog.includes('Theme: dark.') && dialog.includes('a browser cannot write them in one step') && dialog.includes('This version and the stable version are not changed.') && dialog.includes(OTHER_TABS_OF_V1), dialog);
+      dialog.includes('Recover into the previous version (v1)?') && dialog.includes('into the storage of the previous version in this browser') && dialog.includes('Theme: dark.') && dialog.includes('a browser cannot write them in one step') && dialog.includes('This version and archived v2 are not changed.') && dialog.includes(OTHER_TABS_OF_V1), dialog);
     const beforeConfirm = await storageLog(page);
     check('G2', 'opening the confirmation wrote nothing', Object.keys((await snapshot(page)).records).length === 0);
     await page.click('[data-backup-action="confirm-recover"]');
@@ -1229,7 +1229,7 @@ try {
     check('H2', 'each part of the file has its own destination, and all three can be recovered', same(await offeredParts(page), [OWN, STABLE, LEGACY]));
 
     // The other two products first: this product must not see any of their data.
-    check('H3', 'the stable version and the previous version are recovered, one after the other', (await recoverPart(page, STABLE)) === 'success' && (await recoverPart(page, LEGACY)) === 'success');
+    check('H3', 'archived v2 and the previous version are recovered, one after the other', (await recoverPart(page, STABLE)) === 'success' && (await recoverPart(page, LEGACY)) === 'success');
     const others = await snapshot(page);
     check('H4', 'recovering them left this product\'s database without learning data', STORES.filter((store) => store !== 'settings').every((store) => others.databases[V3_NAME].stores[store].length === 0) && same(others.databases[V2_NAME], expected.stable) && same(others.records, expected.legacy));
     await openApp(page, V3, '#collections');

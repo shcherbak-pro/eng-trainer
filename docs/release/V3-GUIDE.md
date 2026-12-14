@@ -1,6 +1,8 @@
 # Using English Trainer v3
 
-The [v3 preview](https://shcherbak-pro.github.io/eng-trainer/v3/) is for testing. Start in a separate browser profile. Your [stable v2 library](https://shcherbak-pro.github.io/eng-trainer/) and [v1](https://shcherbak-pro.github.io/eng-trainer/v1/) stay in their original browser profile. Each version keeps its own learning records. Switching versions does not copy them.
+After promotion, [v3](https://shcherbak-pro.github.io/eng-trainer/) opens at the main address. A new-looking library can mean that your work is in another version. Choose **Continue in v2** for [your v2 history](https://shcherbak-pro.github.io/eng-trainer/v2/) or **Legacy v1** for [v1](https://shcherbak-pro.github.io/eng-trainer/v1/). Use the original browser and profile. The old v3 bookmark keeps the same v3 history and screen. Switching versions never copies learning records.
+
+Before the switch, finish or preserve unsaved edits in each open tab. Resolve any save warnings. Use the existing v3 **Backup** screen to export and verify a complete file as described below. Close outdated tabs and reload the intended version. If the page still shows an older label or a screen fails to load, preserve any new edits before a hard reload. Never clear site storage to change versions.
 
 ## A first session
 

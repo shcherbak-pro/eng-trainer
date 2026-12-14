@@ -61,7 +61,7 @@ const ROUTE_KEYS = ['path', 'product', 'publish'];
  * assembly adds below a published experimental route for its speech model
  * (scripts/model-assets.mjs). A route with such a name would collide with them.
  */
-export const RESERVED_ROUTE_SEGMENTS = ['assets', 'data', 'fonts', 'models'];
+export const RESERVED_ROUTE_SEGMENTS = ['assets', 'data', 'data-v3', 'fonts', 'licenses', 'models'];
 
 const fail = (message) => {
   throw new Error(`${SITE_CONFIG_FILE}: ${message}`);
@@ -209,6 +209,23 @@ export function loadSiteConfig() {
   const site = validateSiteConfig(raw);
   verifyProductFolders(site);
   return site;
+}
+
+// The verified PR #28 arrangement is only for rollback fixtures and controls.
+// Production callers always use the reviewed route list from loadSiteConfig().
+export function rollbackSite(current) {
+  const raw = structuredClone(current);
+  routeOf(raw, STABLE_PRODUCT).path = '';
+  routeOf(raw, EXPERIMENTAL_PRODUCT).path = 'v3/';
+  return validateSiteConfig(raw);
+}
+
+export function assertPromotion(site) {
+  if (site.base !== '/eng-trainer/' || site.routes.length !== 3 || !site.routes.every(route => route.publish) ||
+      routeOf(site, EXPERIMENTAL_PRODUCT).path !== '' || routeOf(site, STABLE_PRODUCT).path !== 'v2/' ||
+      routeOf(site, LEGACY_PRODUCT).path !== 'v1/' || !site.products[EXPERIMENTAL_PRODUCT].pronunciation) {
+    throw new Error('Expected v3 at the site root, v2 at v2/ and v1 at v1/');
+  }
 }
 
 /** Whether `vite.config.ts` builds this product from `src/`. */

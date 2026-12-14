@@ -1,8 +1,6 @@
 // Test-only assembly of every product, published or not, into .site-test/:
 //
-//   dist/      (stable-v2)        -> .site-test/
-//   v1/dist/   (legacy-v1)        -> .site-test/v1/
-//   dist-v3/   (experimental-v3)  -> .site-test/v3/
+// The same three current builds as production, without transition assets or models.
 //
 // It exists for local browser checks with synthetic data. The folder is ignored by Git
 // and is never uploaded: the workflow uploads site-dist/ only, and this script cannot

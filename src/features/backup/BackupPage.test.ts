@@ -162,7 +162,7 @@ describeExperimental('Backup screen: making a backup file', () => {
     expect(text(screen.root)).toContain(`Backup file made: ${downloads[0].name}`);
     expect(text(screen.root)).toContain('The application cannot check that you kept the file.');
     for (const product of ['experimental-v3', 'stable-v2', 'legacy-v1']) expect(source(screen, product)!.dataset.backupSourceState).toBe('included');
-    expect(text(source(screen, 'experimental-v3'))).toContain('This version (experimental v3) In the file 3 learned items, 2 hidden items, 4 Focus items, 1 Learn pass, 2 flashcard decks with a saved place, the collection “Synthetic collection 3” (2 entries) and 8 saved preferences.');
+    expect(text(source(screen, 'experimental-v3'))).toContain('This version (v3) In the file 3 learned items, 2 hidden items, 4 Focus items, 1 Learn pass, 2 flashcard decks with a saved place, the collection “Synthetic collection 3” (2 entries) and 8 saved preferences.');
     expect(text(source(screen, 'stable-v2'))).toContain('the collection “Synthetic collection 2” (2 entries)');
     expect(text(source(screen, 'legacy-v1'))).toContain('Previous version (v1) In the file 2 learned items, 1 hidden item, 1 Focus item, 1 Learn pass and 1 flashcard deck with a saved place.');
   });
@@ -175,7 +175,7 @@ describeExperimental('Backup screen: making a backup file', () => {
     expect(source(screen, 'experimental-v3')!.dataset.backupSourceState).toBe('included');
     expect(text(source(screen, 'experimental-v3'))).toContain('No learning data yet.');
     expect(source(screen, 'stable-v2')!.dataset.backupSourceState).toBe('absent');
-    expect(text(source(screen, 'stable-v2'))).toContain('This browser has no saved data of the stable version.');
+    expect(text(source(screen, 'stable-v2'))).toContain('This browser has no saved data of archived v2.');
     expect(source(screen, 'legacy-v1')!.dataset.backupSourceState).toBe('absent');
     expect(await databaseNames()).toEqual([V3_NAME]);
   });
@@ -190,11 +190,11 @@ describeExperimental('Backup screen: making a backup file', () => {
     expect(page(screen).dataset.exportPhase).toBe('blocked');
     expect(downloads).toHaveLength(0);
     expect(text(screen.root)).toContain('No file was made yet');
-    expect(text(screen.root)).toContain('The saved data of the stable version could not be read or checked, so a backup would not be complete.');
+    expect(text(screen.root)).toContain('The saved data of archived v2 could not be read or checked, so a backup would not be complete.');
     expect(source(screen, 'stable-v2')!.dataset.backupSourceState).toBe('failed');
     expect(text(source(screen, 'stable-v2'))).toContain('Not in the file');
     expect(text(source(screen, 'stable-v2'))).toContain('newer storage schema 3');
-    expect(text(action(screen, 'make-incomplete'))).toBe('Make the file without the stable version');
+    expect(text(action(screen, 'make-incomplete'))).toBe('Make the file without archived v2');
 
     const open = vi.spyOn(indexedDB, 'open');
     click(screen, 'make-incomplete');
@@ -204,7 +204,7 @@ describeExperimental('Backup screen: making a backup file', () => {
     expect(open).not.toHaveBeenCalled();
     expect(downloads).toHaveLength(1);
     expect(Object.keys(JSON.parse(String(downloads[0].parts[0])).sections)).toEqual(['experimental-v3']);
-    expect(text(screen.root)).toContain('This backup is incomplete. It does not hold the data of the stable version.');
+    expect(text(screen.root)).toContain('This backup is incomplete. It does not hold the data of archived v2.');
   });
 
   it('says that nothing can be backed up while the session runs without saving and nothing was ever saved', async () => {
@@ -280,13 +280,13 @@ describeExperimental('Backup screen: recovering this version from a backup file'
     expect(destination(screen, V3)).toBe('empty');
     expect(text(section(screen, V3))).toContain('Can be recovered into this version in this browser: it holds no learning data here.');
     expect(text(recoverButton(screen, V3))).toBe('Recover into this version…');
-    // Each of the other two parts has its own destination. The stable version has no storage here yet:
-  // nothing but the stable version itself creates it, so that part waits.
+    // Each of the other two parts has its own destination. Archived v2 has no storage here yet:
+  // nothing but archived v2 itself creates it, so that part waits.
     expect(destination(screen, V2)).toBe('absent');
-    expect(text(section(screen, V2))).toContain('Cannot be recovered yet. The stable version has no storage for its data in this browser. It creates that storage when it is opened, and nothing else may. Open the stable version once, change nothing there, then come back and check again.');
+    expect(text(section(screen, V2))).toContain('Cannot be recovered yet. Archived v2 has no storage for its data in this browser. It creates that storage when it is opened, and nothing else may. Open archived v2 once, change nothing there, then come back and check again.');
     expect(recoverButton(screen, V2)).toBeNull();
     const first = section(screen, V2)!.querySelector<HTMLAnchorElement>('[data-backup-open-first]')!;
-    expect([first.getAttribute('href'), first.getAttribute('target'), first.getAttribute('rel'), text(first)]).toEqual(['/eng-trainer/', '_blank', 'noopener', 'Open the stable version']);
+    expect([first.getAttribute('href'), first.getAttribute('target'), first.getAttribute('rel'), text(first)]).toEqual(['/eng-trainer/v2/', '_blank', 'noopener', 'Open archived v2']);
     expect(text(section(screen, V2)!.querySelector('[data-backup-action="check-again"]'))).toBe('Check again');
     expect(destination(screen, V1)).toBe('empty');
     expect(text(section(screen, V1))).toContain('Can be recovered into the previous version (v1) in this browser: it holds no learning data here.');
@@ -338,7 +338,7 @@ describeExperimental('Backup screen: recovering this version from a backup file'
     expect(text(dialog)).toContain('Recover into this version?');
     expect(text(dialog)).toContain('from “my-backup.json” into this browser: 3 learned items');
     expect(text(dialog)).toContain('Your preferences in this version, such as the theme and the list sizes, are replaced by those of the backup.');
-    expect(text(dialog)).toContain('The stable version and the previous version (v1) are not changed.');
+    expect(text(dialog)).toContain('Archived v2 and the previous version (v1) are not changed.');
     expect(text(dialog)).toContain('Close other tabs of this application first.');
     // Nothing was written by opening the confirmation.
     expect((await snapshot(V3_NAME)).stores.progress).toEqual({});
@@ -538,7 +538,7 @@ describeExperimental('Backup screen: recovering this version from a backup file'
   });
 });
 
-describeExperimental('Backup screen: recovering the stable version and the previous version (ENG-V3-R1A-RC1)', () => {
+describeExperimental('Backup screen: recovering archived v2 and the previous version (ENG-V3-R1A-RC1)', () => {
   /** Confirms the open confirmation and waits for the result. */
   async function confirm(screen: Screen): Promise<HTMLElement> {
     click(screen, 'confirm-recover');
@@ -549,7 +549,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
   /** The warning that every confirmation of a recovery of v1 carries, the ordinary one and the completion. */
   const OTHER_TABS_OF_V1 = 'Close every tab of the previous version first. A tab that stays open could later save its older state over the recovered data.';
 
-  it('waits for the stable version to create its own storage, creates none itself, and recovers after a confirmation that names it', async () => {
+  it('waits for archived v2 to create its own storage, creates none itself, and recovers after a confirmation that names it', async () => {
     const content = await backupThenLoss();
     const screen = await openScreen();
     const own = await snapshot(V3_NAME);
@@ -557,31 +557,31 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     expect(destination(screen, V2)).toBe('absent');
     expect(recoverButton(screen, V2)).toBeNull();
 
-    // Looking again changes nothing while the stable version was not opened.
+    // Looking again changes nothing while archived v2 was not opened.
     click(screen, 'check-again');
     await new Promise((resolve) => setTimeout(resolve, 30));
     screen.flush();
     expect(destination(screen, V2)).toBe('absent');
     expect(await databaseNames()).toEqual([V3_NAME]);
 
-    // The learner opens the stable version once. It creates its storage, empty.
+    // The learner opens archived v2 once. It creates its storage, empty.
     await stableOpenedOnce();
     const open = vi.spyOn(indexedDB, 'open');
     const create = vi.spyOn(IDBDatabase.prototype, 'createObjectStore');
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     click(screen, 'check-again');
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'empty'; }, 'the destination to be looked at again');
-    expect(text(section(screen, V2))).toContain('Can be recovered into the stable version in this browser: it holds no learning data here.');
-    expect(text(recoverButton(screen, V2))).toBe('Recover into the stable version…');
+    expect(text(section(screen, V2))).toContain('Can be recovered into archived v2 in this browser: it holds no learning data here.');
+    expect(text(recoverButton(screen, V2))).toBe('Recover into archived v2…');
 
     recover(screen, V2);
     expect(document.querySelector('dialog.dialog')!.getAttribute('data-backup-confirm')).toBe(V2);
-    expect(dialogText()).toContain('Recover into the stable version?');
-    expect(dialogText()).toContain('This writes the data of the stable version from “my-backup.json” into the storage of the stable version in this browser: 3 learned items');
-    expect(dialogText()).toContain('The stable version holds no learning data here, so nothing is overwritten.');
-    expect(dialogText()).toContain('Your preferences in the stable version, such as the theme and the list sizes, are replaced by those of the backup.');
+    expect(dialogText()).toContain('Recover into archived v2?');
+    expect(dialogText()).toContain('This writes the data of archived v2 from “my-backup.json” into the storage of archived v2 in this browser: 3 learned items');
+    expect(dialogText()).toContain('Archived v2 holds no learning data here, so nothing is overwritten.');
+    expect(dialogText()).toContain('Your preferences in archived v2, such as the theme and the list sizes, are replaced by those of the backup.');
     expect(dialogText()).toContain('This version and the previous version (v1) are not changed.');
-    expect(dialogText()).toContain('Close every tab of the stable version first.');
+    expect(dialogText()).toContain('Close every tab of archived v2 first.');
     // Opening the confirmation wrote nothing.
     expect((await snapshot(V2_NAME)).stores.progress).toEqual({});
 
@@ -589,10 +589,10 @@ describeExperimental('Backup screen: recovering the stable version and the previ
 
     expect(outcome.getAttribute('data-backup-outcome')).toBe('success');
     expect(text(screen.root)).toContain('Recovery complete');
-    expect(text(outcome)).toContain('The data of the stable version from “my-backup.json” is in this browser again: 3 learned items');
+    expect(text(outcome)).toContain('The data of archived v2 from “my-backup.json” is in this browser again: 3 learned items');
     expect(text(outcome)).toContain('It was read back after writing and matches the backup file.');
     const link = screen.root.querySelector<HTMLAnchorElement>('[data-backup-open]')!;
-    expect([link.getAttribute('href'), text(link)]).toEqual(['/eng-trainer/', 'Open the stable version']);
+    expect([link.getAttribute('href'), text(link)]).toEqual(['/eng-trainer/v2/', 'Open archived v2']);
     expect(await snapshot(V2_NAME)).toEqual({ version: 2, stores: syntheticStores(2) });
     // No request named a version, no store was created, and no key-value record was written.
     expect(open.mock.calls.filter(([, version]) => version !== undefined)).toEqual([]);
@@ -603,27 +603,27 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     expect(window.localStorage.length).toBe(0);
 
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'recovered'; }, 'the recovered part');
-    expect(text(section(screen, V2))).toContain('Recovered from this file: the stable version holds this data in this browser now.');
+    expect(text(section(screen, V2))).toContain('Recovered from this file: archived v2 holds this data in this browser now.');
     expect(recoverButton(screen, V2)).toBeNull();
     expect(recoverButton(screen, V3)).not.toBeNull();
   });
 
-  it('recovers the stable version into the storage that it left empty, and says that nothing is overwritten', async () => {
+  it('recovers archived v2 into the storage that it left empty, and says that nothing is overwritten', async () => {
     const content = await backupThenLoss();
     await seedStable({ progress: { learnedPhrases: [] }, settings: { theme: 'light', wordPageSize: 20 } });
     const screen = await openScreen();
     await choose(screen, 'my-backup.json', content);
 
     expect(destination(screen, V2)).toBe('empty');
-    expect(text(section(screen, V2))).toContain('Can be recovered into the stable version in this browser: it holds no learning data here.');
+    expect(text(section(screen, V2))).toContain('Can be recovered into archived v2 in this browser: it holds no learning data here.');
     recover(screen, V2);
-    expect(dialogText()).toContain('The stable version holds no learning data here, so nothing is overwritten.');
+    expect(dialogText()).toContain('Archived v2 holds no learning data here, so nothing is overwritten.');
 
     expect((await confirm(screen)).getAttribute('data-backup-outcome')).toBe('success');
     expect(await snapshot(V2_NAME)).toEqual({ version: 2, stores: syntheticStores(2) });
   });
 
-  it('offers no recovery of the stable version where it holds learning data, and says how to proceed', async () => {
+  it('offers no recovery of archived v2 where it holds learning data, and says how to proceed', async () => {
     const content = await backupThenLoss();
     await seedStable({ progress: { learnedPhrases: ['phrase-kept'] } });
     const before = await snapshot(V2_NAME);
@@ -631,7 +631,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     await choose(screen, 'my-backup.json', content);
 
     expect(destination(screen, V2)).toBe('occupied');
-    expect(text(section(screen, V2))).toContain('Cannot be recovered now. The stable version already holds learning data in this browser: 1 learned, hidden or Focus item. A recovery never overwrites data.');
+    expect(text(section(screen, V2))).toContain('Cannot be recovered now. Archived v2 already holds learning data in this browser: 1 learned, hidden or Focus item. A recovery never overwrites data.');
     expect(text(section(screen, V2))).toContain('Check the destination version, browser profile and verified external backup.');
     expect(text(section(screen, V2))).not.toMatch(/reset learning|remove your collections|clear data/i);
     expect(recoverButton(screen, V2)).toBeNull();
@@ -643,7 +643,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     expect(await snapshot(V2_NAME)).toEqual(before);
   });
 
-  it('offers no recovery of the stable version over a storage schema that it does not know', async () => {
+  it('offers no recovery of archived v2 over a storage schema that it does not know', async () => {
     const content = await backupThenLoss();
     await seedStable({}, 3);
     const before = await snapshot(V2_NAME);
@@ -651,19 +651,19 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     await choose(screen, 'my-backup.json', content);
 
     expect(destination(screen, V2)).toBe('unavailable');
-    expect(text(section(screen, V2))).toContain('Cannot be recovered now. The saved data of the stable version has a storage schema (version 3) that this version of the application does not know. It is never changed or upgraded from here.');
+    expect(text(section(screen, V2))).toContain('Cannot be recovered now. The saved data of archived v2 has a storage schema (version 3) that this version of the application does not know. It is never changed or upgraded from here.');
     expect(recoverButton(screen, V2)).toBeNull();
     expect(await snapshot(V2_NAME)).toEqual(before);
   });
 
-  it('reports a refusal of the stable version at the last moment, with nothing recovered', async () => {
+  it('reports a refusal of archived v2 at the last moment, with nothing recovered', async () => {
     const content = await backupThenLoss();
     await seedStable({ settings: { theme: 'light' } });
     const screen = await openScreen();
     await choose(screen, 'my-backup.json', content);
     recover(screen, V2);
 
-    // A tab of the stable version saves learning data after the preview and before the confirmation.
+    // A tab of archived v2 saves learning data after the preview and before the confirmation.
     const { openDB } = await import('idb');
     const otherTab = await openDB(V2_NAME);
     await otherTab.put('progress', ['phrase-learned-in-another-tab'], 'learnedPhrases');
@@ -674,7 +674,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
 
     expect(outcome.getAttribute('data-backup-outcome')).toBe('error');
     expect(text(screen.root)).toContain('Nothing was recovered');
-    expect(text(outcome)).toContain('The stable version already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.');
+    expect(text(outcome)).toContain('Archived v2 already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.');
     expect(screen.root.querySelector('[data-backup-open]')).toBeNull();
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'occupied'; }, 'the destination to be judged again');
     expect(recoverButton(screen, V2)).toBeNull();
@@ -694,7 +694,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     expect(dialogText()).toContain('The previous version holds no learning data here, so nothing is overwritten.');
     expect(dialogText()).toContain('a browser cannot write them in one step. If the second one cannot be written, this screen says so, and the recovery can be completed later.');
     expect(dialogText()).toContain(OTHER_TABS_OF_V1);
-    expect(dialogText()).toContain('This version and the stable version are not changed.');
+    expect(dialogText()).toContain('This version and archived v2 are not changed.');
     expect(window.localStorage.length).toBe(0);
 
     const outcome = await confirm(screen);
@@ -868,7 +868,7 @@ describeExperimental('Backup screen: recovering the stable version and the previ
     await choose(screen, 'my-backup.json', content);
     expect([destination(screen, V3), destination(screen, V2), destination(screen, V1)]).toEqual(['identical', 'identical', 'identical']);
     expect(text(section(screen, V3))).toContain('Nothing to recover: this version already holds exactly this data in this browser.');
-    expect(text(section(screen, V2))).toContain('Nothing to recover: the stable version already holds exactly this data in this browser.');
+    expect(text(section(screen, V2))).toContain('Nothing to recover: archived v2 already holds exactly this data in this browser.');
     expect(text(screen.root)).not.toContain('Reset');
     expect(screen.root.querySelectorAll('[data-backup-action="recover"]')).toHaveLength(0);
   });
@@ -1007,7 +1007,7 @@ describeExperimental('Backup screen: a recovery that was written but could not b
     expect((await snapshot(V3_NAME)).stores.progress.learnedPhrases).toEqual(['phrase-learned-after-the-failed-attempt']);
   });
 
-  it('the stable version: says that the data may already be written, links to the stable version, and gives no advice to reset', async () => {
+  it('archived v2: says that the data may already be written, links to archived v2, and gives no advice to reset', async () => {
     const content = await backupThenLoss();
     await stableOpenedOnce();
     const screen = await openScreen();
@@ -1021,17 +1021,17 @@ describeExperimental('Backup screen: a recovery that was written but could not b
     expect(outcome.getAttribute('data-backup-outcome')).toBe('error');
     expect(text(screen.root)).toContain('Written, but not checked');
     expect(text(screen.root)).not.toContain('Nothing was recovered');
-    expect(text(outcome)).toContain('The data of the stable version was written, but it could not be read back to check it.');
-    expect(text(outcome)).toContain('Do not reset anything because of this message. Check again here, or open the stable version and look at your data.');
+    expect(text(outcome)).toContain('The data of archived v2 was written, but it could not be read back to check it.');
+    expect(text(outcome)).toContain('Do not reset anything because of this message. Check again here, or open archived v2 and look at your data.');
     const link = screen.root.querySelector<HTMLAnchorElement>('[data-backup-open]')!;
-    expect([link.getAttribute('href'), text(link)]).toEqual(['/eng-trainer/', 'Open the stable version']);
+    expect([link.getAttribute('href'), text(link)]).toEqual(['/eng-trainer/v2/', 'Open archived v2']);
     expect(button(screen, 'Reload page')).toBeUndefined();
     vi.restoreAllMocks();
     expect(await snapshot(V2_NAME)).toEqual({ version: 2, stores: syntheticStores(2) });
 
     // The screen looks at the destination again. This time the read works, and the data is seen to be the backup's.
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'identical'; }, 'the destination to be compared with the file');
-    expect(text(section(screen, V2))).toContain('Nothing to recover: the stable version already holds exactly this data in this browser.');
+    expect(text(section(screen, V2))).toContain('Nothing to recover: archived v2 already holds exactly this data in this browser.');
     expect(text(section(screen, V2))).not.toContain('Reset learning progress');
     expect(text(section(screen, V2))).not.toContain('Cannot be recovered now');
     expect(recoverButton(screen, V2)).toBeNull();
@@ -1040,7 +1040,7 @@ describeExperimental('Backup screen: a recovery that was written but could not b
     expect(get(screen.persistence.saveStatus).state).not.toBe('disabled');
   });
 
-  it('the stable version: while the storage cannot be read, the part says written but not checked, and "Check again" settles it', async () => {
+  it('archived v2: while the storage cannot be read, the part says written but not checked, and "Check again" settles it', async () => {
     const content = await backupThenLoss();
     await stableOpenedOnce();
     const screen = await openScreen();
@@ -1053,22 +1053,22 @@ describeExperimental('Backup screen: a recovery that was written but could not b
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'unverified'; }, 'the part that was written but not checked');
 
     const part = text(section(screen, V2));
-    expect(part).toContain('Written, but not checked. The data of this part may already be in the stable version in this browser. Do not reset or remove anything because of this message. Open the stable version and look at your data, or check again: that compares the storage with this file.');
+    expect(part).toContain('Written, but not checked. The data of this part may already be in archived v2 in this browser. Do not reset or remove anything because of this message. Open archived v2 and look at your data, or check again: that compares the storage with this file.');
     expect(part).not.toContain('Reset learning progress');
     expect(part).not.toContain('Cannot be recovered now');
     expect(recoverButton(screen, V2)).toBeNull();
     const first = section(screen, V2)!.querySelector<HTMLAnchorElement>('[data-backup-open-first]')!;
-    expect([first.getAttribute('href'), text(first)]).toEqual(['/eng-trainer/', 'Open the stable version']);
+    expect([first.getAttribute('href'), text(first)]).toEqual(['/eng-trainer/v2/', 'Open archived v2']);
 
     // The storage answers again. The learner asks for another look, and the comparison with the file succeeds.
     vi.restoreAllMocks();
     section(screen, V2)!.querySelector<HTMLButtonElement>('[data-backup-action="check-again"]')!.click();
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'identical'; }, 'the comparison with the file');
-    expect(text(section(screen, V2))).toContain('Nothing to recover: the stable version already holds exactly this data in this browser.');
+    expect(text(section(screen, V2))).toContain('Nothing to recover: archived v2 already holds exactly this data in this browser.');
     expect(await snapshot(V2_NAME)).toEqual({ version: 2, stores: syntheticStores(2) });
   });
 
-  it('the stable version: data that reads back differently is never shown as data to reset', async () => {
+  it('archived v2: data that reads back differently is never shown as data to reset', async () => {
     const content = await backupThenLoss();
     await stableOpenedOnce();
     const screen = await openScreen();
@@ -1083,9 +1083,9 @@ describeExperimental('Backup screen: a recovery that was written but could not b
     vi.restoreAllMocks();
 
     expect(text(screen.root)).toContain('Written, but not checked');
-    expect(text(outcome)).toContain('The data of the stable version was written, but reading it back gave another result.');
+    expect(text(outcome)).toContain('The data of archived v2 was written, but reading it back gave another result.');
     await waitFor(() => { screen.flush(); return destination(screen, V2) === 'unverified'; }, 'the part that was written but not checked');
-    expect(text(section(screen, V2))).toContain('Open the stable version and look at your data');
+    expect(text(section(screen, V2))).toContain('Open archived v2 and look at your data');
     expect(text(section(screen, V2))).not.toContain('Reset learning progress');
     expect(recoverButton(screen, V2)).toBeNull();
     // Looking again does not change the answer while the data differs from the file.

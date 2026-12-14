@@ -109,11 +109,11 @@ async function servedRoot(t) {
   const made = await syntheticRoot(t);
   const model = localModelDir(made.pinned);
   await write(made.root, {
-    '.site-test/index.html': '<!doctype html><title>stable</title>',
+    '.site-test/v2/index.html': '<!doctype html><title>stable</title>',
     '.site-test/v1/index.html': '<!doctype html><title>v1</title>',
-    '.site-test/v3/index.html': '<!doctype html><title>experimental</title>',
-    '.site-test/v3/assets/app.js': 'console.log("app")',
-    '.site-test/v3/assets/runtime.wasm': 'runtime bytes',
+    '.site-test/index.html': '<!doctype html><title>experimental</title>',
+    '.site-test/assets/app.js': 'console.log("app")',
+    '.site-test/assets/runtime.wasm': 'runtime bytes',
     [`${model}/config.json`]: made.files['config.json'],
     [`${model}/onnx/encoder.onnx`]: made.files['onnx/encoder.onnx'],
     [`${model}/tokenizer.json`]: made.files['tokenizer.json'],
@@ -130,12 +130,12 @@ test('the server answers this computer only, with static files and no policy hea
   const origin = await serve(t, { root });
 
   for (const [path, type, body] of [
-    ['/eng-trainer/', 'text/html; charset=utf-8', '<!doctype html><title>stable</title>'],
+    ['/eng-trainer/v2/', 'text/html; charset=utf-8', '<!doctype html><title>stable</title>'],
     ['/eng-trainer/v1/', 'text/html; charset=utf-8', '<!doctype html><title>v1</title>'],
-    ['/eng-trainer/v3/', 'text/html; charset=utf-8', '<!doctype html><title>experimental</title>'],
-    ['/eng-trainer/v3/index.html', 'text/html; charset=utf-8', '<!doctype html><title>experimental</title>'],
-    ['/eng-trainer/v3/assets/app.js', 'text/javascript; charset=utf-8', 'console.log("app")'],
-    ['/eng-trainer/v3/assets/runtime.wasm', 'application/wasm', 'runtime bytes']
+    ['/eng-trainer/', 'text/html; charset=utf-8', '<!doctype html><title>experimental</title>'],
+    ['/eng-trainer/index.html', 'text/html; charset=utf-8', '<!doctype html><title>experimental</title>'],
+    ['/eng-trainer/assets/app.js', 'text/javascript; charset=utf-8', 'console.log("app")'],
+    ['/eng-trainer/assets/runtime.wasm', 'application/wasm', 'runtime bytes']
   ]) {
     const response = await fetch(`${origin}${path}`);
     assert.equal(response.status, 200, path);
@@ -152,7 +152,7 @@ test('the server answers this computer only, with static files and no policy hea
 test('the model is served below the experimental route, the pinned files only, byte for byte', async (t) => {
   const { root, pinned, files } = await servedRoot(t);
   const origin = await serve(t, { root });
-  const mount = `${origin}/eng-trainer/v3/models/${pinned.model.id}/`;
+  const mount = `${origin}/eng-trainer/models/${pinned.model.id}/`;
 
   for (const file of pinned.model.files) {
     const response = await fetch(`${mount}${file.path}`);
@@ -164,9 +164,10 @@ test('the model is served below the experimental route, the pinned files only, b
     `${mount}notes.txt`,
     `${mount}generation_config.json`,
     `${mount}`,
-    `${origin}/eng-trainer/v3/models/`,
-    `${origin}/eng-trainer/v3/models/other-model/config.json`,
-    `${origin}/eng-trainer/models/${pinned.model.id}/config.json`,
+    `${origin}/eng-trainer/models/`,
+    `${origin}/eng-trainer/models/other-model/config.json`,
+    `${origin}/eng-trainer/v2/models/${pinned.model.id}/config.json`,
+    `${origin}/eng-trainer/v3/models/${pinned.model.id}/config.json`,
     `${origin}/models/${pinned.model.id}/config.json`
   ]) {
     assert.equal((await fetch(path)).status, 404, path);
@@ -176,7 +177,7 @@ test('the model is served below the experimental route, the pinned files only, b
 test('nothing outside the two folders is served: no parent folder, no other path, no other method', async (t) => {
   const { root, pinned } = await servedRoot(t);
   const origin = await serve(t, { root });
-  const model = `/eng-trainer/v3/models/${pinned.model.id}`;
+  const model = `/eng-trainer/models/${pinned.model.id}`;
 
   // A raw request, because a client would tidy these addresses before it sends them.
   const raw = (path, method = 'GET') => new Promise((resolve, reject) => {
@@ -193,18 +194,18 @@ test('nothing outside the two folders is served: no parent folder, no other path
   });
 
   for (const path of [
-    '/', '/package.json', '/eng-trainer', '/other/', '/eng-trainer/../package.json', '/eng-trainer/%2e%2e/package.json', '/eng-trainer/v3/..%2f..%2fpackage.json',
-    '/eng-trainer/v3/%2e%2e/%2e%2e/package.json', `${model}/../../../../package.json`, `${model}/%2e%2e/%2e%2e/%2e%2e/%2e%2e/package.json`, `${model}/..%5c..%5cpackage.json`,
-    '/eng-trainer/v3/assets/', '/eng-trainer/v3/missing.js', '/eng-trainer/%00', '/eng-trainer/%E0%A4%A'
+    '/', '/package.json', '/eng-trainer', '/other/', '/eng-trainer/../package.json', '/eng-trainer/%2e%2e/package.json', '/eng-trainer/..%2f..%2fpackage.json', '/eng-trainer/v3/..%2f..%2fpackage.json',
+    '/eng-trainer/%2e%2e/%2e%2e/package.json', `${model}/../../../../package.json`, `${model}/%2e%2e/%2e%2e/%2e%2e/%2e%2e/package.json`, `${model}/..%5c..%5cpackage.json`,
+    '/eng-trainer/assets/', '/eng-trainer/missing.js', '/eng-trainer/%00', '/eng-trainer/%E0%A4%A'
   ]) {
     const answer = await raw(path);
     assert.ok(answer.status === 404 || answer.status === 400, `${path} answered ${answer.status}`);
     assert.doesNotMatch(answer.body, /"private"/, path);
   }
-  assert.equal((await raw('/eng-trainer/v3/', 'POST')).status, 405);
+  assert.equal((await raw('/eng-trainer/', 'POST')).status, 405);
   assert.equal((await raw(`${model}/config.json`, 'PUT')).status, 405);
   assert.equal((await raw(`${model}/config.json`, 'DELETE')).status, 405);
-  const head = await fetch(`${origin}/eng-trainer/v3/assets/app.js`, { method: 'HEAD' });
+  const head = await fetch(`${origin}/eng-trainer/assets/app.js`, { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-length'), '18');
 });
@@ -221,7 +222,7 @@ test('a test may answer a request itself, to inject a fault', async (t) => {
       return true;
     }
   });
-  const mount = `${origin}/eng-trainer/v3/models/${pinned.model.id}/`;
+  const mount = `${origin}/eng-trainer/models/${pinned.model.id}/`;
   assert.equal((await fetch(`${mount}tokenizer.json`)).status, 503);
   assert.equal((await fetch(`${mount}config.json`)).status, 200);
   assert.equal((await fetch(`${mount}absent.json`)).status, 404);
@@ -239,7 +240,7 @@ test('the server names what is missing before it starts, and checks the local mo
 
   const model = localModelDir(pinned);
   await write(root, {
-    '.site-test/v3/index.html': 'experimental',
+    '.site-test/index.html': 'experimental',
     [`${model}/config.json`]: files['config.json'],
     [`${model}/onnx/encoder.onnx`]: Buffer.from('ENCODER bytes'),
     [`${model}/tokenizer.json`]: Buffer.from('{} ')

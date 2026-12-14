@@ -94,7 +94,7 @@ describeExperimental('recovery of all three products from one file, after the br
     loseBrowserStorage();
     expect(await databaseNames()).toEqual([]);
     expect(window.localStorage.length).toBe(0);
-    // The learner opened the stable version once: it created its own, empty storage.
+    // The learner opened archived v2 once: it created its own, empty storage.
     await seedStable({});
 
     const app = await load();
@@ -112,7 +112,7 @@ describeExperimental('recovery of all three products from one file, after the br
 });
 
 describeExperimental('stable section: a browser without the stable database', () => {
-  it('refuses, creates nothing, and says that the stable version has to be opened once', async () => {
+  it('refuses, creates nothing, and says that archived v2 has to be opened once', async () => {
     const app = await load();
     const file = await stableFile(app);
     expect(await app.inspectStableDestination()).toEqual({ state: 'absent' });
@@ -122,7 +122,7 @@ describeExperimental('stable section: a browser without the stable database', ()
     const error = await refusal(app.restoreStableSection(file));
 
     expect(error).toMatchObject({ code: 'unavailable', product: V2 });
-    expect(error?.message).toContain('The stable version has no storage for its data in this browser yet. It creates that storage when it is opened. Open the stable version once, then try again. Nothing was changed.');
+    expect(error?.message).toContain('Archived v2 has no storage for its data in this browser yet. It creates that storage when it is opened. Open archived v2 once, then try again. Nothing was changed.');
     // The only request names no version: it could not create a database, and the creation it started was cancelled.
     expect(open.mock.calls).toEqual([[V2_NAME]]);
     expect(create).not.toHaveBeenCalled();
@@ -458,9 +458,9 @@ describeExperimental('stable section: after the transaction has completed (ENG-V
 
     expect(listing).toHaveBeenCalledTimes(1);
     expect(error).toMatchObject({ code: 'verification', product: V2 });
-    expect(error?.message).toContain('The data of the stable version was written, but it could not be read back to check it.');
+    expect(error?.message).toContain('The data of archived v2 was written, but it could not be read back to check it.');
     expect(error?.message).toContain('Injected post-commit read failure');
-    expect(error?.message).toContain('Do not reset anything because of this message. Check again here, or open the stable version and look at your data.');
+    expect(error?.message).toContain('Do not reset anything because of this message. Check again here, or open archived v2 and look at your data.');
     expect(error?.message).not.toMatch(/nothing was (?:changed|recovered)/i);
     vi.restoreAllMocks();
     expect(await snapshot(V2_NAME)).toEqual({ version: 2, stores: syntheticStores(2) });
@@ -537,7 +537,7 @@ describeExperimental('stable section: what is refused before the storage is touc
     const good = await stableFile(app);
 
     const without = await fileOf(app, { [V1]: legacySection() });
-    expect(await refusal(app.restoreStableSection(without))).toMatchObject({ code: 'malformed', message: expect.stringContaining('holds no data of the stable version') });
+    expect(await refusal(app.restoreStableSection(without))).toMatchObject({ code: 'malformed', message: expect.stringContaining('holds no data of archived v2') });
 
     const changed = structuredClone(good);
     changed.sections[V2]!.stores.progress[0][1] = ['phrase-changed-after-the-digest'];

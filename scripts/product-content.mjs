@@ -124,13 +124,13 @@ export async function stageProductPublic(site, productId) {
 
   // The one removal of this module, checked on disk immediately before it happens.
   const target = await removeGeneratedDir(repoRoot, stagedDir, ['staged-public']);
-  await mkdir(join(target, 'data', 'packs'), { recursive: true });
+  await mkdir(join(target, 'data-v3', 'packs'), { recursive: true });
   for (const name of await readdir(stablePublic)) {
     // public/data/ holds the stable product's generated catalog. It never enters another product.
     if (name !== 'data') await cp(join(stablePublic, name), join(target, name), { recursive: true });
   }
-  for (const asset of assets) await writeFile(join(target, 'data', asset.url), asset.text);
-  await writeFile(join(target, 'data', 'manifest.json'), jsonText(manifest));
+  for (const asset of assets) await writeFile(join(target, 'data-v3', asset.url), asset.text);
+  await writeFile(join(target, 'data-v3', 'manifest.json'), jsonText(manifest));
   // Attribution and the per-form source inventory travel with derived v3 data.
   // Missing notices fail the build; they cannot silently disappear on distribution.
   await mkdir(join(target, 'licenses/content'), { recursive: true });

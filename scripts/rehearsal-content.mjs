@@ -23,8 +23,9 @@ export async function prepareV3RehearsalContent() {
   };
 }
 
-export function checkV3RehearsalCatalog(files, expected) {
-  return compareInventory(files.filter(file => file.path.startsWith('data/')), expected.catalog);
+export function checkV3RehearsalCatalog(files, expected, folder = 'data') {
+  return compareInventory(files.filter(file => file.path.startsWith(folder + '/')),
+    expected.catalog.map(file => ({ ...file, path: folder + file.path.slice(4) })));
 }
 
 /** Both entry points must use the arrangement's base and lead to the unchanged source notices. */
@@ -34,7 +35,7 @@ export async function checkV3RehearsalAttribution({ dir, files, base, expected }
   catch (error) { problems.push(`content notice targets: ${error.message}`); }
 
   const html = await readFile(join(dir, 'index.html'), 'utf8');
-  const banner = html.match(/<p\b[^>]*\bdata-preview-banner\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
+  const banner = html.match(/<p\b[^>]*\bdata-(?:preview|version)-banner\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
   const links = [...banner.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Content sources and licences<\/a>/g)].map(match => match[1]);
   const destination = `${base}licenses/content/`;
   if (links.length !== 1 || links[0] !== destination) problems.push(`banner content attribution must link once to ${destination}`);

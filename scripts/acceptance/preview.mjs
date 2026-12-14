@@ -1,6 +1,6 @@
-// First-use test of the published test preview (ENG-V3-PREVIEW-01).
+// First-use test of the stable promotion (ENG-V3-FINAL-03).
 //
-// It runs the first-use flow of the experimental product in a real browser, from the
+// It runs the first-use flow of promoted v3 in a real browser, from the
 // files of the production assembly and under the real path of the site. Every browser
 // profile is new and is thrown away, all learning data in it is made up by this script,
 // and the speech is a synthetic clip.
@@ -15,7 +15,7 @@
 //                         the test's interception, so it cannot run this mode to its end.
 //   --live                the published site itself, at the address of the approved deployment
 //
-// Before the first two: npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run assemble
+// Before the first two: npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run assemble && npm run rehearse:promotion
 //
 // Playwright is not a dependency of this repository. Name an installed copy:
 //   PROBE_PLAYWRIGHT=<folder of a "playwright" package>   and, if needed, PLAYWRIGHT_BROWSERS_PATH
@@ -25,7 +25,7 @@
 // a cancelled download, recognition of the clip, a cancelled recording, the release of the
 // microphone, reuse of the cache after a reload, removal of the model, learning data that
 // stays as it was, and that no request leaves the site's origin. It ends with a short look
-// at the stable product and at v1.
+// at archived v2 and v1. Local mode also checks the PR #28 cache across a rollback.
 //
 // It exits with 1 when a check fails. It changes no tracked file and no build.
 import { createHash } from 'node:crypto';
@@ -37,6 +37,7 @@ import { PRODUCTION_SITE_DIR } from '../generated-dirs.mjs';
 import { declaredModelAssets } from '../model-assets.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from '../pronunciation-policy.mjs';
 import { readPinned } from '../prototype/model-files.mjs';
+import { readPromotionLocks } from '../promotion-locks.mjs';
 import { repoRoot } from '../site-config.mjs';
 
 // ---- Arguments -----------------------------------------------------------------------
@@ -57,7 +58,9 @@ if (mode === 'rehearse-origin' && engine !== 'firefox') {
   console.error('--rehearse-origin runs in Firefox only: Chromium asks for the recorder\'s worklet script past the interception of this test, so the request would go to the real site.');
   process.exit(2);
 }
-const siteDir = join(repoRoot, PRODUCTION_SITE_DIR);
+const { rollback } = readPromotionLocks();
+const promoted = join(repoRoot, PRODUCTION_SITE_DIR);
+let siteDir = promoted;
 if (mode !== 'live' && !existsSync(join(siteDir, 'v3', 'index.html'))) {
   console.error(`${PRODUCTION_SITE_DIR}/v3/ is missing. Build and assemble first: npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run assemble`);
   process.exit(2);
@@ -129,8 +132,8 @@ if (mode === 'local') {
   origin = await new Promise((done) => server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)));
 }
 const siteUrl = `${origin}${SITE_BASE}`;
-const previewUrl = `${siteUrl}v3/`;
-const MODEL_PATH = `${SITE_BASE}v3/models/${pinned.model.id}/`;
+const v2Url = `${siteUrl}v2/`;
+const MODEL_PATH = `${SITE_BASE}models/${pinned.model.id}/`;
 
 // ---- Browser --------------------------------------------------------------------------
 
@@ -277,10 +280,10 @@ const snapshotDatabase = (page, name) => page.evaluate(async (databaseName) => {
   db.close();
   return JSON.stringify({ version, stores });
 }, name);
-const digest = (value) => sha256Of(JSON.stringify(value)).slice(0, 16);
+const digest = (value) => sha256Of(JSON.stringify(value));
 /**
- * The learning data of every version, as one digest per record: the database of the stable
- * product, the database of the preview, and the key-value storage, which v1 uses.
+ * The learning data of every version, as one digest per record: the database of archived
+ * v2, the database of v3, and the key-value storage, which v1 uses.
  */
 async function learningData(page) {
   const records = {};
@@ -297,7 +300,7 @@ async function learningData(page) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** The records that differ between two readings of the learning data. */
 const changedRecords = (before, after) => [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]).sort();
-const dataSummary = (records) => `${Object.keys(records).filter((key) => key.startsWith('v2 ')).length} records of the stable product, ${Object.keys(records).filter((key) => key.startsWith('v3 ')).length} of the preview, ${Object.keys(records).filter((key) => key.startsWith('key-value ')).length} in the key-value storage`;
+const dataSummary = (records) => `${Object.keys(records).filter((key) => key.startsWith('v2 ')).length} records in archived v2, ${Object.keys(records).filter((key) => key.startsWith('v3 ')).length} in v3, ${Object.keys(records).filter((key) => key.startsWith('key-value ')).length} in the key-value storage`;
 const released = (page) => page.evaluate(() => ({ tracks: window.__tracks.map((track) => track.readyState), contexts: window.__contexts.map((context) => context.state), requests: window.__microphoneRequests }));
 
 /** Marks the first phrase of the Phrases screen as learned, and waits until it is saved. */
@@ -346,53 +349,90 @@ try {
   const { context, page } = await newProfile();
 
   // Learning data first, so that its preservation can be shown: one phrase marked as learned in the
-  // stable product and one in the preview. Both databases then exist in this profile.
-  await page.goto(`${siteUrl}#phrases`);
+  // archived v2 and one in v3. Both databases then exist in this profile.
+  await page.goto(`${v2Url}#phrases`);
   await markLearned(page);
 
-  // P1: direct navigation to the preview's address.
+  // P1: direct navigation to the promoted address.
   const start = requests.length;
-  const response = await page.goto(previewUrl);
+  const response = await page.goto(siteUrl);
   await page.waitForSelector('.app-shell', { timeout: 30000 });
-  const html = await (mode === 'rehearse-origin' ? Promise.resolve(readFileSync(join(siteDir, 'v3', 'index.html'), 'utf8')) : (await fetch(previewUrl)).text());
-  const banner = await textOf(page, '[data-preview-banner]');
-  check('P1', 'direct navigation to the preview opens the application, with its title and its "Experimental v3" banner',
-    response.status() === 200 && (await page.title()) === 'English Assessment Trainer (experimental v3)' && banner.startsWith('Experimental v3. A public test preview, not the stable trainer.') && (await page.isVisible('[data-preview-banner]')),
+  const html = await (mode === 'rehearse-origin' ? Promise.resolve(readFileSync(join(siteDir, 'index.html'), 'utf8')) : (await fetch(siteUrl)).text());
+  const banner = await textOf(page, '[data-version-banner]');
+  check('P1', 'the stable entry identifies v3 and prominently offers the separate v2 history',
+    response.status() === 200 && (await page.title()) === 'Eng Trainer v3' && banner.startsWith('Eng Trainer v3 · Continue in v2 (separate history)') && (await page.isVisible('[data-version-banner]')),
     `status ${response.status()}, title "${await page.title()}", banner "${banner}"`);
-  check('P2', 'the entry page names its product, asks not to be listed, and declares exactly the committed page policy before its first script',
-    html.includes('<meta name="eng-trainer-product" content="experimental-v3">') && html.includes('<meta name="robots" content="noindex, nofollow">') && declaredPolicy(html) === pagePolicy(inlineScriptHashes(html)) && html.indexOf('http-equiv="Content-Security-Policy"') < html.indexOf('<script'),
+  check('P2', 'the entry page names its product, has no preview or noindex marker, and declares exactly the committed page policy before its first script',
+    html.includes('<meta name="eng-trainer-product" content="experimental-v3">') && !/noindex|data-preview-banner|Experimental v3/i.test(html) && declaredPolicy(html) === pagePolicy(inlineScriptHashes(html)) && html.indexOf('http-equiv="Content-Security-Policy"') < html.indexOf('<script'),
     `declared: ${declaredPolicy(html)}`);
-  check('P3', 'every file of the entry page comes from below the preview\'s own path',
-    pathsSince(start).length > 3 && pathsSince(start).every((path) => path.startsWith(`${SITE_BASE}v3/`)), pathsSince(start).join(', '));
+  check('P3', 'every file of the entry page comes from below the stable root',
+    pathsSince(start).length > 3 && pathsSince(start).every((path) => path.startsWith(SITE_BASE) && !/\/v[123]\//.test(path)), pathsSince(start).join(', '));
 
-  await go(page, `${previewUrl}#phrases`);
+  await go(page, `${siteUrl}#phrases`);
   await markLearned(page);
   const seeded = await learningData(page);
-  check('P4', 'the profile holds made-up learning data of the stable product and of the preview before anything is installed', 'v2 version' in seeded && 'v3 version' in seeded && Object.keys(seeded).some((key) => /^v2 progress\//.test(key)) && Object.keys(seeded).some((key) => /^v3 progress\//.test(key)), dataSummary(seeded));
+  check('P4', 'the profile holds made-up learning data of archived v2 and v3 before anything is installed', 'v2 version' in seeded && 'v3 version' in seeded && Object.keys(seeded).some((key) => /^v2 progress\//.test(key)) && Object.keys(seeded).some((key) => /^v3 progress\//.test(key)), dataSummary(seeded));
 
   // P5, P6: the banner leads to the screen; the screen survives a reload; notice and guidance.
-  await page.click('[data-preview-banner] a[href="#pronunciation"]');
+  await page.click('[data-version-banner] a[href="#pronunciation"]');
   await settledScreen(page);
   await reload(page);
   await settledScreen(page);
   check('P5', 'the banner\'s link opens the Pronunciation screen, and a reload of that address shows it again',
-    new URL(page.url()).hash === '#pronunciation' && (await page.isVisible('[data-preview-banner]')) && (await page.getAttribute(SCREEN, 'data-phase')) === 'no-model', `${page.url()} phase ${await page.getAttribute(SCREEN, 'data-phase')}`);
+    new URL(page.url()).hash === '#pronunciation' && (await page.isVisible('[data-version-banner]')) && (await page.getAttribute(SCREEN, 'data-phase')) === 'no-model', `${page.url()} phase ${await page.getAttribute(SCREEN, 'data-phase')}`);
   // The reading that everything later is compared with. It is taken on this screen, because the
   // application remembers the screen that was open last, as one of its settings.
   await page.waitForTimeout(1500);
+  const layoutBefore = await learningData(page);
+  const layoutKey = 'eng-trainer.v3.pronunciation.layout.v1.practice';
+  const initialPanel = page.locator('[data-layout-panel=model]');
+  const wasClosed = !(await initialPanel.evaluate(panel => panel.open));
+  await initialPanel.locator('summary').click();
+  await page.locator('[data-layout-panel=model][open]').waitFor();
   const dataBefore = await learningData(page);
+  const delta = changedRecords(layoutBefore, dataBefore);
+  const layoutValue = await page.evaluate(key=>localStorage.getItem(key), layoutKey);
+  check('PANEL','opening the model panel creates only the expected versioned layout preference before any download',wasClosed && !('key-value '+layoutKey in layoutBefore) && same(delta,['key-value '+layoutKey]) && same(JSON.parse(layoutValue),{version:1,panels:{model:true}}),JSON.stringify({delta,layoutValue}));
   const guide = Object.fromEntries(await page.$$eval('[data-first-use] [data-guide]', (items) => items.map((item) => [item.getAttribute('data-guide'), item.textContent.replace(/\s+/g, ' ').trim()])));
   const noticeText = await textOf(page, `${SCREEN} .notice`);
-  check('P6', 'the screen opens with the "Experimental v3" notice: experimental, a public address, recognized on this device, a result can be empty or wrong and is not a score',
-    noticeText.includes('Experimental v3: a test preview') && noticeText.includes('Its address is public') && noticeText.includes('Only the latest recording is held in this page for replay. It is not saved or uploaded.') && noticeText.includes('It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.'), noticeText);
+  check('P6', 'the screen explains separate progress, on-device recognition, privacy and the limits of the result',
+    noticeText.includes('Speech practice in v3') && noticeText.includes('To keep learning with your v2 progress, open archived v2.') && noticeText.includes('Your speech is recognized on this device.') && noticeText.includes('Only the latest recording is held in this page for replay. It is not saved or uploaded.') && noticeText.includes('It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.'), noticeText);
   check('P7', 'the first-use guidance names the profile and the backup, the size of the download, the microphone, the tested browsers, the limits and where to report',
     same(Object.keys(guide), ['profile', 'model', 'microphone', 'browsers', 'limits', 'report']) && guide.profile.includes('use a separate browser profile') && guide.profile.includes('save a backup file first') && guide.model.includes('one download of 46.8 MB from this site') && guide.browsers.includes('Safari and phones have not been tested') &&
       (await page.getAttribute('[data-guide-link="backup"]', 'href')) === '#backup' && (await page.getAttribute('[data-guide-link="report"]', 'href')) === 'https://github.com/shcherbak-pro/eng-trainer/issues', JSON.stringify(guide));
-  const licences = await page.$$eval('[data-model-fact="licences"] a', (links) => links.map((link) => link.href));
+  const region = page.locator('[data-layout-panel=model]');
+  const openModelPanel = async () => {
+    if (!(await region.evaluate(panel => panel.open))) await region.locator('summary').click();
+    await page.locator('[data-layout-panel=model][open]').waitFor();
+  };
+  await openModelPanel();
+  const links = await page.$$eval('[data-model-fact="licences"] a', anchors => anchors.map(a => ({
+    id: a.dataset.licence ?? (a.hasAttribute('data-content-licences') ? 'content' : null), href: a.href
+  })));
+  const notices = ['moonshine-LICENSE-', 'onnxruntime-LICENSE-', 'onnxruntime-ThirdPartyNotices-']
+    .map(prefix => rollback.find(file => file.path.startsWith('v3/assets/' + prefix)));
+  notices.push(rollback.find(file => file.path === 'v3/licenses/content/index.html'));
+  const expectedLinks = notices.map(file => siteUrl + file.path.slice(3).replace(/index\.html$/, ''));
+  const matched = [];
+  for (const [index, { href }] of links.entries()) {
+    if (href !== expectedLinks[index]) throw new Error('Unexpected notice URL ' + href);
+    const answer = await page.evaluate(async url => {
+      const response = await fetch(url, { redirect: 'error' });
+      const bytes = await response.arrayBuffer();
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      return { status: response.status, size: bytes.byteLength,
+        sha256: Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('') };
+    }, href);
+    matched.push(answer.status === 200 && notices[index].bytes === answer.size && notices[index].sha256 === answer.sha256);
+  }
+  check('LINKS', 'all four ordered URLs and responses match the approved licence files',
+    same(links.map(l => l.id), ['model', 'runtime', 'runtime-third-party', 'content']) &&
+    same(links.map(l => l.href), expectedLinks) && matched.every(Boolean), JSON.stringify({ links, matched }));
+  const licences = await page.$$eval('[data-model-fact="licences"] a[data-licence]', links=>links.map(link=>link.href));
   const licenceAnswers = [];
   for (const href of licences) licenceAnswers.push(await page.evaluate(async (address) => { const answer = await fetch(address); return { status: answer.status, begins: (await answer.text()).slice(0, 44).replace(/\s+/g, ' ') }; }, href));
   check('P8', 'the three licence notices are files of the site, and each answers with its text',
-    licences.length === 3 && licences.every((href) => href.startsWith(`${previewUrl}assets/`)) && licenceAnswers.every((answer) => answer.status === 200) && licenceAnswers[0].begins.startsWith('Moonshine Tiny (English)') && licenceAnswers[1].begins.startsWith('MIT License Copyright (c) Microsoft') && licenceAnswers[2].begins.startsWith('THIRD PARTY SOFTWARE NOTICES'),
+    licences.length === 3 && licences.every((href) => href.startsWith(`${siteUrl}assets/`)) && licenceAnswers.every((answer) => answer.status === 200) && licenceAnswers[0].begins.startsWith('Moonshine Tiny (English)') && licenceAnswers[1].begins.startsWith('MIT License Copyright (c) Microsoft') && licenceAnswers[2].begins.startsWith('THIRD PARTY SOFTWARE NOTICES'),
     JSON.stringify(licenceAnswers));
 
   // P9: before a download nothing of the model is in the profile, and nothing was asked for.
@@ -447,20 +487,21 @@ try {
   const expectedFiles = pinned.model.files.map((file) => file.path);
   const runtimeAsked = pathsSince(from).filter((path) => path.endsWith('.wasm'));
   const statuses = requests.slice(from).filter((entry) => new URL(entry.url).pathname.startsWith(MODEL_PATH) || entry.url.endsWith('.wasm')).map((entry) => entry.status);
-  check('P13', 'the first installation downloads exactly the pinned files from the preview\'s own path, each once, and the model loads',
-    same([...asked].sort(), [...expectedFiles].sort()) && runtimeAsked.length === 1 && runtimeAsked[0].startsWith(`${SITE_BASE}v3/assets/ort-wasm-simd-threaded-`) && statuses.every((status) => status === 200),
+  check('P13', 'the first installation downloads exactly the pinned files from the stable root, each once, and the model loads',
+    same([...asked].sort(), [...expectedFiles].sort()) && runtimeAsked.length === 1 && runtimeAsked[0] === SITE_BASE + 'assets/ort-wasm-simd-threaded-qh98TCA_.wasm' && statuses.every((status) => status === 200),
     `asked: ${asked.join(', ')}; runtime: ${runtimeAsked.join(', ')}; statuses: ${statuses.join(', ')}`);
   note(`${mode}: the installation took ${installSeconds} s (${engine} ${browserVersion}).`);
   const installedCache = await cacheState(page);
   const installation = await textOf(page, '[data-storage-fact="installation"]');
   check('P14', 'the installed model is in the one model cache, complete',
     same(Object.keys(installedCache), ['eng-trainer-v3-models']) && installedCache['eng-trainer-v3-models'] >= expectedFiles.length + 1 && installation.startsWith('Installed, 46.8 MB.'), `${JSON.stringify(installedCache)}; "${installation}"`);
+  await openModelPanel();
   await page.click('[data-action="check-files"]');
   await page.waitForSelector('[data-files-checked], [data-file-problems]', { timeout: 120000 });
   check('P15', 'a check of the installed files finds every one to be the pinned file, by size and SHA-256', await page.isVisible('[data-files-checked]'), await textOf(page, '[data-files-checked], [data-file-problems]'));
   const workerScripts = pathsSince(0).filter((path) => /recognizer\.worker-/.test(path));
-  check('P16', 'the recognizer\'s Worker was started from the preview\'s own path, and one Worker runs',
-    workerScripts.length >= 1 && workerScripts.every((path) => /^\/eng-trainer\/v3\/assets\/recognizer\.worker-[\w-]+\.js$/.test(path)) && page.workers().length === 1, `${workerScripts.join(', ')}; workers: ${page.workers().length}`);
+  check('P16', 'the recognizer\'s Worker was started from the stable root, and one Worker runs',
+    workerScripts.length >= 1 && workerScripts.every((path) => /^\/eng-trainer\/assets\/recognizer\.worker-[\w-]+\.js$/.test(path)) && page.workers().length === 1, `${workerScripts.join(', ')}; workers: ${page.workers().length}`);
 
   // P17 to P19: recognition of the clip, on the device.
   from = requests.length;
@@ -491,8 +532,31 @@ try {
   check('P22', 'leaving the screen ends the recognizer\'s Worker and closes the recorder\'s audio context',
     page.workers().length === 0 && state.contexts.length > 0 && state.contexts.every((item) => item === 'closed') && state.tracks.every((track) => track === 'ended'), `workers: ${page.workers().length}; ${JSON.stringify(state)}`);
 
+  // Exercise the actual rollback reader and a subsequent cutover on one origin.
+  // Only the local server changes roots. Requests to live Pages are never switched.
+  if (mode === 'local') {
+    siteDir = join(repoRoot, '.rehearsal/rollback/site');
+    from = requests.length;
+    await go(page, siteUrl + 'v3/#pronunciation');
+    await settledScreen(page);
+    await openModelPanel();
+    await page.click('[data-action="load-model"]');
+    await waitPhase(page, 'ready', 120000);
+    check('CACHE-OLD', 'PR #28 can use the installed cache without a model or runtime request',
+      await page.isVisible('[data-preview-banner]') && pathsSince(from).every(path => !/\/models\/|\.wasm$/.test(path)) &&
+      changedRecords(dataBefore, await learningData(page)).length === 0, pathsSince(from).join(', '));
+    siteDir = promoted;
+    from = requests.length;
+    await reload(page);
+    await page.waitForURL(siteUrl + '#pronunciation');
+    await settledScreen(page);
+    check('CACHE-NEW', 'the old bookmark enters promoted v3 without redownloading',
+      pathsSince(from).every(path => !/\/models\/|\.wasm$/.test(path)) &&
+      changedRecords(dataBefore, await learningData(page)).length === 0, pathsSince(from).join(', '));
+  }
+
   // P23, P24: after a reload the installed model is used again, and nothing is downloaded.
-  await go(page, `${previewUrl}#pronunciation`);
+  await go(page, `${siteUrl}#pronunciation`);
   await reload(page);
   await settledScreen(page);
   from = requests.length;
@@ -505,6 +569,7 @@ try {
   check('P24', 'after the reload the clip is recognized again', second.at(-1).kind === 'heard' && words(second.at(-1).text) === words(expectedWords), JSON.stringify(second));
 
   // P25, P26: removal, and the learning data.
+  await openModelPanel();
   await page.click('[data-action="delete-model"]');
   await page.waitForSelector(`${SCREEN}[data-phase="no-model"] [data-action="install-model"]`, { timeout: 30000 });
   const removed = await cacheState(page);
@@ -515,27 +580,27 @@ try {
   check('P26', 'after two installations, the recordings and the removal, every record of learning data is what it was before the first download', changed.length === 0 && Object.keys(dataAfter).length === Object.keys(dataBefore).length,
     changed.length ? `changed records: ${changed.join(', ')}` : dataSummary(dataAfter));
 
-  // P27: the stable product and v1, briefly.
+  // P27: archived v2 and v1, briefly.
   from = requests.length;
-  await go(page, siteUrl);
+  await go(page, v2Url);
   await page.waitForSelector('.app-shell', { timeout: 30000 });
-  const stable = { title: await page.title(), banner: await page.$('[data-preview-banner]'), previewLinks: await page.$$eval('a[href]', (links) => links.map((link) => link.getAttribute('href')).filter((href) => /\/v3\//.test(href))) };
+  const stable = { title: await page.title(), banner: await page.$('[data-version-banner]'), previewLinks: await page.$$eval('a[href]', (links) => links.map((link) => link.getAttribute('href')).filter((href) => /\/v3\//.test(href))) };
   const stablePaths = pathsSince(from);
-  check('P27', 'the stable product opens as before: its own title, no banner, no link to the preview, and no file of the preview or of the speech feature',
-    stable.title === 'English Assessment Trainer' && stable.banner === null && stable.previewLinks.length === 0 && stablePaths.every((path) => !path.startsWith(`${SITE_BASE}v3/`) && !/\.wasm$|recognizer|PronunciationPage|\/models\//.test(path)), `${JSON.stringify({ title: stable.title, links: stable.previewLinks })}; ${stablePaths.join(', ')}`);
+  check('P27', 'archived v2 has its own title, a return link, and no preview or speech dependency',
+    stable.title === 'Eng Trainer v2 archive' && stable.banner !== null && (await page.locator('[data-version-banner] a').first().getAttribute('href')) === SITE_BASE && stable.previewLinks.length === 0 && stablePaths.every((path) => path.startsWith(SITE_BASE + 'v2/') && !/\.wasm$|recognizer|PronunciationPage|\/models\//.test(path)), `${JSON.stringify({ title: stable.title, links: stable.previewLinks })}; ${stablePaths.join(', ')}`);
   const beforeV1 = requests.length;
   await go(page, `${siteUrl}v1/`);
   // v1 shows a short loading line first and its screens a moment later: wait for the screens.
   await page.waitForFunction(() => document.body.innerText.trim().length > 200, null, { timeout: 30000 }).catch(() => undefined);
   const v1 = await page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, ' ').trim(), toPreview: [...document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).filter((href) => /\/v3\//.test(href)) }));
-  check('P28', 'the previous version (v1) opens with its screens, and has no link to the preview', (await page.title()).length > 0 && v1.text.length > 200 && v1.toPreview.length === 0 && (await page.$('[data-preview-banner]')) === null,
-    `title "${await page.title()}", ${v1.text.length} characters of text, links to the preview: ${v1.toPreview.join(', ') || 'none'}`);
+  check('P28', 'the previous version (v1) opens with its screens, and has no link to the old v3 entry', (await page.title()).length > 0 && v1.text.length > 200 && v1.toPreview.length === 0 && (await page.$('[data-version-banner]')) === null,
+    `title "${await page.title()}", ${v1.text.length} characters of text, links to the old v3 entry: ${v1.toPreview.join(', ') || 'none'}`);
   await collectViolations(page);
 
   // P29, P30: the whole session.
   const elsewhere = (list) => list.map((entry) => entry.url).filter((url) => !/^(?:blob|data):/.test(url) && new URL(url).origin !== origin);
   const offOrigin = elsewhere(requests.slice(0, beforeV1));
-  check('P29', 'the preview and the stable product made no request to another origin than the site\'s own, in the whole session', beforeV1 > 20 && offOrigin.length === 0, offOrigin.join(', '));
+  check('P29', 'v3 and archived v2 made no request to another origin than the site\'s own, in the whole session', beforeV1 > 20 && offOrigin.length === 0, offOrigin.join(', '));
   // v1 is the released page as it is: it asks for its icon font at Google Fonts, and always did. Not part of this change.
   const v1Elsewhere = [...new Set(elsewhere(requests.slice(beforeV1)).map((url) => new URL(url).origin))];
   if (v1Elsewhere.length) note(`v1 asked other origins, as its released files always did: ${v1Elsewhere.join(', ')}`);
@@ -556,22 +621,22 @@ if (mode !== 'rehearse-origin') {
   // Asked with this program's own requests, not through the browser: path, size and SHA-256 of every declared model file.
   const results = [];
   for (const file of declaredModelAssets(pinned)) {
-    const answer = await fetch(`${previewUrl}${file.path}`, { redirect: 'manual' });
+    const answer = await fetch(`${siteUrl}${file.path}`, { redirect: 'manual' });
     const bytes = Buffer.from(await answer.arrayBuffer());
     results.push({ path: file.path, status: answer.status, bytes: bytes.length, ok: answer.status === 200 && bytes.length === file.bytes && sha256Of(bytes) === file.sha256 });
   }
   check('H1', `the ${results.length} declared model files are served below ${MODEL_PATH}, each with the pinned size and SHA-256`, results.every((result) => result.ok), JSON.stringify(results));
   const absent = [];
-  for (const path of [`${siteUrl}models/${pinned.model.id}/config.json`, `${previewUrl}models/${pinned.model.id}/onnx/decoder_model.onnx`, `${previewUrl}models/`]) absent.push({ path: new URL(path).pathname, status: (await fetch(path, { redirect: 'manual' })).status });
-  check('H2', 'no model file is served anywhere else, and the folder gives no listing', absent.every((item) => item.status === 404), JSON.stringify(absent));
+  for (const path of [`${v2Url}models/${pinned.model.id}/config.json`, `${siteUrl}models/${pinned.model.id}/onnx/decoder_model.onnx`, `${siteUrl}models/`]) absent.push({ path: new URL(path).pathname, status: (await fetch(path, { redirect: 'manual' })).status });
+  check('H2', 'v2 cannot serve the model, an unpinned weight is absent and the folder gives no listing', absent.every((item) => item.status === 404), JSON.stringify(absent));
 }
 
 server?.close();
 
 const failed = checks.filter((item) => !item.pass);
 const result = {
-  milestone: 'ENG-V3-PREVIEW-01',
-  what: 'First-use flow of the published test preview. New browser profiles, made-up learning data and synthetic speech only.',
+  milestone: 'ENG-V3-FINAL-03',
+  what: 'First-use flow of the stable v3 candidate. New browser profiles, made-up learning data and synthetic speech only.',
   ranAtUtc: new Date().toISOString(),
   mode,
   site: mode === 'local' ? `${PRODUCTION_SITE_DIR}/ on a local server without policy headers, under ${SITE_BASE}` : mode === 'live' ? siteUrl : `${PRODUCTION_SITE_DIR}/ answered by the test at ${siteUrl}`,

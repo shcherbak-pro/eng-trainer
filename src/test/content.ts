@@ -9,7 +9,7 @@ import { productBase } from './product';
 // public/ for stable-v2, the staged folder of the experimental product for experimental-v3.
 const files = import.meta.glob('$product-public/data/packs/*.json', { eager: true, import: 'default' });
 const packFile = (url: string): unknown => {
-  const match = Object.entries(files).filter(([path]) => path.endsWith(`/data/${url}`));
+  const match = Object.entries(files).filter(([path]) => path.endsWith(`/${__ENG_PRODUCT__ === 'experimental-v3' ? 'data-v3' : 'data'}/${url}`));
   if (match.length !== 1) throw new Error(`Expected exactly one generated file for ${url}, found ${match.length}`);
   return match[0][1];
 };
@@ -17,7 +17,7 @@ export const manifest = parseManifest(rawManifest);
 export const packs = manifest.packs.map((entry) => parsePack(packFile(entry.url)));
 export const realMaterials = assembleMaterials(manifest, packs);
 /** Built-in content belongs to the product's own base path. */
-export const contentBase = `${productBase}data/`;
+export const contentBase = `${productBase}${__ENG_PRODUCT__ === 'experimental-v3' ? 'data-v3' : 'data'}/`;
 
 export function contentResponses(): Map<string, unknown> {
   return new Map<string, unknown>([

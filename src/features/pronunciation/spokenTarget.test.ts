@@ -251,17 +251,17 @@ describeExperimental('where a model download is offered', () => {
   });
 
   it('names one approved deployment: its scheme, its host and its path', () => {
-    expect(APPROVED_DEPLOYMENT).toEqual({ protocol: 'https:', hostname: 'shcherbak-pro.github.io', path: '/eng-trainer/v3/' });
+    expect(APPROVED_DEPLOYMENT).toEqual({ protocol: 'https:', hostname: 'shcherbak-pro.github.io', path: '/eng-trainer/' });
     expect(Object.isFrozen(APPROVED_DEPLOYMENT)).toBe(true);
     for (const address of [
-      'https://shcherbak-pro.github.io/eng-trainer/v3/',
-      'https://shcherbak-pro.github.io/eng-trainer/v3/#pronunciation',
-      'https://shcherbak-pro.github.io/eng-trainer/v3/index.html',
-      'https://shcherbak-pro.github.io/eng-trainer/v3/?x=1#backup',
-      'https://SHCHERBAK-PRO.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io/eng-trainer/',
+      'https://shcherbak-pro.github.io/eng-trainer/#pronunciation',
+      'https://shcherbak-pro.github.io/eng-trainer/index.html',
+      'https://shcherbak-pro.github.io/eng-trainer/?x=1#backup',
+      'https://SHCHERBAK-PRO.github.io/eng-trainer/',
       // The same page written differently: the default port, and a user name, which a browser drops.
-      'https://shcherbak-pro.github.io:443/eng-trainer/v3/',
-      'https://someone@shcherbak-pro.github.io/eng-trainer/v3/'
+      'https://shcherbak-pro.github.io:443/eng-trainer/',
+      'https://someone@shcherbak-pro.github.io/eng-trainer/'
     ]) {
       expect(isApprovedDeployment(at(address)), address).toBe(true);
       expect(mayOfferDownload(at(address)), address).toBe(true);
@@ -270,8 +270,17 @@ describeExperimental('where a model download is offered', () => {
 
   it('offers nothing on any other host, path, scheme or port', () => {
     for (const address of [
-      // The stable version and the previous version on the same host, and the site's other paths.
-      'https://shcherbak-pro.github.io/eng-trainer/',
+      // Same origin, different entries. A prefix match would expose every archive.
+      'https://shcherbak-pro.github.io/eng-trainer/v2/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/index.html',
+      'https://shcherbak-pro.github.io/eng-trainer/index.html/',
+      'https://shcherbak-pro.github.io/eng-trainer/subdir/',
+      'https://shcherbak-pro.github.io/eng-trainer//',
+      'https://shcherbak-pro.github.io/eng-trainer/%69ndex.html',
+      'https://shcherbak-pro.github.io/eng-trainer/models/config.json',
+      'https://shcherbak-pro.github.io/eng-trainer',
+      'ftp://localhost/eng-trainer/',
       'https://shcherbak-pro.github.io/eng-trainer/v1/',
       'https://shcherbak-pro.github.io/eng-trainer/v3',
       'https://shcherbak-pro.github.io/eng-trainer/v30/',
@@ -280,25 +289,25 @@ describeExperimental('where a model download is offered', () => {
       'https://shcherbak-pro.github.io/v3/',
       'https://shcherbak-pro.github.io/',
       // Paths that only pass through the preview, or spell it another way.
-      'https://shcherbak-pro.github.io/eng-trainer/v3/../',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/../v2/',
       'https://shcherbak-pro.github.io/eng-trainer/v3/../v1/',
-      'https://shcherbak-pro.github.io/eng-trainer/v3/%2e%2e/',
+      'https://shcherbak-pro.github.io/eng-trainer/v3/%2e%2e/v3/',
       'https://shcherbak-pro.github.io/eng-trainer/%76%33/',
       'https://shcherbak-pro.github.io/eng-trainer//v3/',
       'https://shcherbak-pro.github.io/eng-trainer/v3%2F',
       // The host with a closing dot is another origin for a browser.
-      'https://shcherbak-pro.github.io./eng-trainer/v3/',
+      'https://shcherbak-pro.github.io./eng-trainer/',
       // The same path elsewhere: another account, a look-alike, a sub-domain, a mirror.
-      'https://example.github.io/eng-trainer/v3/',
-      'https://shcherbak-pro.github.io.example.com/eng-trainer/v3/',
-      'https://www.shcherbak-pro.github.io/eng-trainer/v3/',
-      'https://shcherbak-pro.github.com/eng-trainer/v3/',
-      'https://example.com/eng-trainer/v3/',
-      'https://192.168.1.10/eng-trainer/v3/',
+      'https://example.github.io/eng-trainer/',
+      'https://shcherbak-pro.github.io.example.com/eng-trainer/',
+      'https://www.shcherbak-pro.github.io/eng-trainer/',
+      'https://shcherbak-pro.github.com/eng-trainer/',
+      'https://example.com/eng-trainer/',
+      'https://192.168.1.10/eng-trainer/',
       // Plain HTTP, and another port.
-      'http://shcherbak-pro.github.io/eng-trainer/v3/',
-      'https://shcherbak-pro.github.io:8443/eng-trainer/v3/',
-      'http://shcherbak-pro.github.io:443/eng-trainer/v3/'
+      'http://shcherbak-pro.github.io/eng-trainer/',
+      'https://shcherbak-pro.github.io:8443/eng-trainer/',
+      'http://shcherbak-pro.github.io:443/eng-trainer/'
     ]) {
       expect(isApprovedDeployment(at(address)), address).toBe(false);
       expect(mayOfferDownload(at(address)), address).toBe(false);

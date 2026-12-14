@@ -1,3 +1,7 @@
+// Compile the shared shell during collection. Each mount still resets modules.
+// The lazy screens load only when a test actually navigates to them.
+import './App.svelte';
+import { guardAppLifetime } from '../test/appLifetime';
 import { openDB } from 'idb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORE_NAMES } from '../storage/database';
@@ -18,10 +22,10 @@ vi.mock('../shared/download', () => ({
   downloadFile: (name: string, parts: BlobPart[]) => downloads.push({ name, text: String(parts[0]) })
 }));
 
-// Every test here mounts the whole application, and the first one also pays for compiling it
-// (about 3 seconds). An explicit limit keeps these new tests away from the default of 5 seconds.
+// Keep the original whole-application budget.
 vi.setConfig({ testTimeout: 15_000 });
 
+const lifetime = guardAppLifetime();
 let running: RunningApp[] = [];
 
 function text(root: ParentNode = document.body): string {
@@ -30,6 +34,7 @@ function text(root: ParentNode = document.body): string {
 
 async function waitFor(condition: () => boolean, what: string): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
+    lifetime.check();
     if (condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -37,18 +42,20 @@ async function waitFor(condition: () => boolean, what: string): Promise<void> {
 }
 
 async function startApp(): Promise<RunningApp> {
+  lifetime.check();
   vi.resetModules();
   const svelte = await import('svelte');
   const { persistenceSettled } = await import('../state/persistence');
   const { default: App } = await import('./App.svelte');
 
+  lifetime.check();
   const root = document.createElement('div');
   document.body.appendChild(root);
   const component = svelte.mount(App, { target: root });
   const app: RunningApp = {
     root,
-    flush: () => svelte.flushSync(),
-    saved: persistenceSettled,
+    flush: () => { lifetime.check(); svelte.flushSync(); },
+    saved: async () => { lifetime.check(); await persistenceSettled(); lifetime.check(); },
     close: () => {
       svelte.unmount(component);
       root.remove();
@@ -107,6 +114,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  lifetime.end();
   // The lazily loaded screen may still be importing when a test ends. Let it finish inside
   // this test, before the next one resets the module registry.
   await vi.dynamicImportSettled();
@@ -184,10 +192,11 @@ describeExperimental('experimental-v3: the Pronunciation screen', () => {
     expect(placeholder(app)).toBeNull();
 
     open(app, 'pronunciation');
+    await vi.dynamicImportSettled();
     await waitFor(() => settled(app), 'the Pronunciation screen');
     expect(heading(app)).toBe('Pronunciation');
     expect(placeholder(app)!.getAttribute('data-experimental-feature')).toBe('pronunciation-prototype');
-    expect(text(placeholder(app)!)).toContain('Experimental v3: a test preview');
+    expect(text(placeholder(app)!)).toContain('Speech practice in v3');
     expect(text(placeholder(app)!)).toContain('It is not a score of your pronunciation.');
     expect(navLink(app, 'pronunciation')!.getAttribute('aria-current')).toBe('page');
     // The test environment has no microphone, no Worker and no Cache Storage. The screen says
@@ -207,11 +216,11 @@ describeExperimental('experimental-v3: the Pronunciation screen', () => {
     app.flush();
     const screen = placeholder(app)!;
 
-    expect(text(screen.querySelector('[data-build-fact="product"]')!)).toBe('experimental-v3');
+    expect(text(screen.querySelector('[data-build-fact="product"]')!)).toBe('Eng Trainer v3');
     expect(text(screen.querySelector('[data-build-fact="database"]')!)).toBe('eng-trainer-v3');
     const links = [...screen.querySelectorAll<HTMLAnchorElement>('a[data-version-link]')];
     expect(links.map((link) => [link.dataset.versionLink, link.getAttribute('href'), text(link)])).toEqual([
-      ['stable-v2', '/eng-trainer/', 'Open the stable version'],
+      ['stable-v2', '/eng-trainer/v2/', 'Open archived v2'],
       ['legacy-v1', '/eng-trainer/v1/', 'Open the previous version (v1)']
     ]);
   });
@@ -223,6 +232,7 @@ describeExperimental('experimental-v3: the Pronunciation screen', () => {
     await app.saved();
     expect((await readDatabase()).settings.activePage).toBe('pronunciation');
 
+    lifetime.check();
     app.close();
     running = [];
     window.location.hash = '';
@@ -269,7 +279,7 @@ describeExperimental('experimental-v3: saved data stays apart from stable v2 and
     const profileReads = vi.spyOn(Storage.prototype, 'getItem');
 
     const app = await startApp();
-    // The experimental profile is empty: nothing of the stable version is shown as learned.
+    // The experimental profile is empty: nothing of archived v2 is shown as learned.
     open(app, 'phrases');
     expect(app.root.querySelectorAll('.phrase-card.learned')).toHaveLength(0);
     expect(document.documentElement.dataset.themePreference).not.toBe('dark');

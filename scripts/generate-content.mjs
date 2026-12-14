@@ -21,7 +21,7 @@ if (productId !== STABLE_PRODUCT) {
     process.exit(1);
   }
   const { manifest, assets } = await stageProductPublic(site, productId);
-  console.log(`Generated ${assets.length} built-in packs for ${productId} in ${site.products[productId].publicDir}/data: ${JSON.stringify(manifest.counts)}`);
+  console.log(`Generated ${assets.length} built-in packs for ${productId} in ${site.products[productId].publicDir}/data-v3: ${JSON.stringify(manifest.counts)}`);
 } else {
   const output = join(root, 'public', 'data');
   const { manifest, assets } = await buildContent(join(root, 'content'));

@@ -9,7 +9,10 @@ import { BACKUP_SCREEN, REPORT_ADDRESS, CONFIRMED_DOWNLOAD_TOKEN, DYNAMIC_IMPORT
 import { PRODUCTION_SITE_DIR, TEST_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot } from './site-config.mjs';
 
-const site = loadSiteConfig();
+import { rollbackSite } from './site-config.mjs';
+
+// Retain the original route and negative tests on their pre-promotion arrangement.
+const site = rollbackSite(loadSiteConfig());
 const { siteLock, catalogLock } = readLocks();
 
 async function tempRoot(t) {
@@ -314,11 +317,11 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/app/navigation.ts __ENG_BACKUP__',
     'src/app/navigation.ts __ENG_PRONUNCIATION__',
     'src/collections/service.ts __ENG_BACKUP__',
+    'src/content/builtIn.ts __ENG_PRODUCT__',
     'src/features/backup/BackupPage.svelte __ENG_VERSION_LINKS__',
     'src/features/flashcards/FlashcardsPage.svelte __ENG_PRODUCT__',
     'src/features/flashcards/flashcards.ts __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_DATABASE__',
-    'src/features/pronunciation/PronunciationPage.svelte __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_VERSION_LINKS__',
     'src/features/pronunciation/recognition/localMl.ts __SITE_BASE__',
     'src/features/settings/SettingsPage.svelte __SITE_BASE__',
@@ -1345,7 +1348,7 @@ test('ENG-V3-R1A-RC2: every confirmation of a recovery of v1 warns about other t
   const completing = page.slice(page.indexOf('{:else if completing}'), page.indexOf('{:else}', page.indexOf('{:else if completing}')));
   assert.ok(completing.includes(warning));
   // The other two products have theirs.
-  assert.ok(page.includes('Close every tab of the stable version first.'));
+  assert.ok(page.includes('Close every tab of archived v2 first.'));
   assert.ok(page.includes('Close other tabs of this application first.'));
 });
 

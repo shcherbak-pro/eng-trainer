@@ -153,7 +153,7 @@ function mustBuild(base, label, build, folder) {
   assert.deepEqual(differenceOutside(before, after, folder), [], `${label}: the build changed something outside ${folder}`);
   assert.deepEqual(protectedFiles(after), protectedFiles(before), label);
   const files = after.filter((row) => row.type === 'file' && row.path.startsWith(`repo/${folder}/`)).map((row) => row.path.slice(`repo/${folder}/`.length));
-  assert.ok(files.includes('index.html') && files.some((file) => /^assets\/index-.+\.js$/.test(file)) && files.includes('data/manifest.json'), `${label}: ${files.join(', ')}`);
+  assert.ok(files.includes('index.html') && files.some((file) => /^assets\/index-.+\.js$/.test(file)) && files.includes(folder === 'dist' ? 'data/manifest.json' : 'data-v3/manifest.json'), `${label}: ${files.join(', ')}`);
   return after.filter((row) => row.path.startsWith(`repo/${folder}/`));
 }
 
@@ -252,6 +252,7 @@ test('the output folder is always emptied first, so a link left inside it is rem
   mkdirSync(join(root, 'dist-v3'));
   link(join(base, 'outside'), join(root, 'dist-v3', 'assets'));
   link(join(root, 'src'), join(root, 'dist-v3', 'data'));
+  link(join(root, 'src'), join(root, 'dist-v3', 'data-v3'));
 
   mustRefuse(base, 'JavaScript API: emptyOutDir false', () => api(root, { build: { emptyOutDir: false } }), NOT_EMPTIED);
   mustRefuse(base, 'command line: --no-emptyOutDir', () => cli(root, ['--no-emptyOutDir']), NOT_EMPTIED);

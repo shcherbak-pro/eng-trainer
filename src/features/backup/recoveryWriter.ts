@@ -35,7 +35,7 @@ import { checkSection } from './validate';
  * 7. Never at start-up, never without a file, never while a backup is made.
  */
 const NOT_EMPTY: Record<typeof STABLE_PRODUCT | typeof LEGACY_PRODUCT, string> = {
-  [STABLE_PRODUCT]: 'The stable version already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.',
+  [STABLE_PRODUCT]: 'Archived v2 already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.',
   [LEGACY_PRODUCT]: 'The previous version (v1) already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.'
 };
 
@@ -143,17 +143,17 @@ async function writeSection(database: IDBDatabase, section: DatabaseSection): Pr
  * - any other code: the stable product's storage is exactly as it was.
  */
 export async function restoreStableSection(file: BackupFile): Promise<void> {
-  const { section, digest } = await checkedSection<DatabaseSection>(file, STABLE_PRODUCT, 'the stable version');
+  const { section, digest } = await checkedSection<DatabaseSection>(file, STABLE_PRODUCT, 'archived v2');
 
   // Opened as it is, without a version: nothing is created and nothing is upgraded here.
   const database = await openExistingDatabase(STABLE_SCHEMA.database);
   if (!database) {
-    throw new BackupError('unavailable', 'The stable version has no storage for its data in this browser yet. It creates that storage when it is opened. Open the stable version once, then try again. Nothing was changed.', { product: STABLE_PRODUCT });
+    throw new BackupError('unavailable', 'Archived v2 has no storage for its data in this browser yet. It creates that storage when it is opened. Open archived v2 once, then try again. Nothing was changed.', { product: STABLE_PRODUCT });
   }
   try {
     const storeNames = Array.from(database.objectStoreNames).sort();
     if (database.version !== STABLE_SCHEMA.schemaVersion || storeNames.join('\n') !== [...STABLE_SCHEMA.stores].sort().join('\n')) {
-      throw new BackupError('unsupported-version', 'The saved data of the stable version has a storage schema that this version of the application does not know. It is never changed or upgraded from here. Nothing was changed.', { product: STABLE_PRODUCT });
+      throw new BackupError('unsupported-version', 'The saved data of archived v2 has a storage schema that this version of the application does not know. It is never changed or upgraded from here. Nothing was changed.', { product: STABLE_PRODUCT });
     }
     await writeSection(database, section);
   } finally {
@@ -167,11 +167,11 @@ export async function restoreStableSection(file: BackupFile): Promise<void> {
     const written = await readDatabaseSnapshot(STABLE_SCHEMA);
     matches = written.state === 'ok' && (await sectionDigest({ database: STABLE_SCHEMA.database, schemaVersion: STABLE_SCHEMA.schemaVersion, stores: written.stores })) === digest;
   } catch (error) {
-    throw new BackupError('verification', `The data of the stable version was written, but it could not be read back to check it. ${detailOf(error)} Do not reset anything because of this message. Check again here, or open the stable version and look at your data.`, { product: STABLE_PRODUCT, cause: error });
+    throw new BackupError('verification', `The data of archived v2 was written, but it could not be read back to check it. ${detailOf(error)} Do not reset anything because of this message. Check again here, or open archived v2 and look at your data.`, { product: STABLE_PRODUCT, cause: error });
   }
   // Proof, not assumption: what the database holds now must be what the file holds.
   if (!matches) {
-    throw new BackupError('verification', 'The data of the stable version was written, but reading it back gave another result. Another tab of the stable version may have changed it. Open the stable version and check your data.', { product: STABLE_PRODUCT });
+    throw new BackupError('verification', 'The data of archived v2 was written, but reading it back gave another result. Another tab of archived v2 may have changed it. Open archived v2 and check your data.', { product: STABLE_PRODUCT });
   }
 }
 
