@@ -81,7 +81,7 @@ const defaultState: ProgressState = {
 /** Every field of the learning state, in a stable order. */
 export const PROGRESS_KEYS = Object.keys(defaultState) as (keyof ProgressState)[];
 
-/** The complete v3 reset payload for the progress store, independent of hydration. */
+/** The complete reset payload for the progress store, independent of hydration. */
 export function progressDefaults() {
   return Object.fromEntries([...LIST_KEYS.map(key => [key, []]), ['selectedLearnPassId', DEFAULT_LEARN_PASS_ID]]);
 }
@@ -115,9 +115,6 @@ const HIDDEN_LIST: Record<HideKind, ListKey> = {
   word: 'hiddenWords',
   irregular: 'hiddenIrregular'
 };
-
-/** In v3, Show hidden is for inspection and explicit removal or unhide only. */
-export const hiddenItemsInactive = __ENG_BACKUP__;
 
 export function isHidden(state: ProgressState, kind: HideKind, id: string): boolean {
   return state[HIDDEN_LIST[kind]].includes(id);
@@ -249,7 +246,7 @@ function changedRecords(previous: ProgressState, next: ProgressState): WriteOp[]
     }
   }
 
-  if (__ENG_BACKUP__) {
+  {
     // Order each action before appending it to the queue. Create a pass before
     // selecting it, and remove all memberships before hiding the item.
     const order = (op: WriteOp) => op.store === 'learnPasses' && op.type === 'put' ? -1
@@ -294,8 +291,8 @@ function createProgressStore() {
 
   /** Applies a change in memory and queues the records that changed. */
   function update(change: (current: ProgressState) => ProgressState): void {
-    // A recovery from a backup is replacing the saved state (experimental product only): no change is accepted.
-    if (__ENG_BACKUP__ && changesHeld()) return;
+    // Neither a reset nor a recovery can accept edits before it settles.
+    if (changesHeld()) return;
     const next = change(state);
     const ops = changedRecords(state, next);
     if (!ops.length) return;
@@ -335,12 +332,12 @@ function createProgressStore() {
       // Keep the existing newer-intent rule for Undo. No optimistic progress
       // or queued operation for a hidden addition. Historical removals are valid.
       touch([entryKey('learnedPhrases', id)]);
-      if (hiddenItemsInactive && isHidden(state, 'phrase', id) && !state.learnedPhrases.includes(id)) return;
+      if (isHidden(state, 'phrase', id) && !state.learnedPhrases.includes(id)) return;
       update((current) => ({ ...current, learnedPhrases: toggleValue(current.learnedPhrases, id) }));
     },
     toggleFavorite: (kind: FocusKind, id: string) => {
       touch([entryKey(FOCUS_LIST[kind], id)]);
-      if (hiddenItemsInactive && kind !== 'block' && isHidden(state, kind, id) && !state[FOCUS_LIST[kind]].includes(id)) return;
+      if (kind !== 'block' && isHidden(state, kind, id) && !state[FOCUS_LIST[kind]].includes(id)) return;
       update((current) => ({ ...current, [FOCUS_LIST[kind]]: toggleValue(current[FOCUS_LIST[kind]], id) }));
     },
     /** A hidden item also leaves the Focus List and is no longer "learned". */
@@ -400,7 +397,7 @@ function createProgressStore() {
     saveFlashcardSession: (deckKey: string, session: FlashcardSession, learnedIds: string[] = []) => {
       // Reject the whole answer, including its deck position. A standalone word
       // uses its own ID as the card ID. Linked word IDs are checked at answer time.
-      if (hiddenItemsInactive && learnedIds.some(id => isHidden(state, 'phrase', id) || isHidden(state, 'word', id))) return;
+      if (learnedIds.some(id => isHidden(state, 'phrase', id) || isHidden(state, 'word', id))) return;
       touch(learnedKeys(learnedIds));
       update((current) => ({
         ...current,

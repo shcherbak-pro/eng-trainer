@@ -18,7 +18,7 @@
     "precheck": "npm run content:generate",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "pretest": "npm run content:generate",
-    "test": "node --test scripts/content-build.test.mjs scripts/content-quality.test.mjs scripts/site-config.test.mjs scripts/generated-dirs.test.mjs scripts/safe-destinations.test.mjs scripts/build-destinations.test.mjs scripts/product-content.test.mjs scripts/product-gates.test.mjs scripts/model-assets.test.mjs scripts/pronunciation-policy.test.mjs scripts/prototype/prototype.test.mjs && vitest run",
+    "test": "node --test scripts/content-build.test.mjs scripts/content-quality.test.mjs scripts/site-config.test.mjs scripts/generated-dirs.test.mjs scripts/safe-destinations.test.mjs scripts/build-destinations.test.mjs scripts/product-content.test.mjs scripts/product-gates.test.mjs scripts/release-locks.test.mjs scripts/model-assets.test.mjs scripts/pronunciation-policy.test.mjs scripts/prototype/prototype.test.mjs && vitest run",
     "test:v3": "node scripts/product-run.mjs experimental-v3 test",
     "verify:content": "node scripts/verify-content-migration.mjs",
     "install:v1": "npm --prefix v1 ci",
@@ -29,6 +29,7 @@
     "assemble": "node scripts/assemble-site.mjs",
     "check:site": "node scripts/check-site.mjs",
     "check:products": "node scripts/check-products.mjs",
+    "verify:release-source": "node scripts/verify-release-source.mjs",
     "check:negative": "node scripts/check-negative.mjs",
     "assemble:test": "node scripts/assemble-test-site.mjs && node scripts/check-site.mjs --test",
     "rehearse:promotion": "node scripts/rehearse-promotion.mjs",
@@ -44,8 +45,8 @@
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
     "typescript": "^5.6.0",
-    "vite": "^6.0.0",
-    "vitest": "^3.2.7"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "idb": "^8.0.4",

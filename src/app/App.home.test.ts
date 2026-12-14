@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collection, native } from '../test/collections';
 import { createContentFetch, realMaterials } from '../test/content';
 import { readDatabase, resetDatabase, seedDatabase } from '../test/database';
-import { describeExperimental, productBase } from '../test/product';
+import { productBase } from '../test/product';
 import { PAGE_LABELS } from './navigation';
 
 /**
@@ -141,7 +141,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describeExperimental('Hidden entries on learning screens', () => {
+describe('Hidden entries on learning screens', () => {
   const action = (card: Element, label: string) => card.querySelector<HTMLButtonElement>('button[aria-label="' + label + '"]')!;
 
   it.each([

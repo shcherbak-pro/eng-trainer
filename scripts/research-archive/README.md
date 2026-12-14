@@ -1,5 +1,11 @@
 # Archive verification helpers
 
+**Historical only (ENG-V2-03).** The stable comparisons in `capture-live-status.mjs`,
+`verify-artifacts.mjs`, `../phonetic-assessment/research-snapshot.mjs` and
+`../phonetic-assessment/verify-boundaries.mjs` use the original 33 files.
+Later releases will differ. Keep the hash-frozen instruments intact. For current
+release checks use `npm run check:products` from the repository root.
+
 These new helpers are separate from the hash-frozen research instruments. None is imported by the application or invoked by its build/deployment. They use Node built-ins and Git only. See `docs/research/phonetic-assessment/REPRODUCTION.md` for prerequisites and scope.
 
 | Helper | Effect |

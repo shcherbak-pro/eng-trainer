@@ -21,7 +21,7 @@ import { connectCollections, disableCollections, holdCollections, readCollection
  */
 export async function initState(options: OpenStorageOptions = {}): Promise<void> {
   const storage = await openStorage(options);
-  if (__ENG_PRODUCT__ === 'experimental-v3') guardState(storage);
+  guardState(storage);
 
   try {
     const records = await storage.readAll();
@@ -79,9 +79,9 @@ export function requireVisibleCard(id: string, wordIds: string[]): boolean {
 /**
  * "Reset progress": clears the learning state and puts the preferences back to
  * their defaults (the theme is kept). Imported collections are not touched.
- * V3 queues a complete reset even if every local value looks like a default.
+ * Queue a complete reset even if every local value looks like a default.
  */
-export function resetExperimentalState(onCommit?: () => void): void {
+export function resetAllState(onCommit?: () => void): void {
   if (get(saveStatus).state === 'disabled') {
     // A detached session can still reset in memory, but cannot report a commit.
     progress.reset();
@@ -102,13 +102,6 @@ export function resetExperimentalState(onCommit?: () => void): void {
       onCommit?.();
     }
   });
-}
-
-export function resetAllState(): void {
-  if (__ENG_PRODUCT__ === 'experimental-v3') return resetExperimentalState();
-  progress.reset();
-  settings.reset();
-  viewState.reset();
 }
 
 type ResetItem = { label: string; progressKeys?: (keyof ProgressState)[]; settingKeys?: SettingKey[] };

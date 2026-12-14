@@ -206,7 +206,7 @@ node scripts/acceptance/backup.mjs chromium   # also: firefox. New browser profi
 Run the two test suites one after the other, not at the same time.
 
 - [`site.config.json`](site.config.json) names the products and their routes. Whether a product is part of the published site is the committed `publish` flag of its route. Nothing else can publish it: no command-line argument, environment variable or workflow input.
-- The stable build must stay **byte-identical** to the released site. `npm run check:products` compares `site-dist/` with the list of the 33 released files and fails on any extra, missing or changed file. That list is never updated to make a change pass.
+- The stable build must stay **byte-identical** to the [selected release](scripts/release-locks.mjs). Outside the preview, `npm run check:products` rejects extra, missing or changed files. The [ENG-V2-03 lock](scripts/locks/released-site.files.json) remains an independent historical reference.
 - A checkout with CRLF line endings fails that comparison for eight files, by carriage returns only. CI builds from LF files.
 
 See [Products and routes](docs/architecture/PRODUCTS-AND-ROUTES.md) for the configuration rules, the compile-time constants and the gates.
@@ -254,7 +254,11 @@ See [the pack format and authoring rules](docs/architecture/BUILT-IN-CONTENT.md)
 
 `.github/workflows/deploy.yml` builds the applications, assembles `site-dist/`, and is the only GitHub Pages publisher. Pull requests to `main` run the checks and builds without publishing. Pushes to `main` publish the assembled site.
 
-The workflow also tests and builds the experimental product, but copies it into the site only if its route is committed as published. It is not. The last step before the upload is `npm run check:products`: a site that is not exactly the released one stops the job there.
+The workflow includes the published v3 preview. Before upload, `npm run check:products` checks its build and declared model files separately from the 33 stable files. `npm run rehearse:promotion` compares every rebuilt path with the normal assembly. A second rollback restores the original entry page and script from [two compressed fixtures](scripts/fixtures/eng-v2-03/) taken from Pages artifact `14764449441`. It checks all 33 files against ENG-V2-03. Only `site-dist/` is uploaded.
+
+For a stable release, review the selected record and its exact delta. Never regenerate the selection from build output. Run `npm run verify:release-source -- <full-publication-commit-SHA>` on the publication commit and save its JSON with the Linux PR evidence. The command reads Git objects and removes only the selected record when computing `sourceTree`. Compare the record SHA-256, inventory digest and source tree with owner approval. Later builds enforce the selected output without repeating this publication check.
+
+After deployment retain the Pages run, commit, deployment ID, ZIP and TAR with their SHA-256 values, and the full live path, size and SHA-256 inventory outside the checkout before the artifact expires. Verify the deployed files against the approved assembly.
 
 ## Live app
 

@@ -8,7 +8,8 @@
 // Any failing gate exits with an error, which stops the workflow before the upload.
 // The script takes no argument and reads no environment variable.
 import { PRODUCTION_SITE_DIR } from './site-assembly.mjs';
-import { readLocks, reportGates, runProductGates } from './product-gates.mjs';
+import { reportGates, runProductGates } from './product-gates.mjs';
+import { readActiveLocks } from './release-locks.mjs';
 import { EXPERIMENTAL_PRODUCT, loadSiteConfig, routeOf } from './site-config.mjs';
 
 const site = loadSiteConfig();
@@ -21,7 +22,7 @@ const results = await runProductGates({
   site,
   siteDir: PRODUCTION_SITE_DIR,
   experimentalDir: site.products[EXPERIMENTAL_PRODUCT].outDir,
-  locks: readLocks()
+  locks: readActiveLocks()
 });
 
 if (!reportGates(results)) {

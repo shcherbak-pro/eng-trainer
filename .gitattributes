@@ -12,3 +12,8 @@ docs/architecture/PHONETIC-ASSESSMENT.md -text
 docs/architecture/PHONETIC-CONTRAST-ASSESSMENT.md -text
 docs/research/phonetic-assessment/protocols/** -text
 docs/research/phonetic-assessment/notices/** -text
+
+# Release pins refer to the exact bytes of these files, including on Windows.
+scripts/locks/**/*.json text eol=lf
+src/test/fixtures/*.json text eol=lf
+scripts/fixtures/eng-v2-03/*.gz -text

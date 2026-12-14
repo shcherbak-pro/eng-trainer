@@ -139,7 +139,7 @@ export function assertBuildOutDir(root, outDir) {
 /** Below its output folder, a build writes scripts, stylesheets and fonts here and nowhere else. */
 export const BUILD_ASSETS_DIR = 'assets';
 
-/** Vite keeps an entry with this name when it empties an output folder (prepareOutDir, Vite 6.4.3). */
+/** Vite keeps an entry with this name when it empties an output folder (prepareOutDir, Vite 6.4.6). */
 const KEPT_BY_VITE = '.git';
 
 /**
@@ -167,8 +167,8 @@ const KEPT_BY_VITE = '.git';
  *     write, so every path below it is one the build creates itself.
  *
  * Throws at the first set that fails. It reads the disk and changes nothing: an entry or
- * a link it refuses is left exactly as it is. This was read against Vite 6.4.3
- * (getResolvedOutDirs, prepareOutDir, emptyDir); a Vite update has to repeat that
+ * a link it refuses is left exactly as it is. This was read against Vite 6.4.6
+ * (getResolvedOutDirs, resolveEmptyOutDir, prepareOutDir, emptyDir). An update requires the same
  * reading, and scripts/build-destinations.test.mjs fails until it is done.
  */
 export function assertBuildDestinations(config) {

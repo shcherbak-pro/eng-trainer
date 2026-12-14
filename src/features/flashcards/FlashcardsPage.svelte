@@ -147,7 +147,7 @@
         ? `End of the deck. Starting again with the ${plural(next.order.length, 'card')} you are still learning.`
         : '';
 
-      if (__ENG_BACKUP__ && choice === 'know' && !requireVisibleCard(card.id, card.wordIds)) return;
+      if ((__ENG_PRODUCT__ === 'stable-v2' || choice === 'know') && !requireVisibleCard(card.id, card.wordIds)) return;
       progress.saveFlashcardSession(
         targetDeckKey,
         preserveUnavailableCards(savedSession, next, targetAvailableIds),
@@ -227,7 +227,7 @@
   async function undoLearnAgain(token: UndoToken, id: string): Promise<HTMLElement | null> {
     if (!progress.redeemUndo(token)) return null;
     if (!get(progress).learnedPhrases.includes(id)) {
-      if (__ENG_BACKUP__) {
+      {
         const card = cardById.get(id);
         if (!card || !requireVisibleCard(id, card.wordIds)) return null;
       }

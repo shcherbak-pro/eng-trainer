@@ -1,14 +1,14 @@
 import { get } from 'svelte/store';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDatabase, seedDatabase, type SavedRecords } from '../../test/database';
-import { describeExperimental } from '../../test/product';
-import { bytesOf, snapshot, syntheticStores, V3_NAME } from './testing';
+import { isExperimental } from '../../test/product';
+import { bytesOf, snapshot, syntheticStores, V2_NAME, V3_NAME } from './testing';
 
 const selected = 'selectedLearnPassId';
 const pass = { id: 'X', name: 'Test', blockIds: ['a'], description: '', createdAt: '2026-01-02', updatedAt: '2026-01-02' };
 const voice = JSON.stringify(['test', 'Voice', 'en-US']);
 const session = { order: ['other'], index: 0 };
-const raw = () => snapshot(V3_NAME);
+const raw = () => snapshot(isExperimental ? V3_NAME : V2_NAME);
 
 async function tab() {
   vi.resetModules();
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describeExperimental('Hidden entry eligibility in one tab', () => {
+describe('Hidden entry eligibility in one tab', () => {
   it.each([
     ['phrase', 'learnedPhrases'], ['phrase', 'favoritePhrases'],
     ['word', 'favoriteWords'], ['irregular', 'favoriteIrregular']
@@ -72,6 +72,14 @@ describeExperimental('Hidden entry eligibility in one tab', () => {
     a.settings.setSpeechRepeatCount(20);
     const stores = await saved(a);
     expect(stores.settings.speechRepeatCount).toBe(20);
+
+    if (!isExperimental) {
+      a.progress.unhideItem(kind, 'item');
+      expect((await saved(a)).progress[key]).toEqual([]);
+      act();
+      expect((await saved(a)).progress[key]).toEqual(['item']);
+      return;
+    }
 
     const { collectSections, composeBackup } = await import('./exportBackup');
     const { readBackup } = await import('./validate');
@@ -125,7 +133,59 @@ describeExperimental('Hidden entry eligibility in one tab', () => {
   });
 });
 
-describeExperimental('Learn Pass references', () => {
+describe('saved values and queue order', () => {
+  it('refuses a stale replacement of the same list and keeps later writes pending', async () => {
+    const a = await tab(), b = await tab();
+    a.progress.toggleLearnedPhrase('first');
+    await saved(a);
+    const before = await raw();
+    b.progress.toggleLearnedPhrase('second');
+    await refused(b, before);
+    b.settings.setSpeechRepeatCount(50);
+    await refused(b, before);
+    expect(get(b.progress).learnedPhrases).toEqual(['second']);
+    const fresh = await tab();
+    fresh.progress.toggleLearnedPhrase('second');
+    expect((await saved(fresh)).progress.learnedPhrases).toEqual(['first', 'second']);
+  });
+
+  it('preserves raw absence when a peer adds an empty list before reset', async () => {
+    const a = await tab();
+    await seedDatabase({ progress: { learnedPhrases: [] } });
+    const before = await raw();
+    a.resetAllState();
+    await refused(a, before);
+    const fresh = await tab();
+    fresh.resetAllState();
+    expect((await saved(fresh)).progress[selected]).toBe('default');
+  });
+
+  it('checks earlier unsaved operations even when later changes would undo them', async () => {
+    const a = await tab();
+    await seedDatabase({ progress: { hiddenPhrases: ['p'] } });
+    const before = await raw();
+    a.progress.toggleLearnedPhrase('p');
+    a.progress.toggleLearnedPhrase('p');
+    await refused(a, before);
+  });
+
+  it('keeps a failed write ahead of newer work and updates expectations after commit', async () => {
+    const a = await tab();
+    failNextWrite();
+    a.settings.setSpeechRepeatCount(50);
+    a.progress.toggleLearnedPhrase('one');
+    await a.persistenceSettled();
+    expect(get(a.saveStatus).state).toBe('error');
+    a.progress.toggleLearnedPhrase('two');
+    const result = await saved(a);
+    expect(result.settings.speechRepeatCount, 'retained the failed setting').toBe(50);
+    expect(result.progress.learnedPhrases).toEqual(['one', 'two']);
+    a.progress.toggleLearnedPhrase('one');
+    expect((await saved(a)).progress.learnedPhrases).toEqual(['two']);
+  });
+});
+
+describe('Learn Pass references', () => {
   it.each(['select', 'delete'])('refuses the stale second action after %s', async first => {
     await seedDatabase({ learnPasses: { X: pass }, progress: { [selected]: 'default' } });
     const a = await tab(), b = await tab();
@@ -185,7 +245,17 @@ describeExperimental('Learn Pass references', () => {
     await refused(a, before);
   });
 
-  it('preserves an orphan through startup and validated export, clears it only on confirmed reset and accepts recovery', async () => {
+  it.runIf(!isExperimental)('preserves an orphan through startup until explicit reset', async () => {
+    await seedDatabase({ progress: { [selected]: 'gone' } });
+    const before = await raw();
+    const a = await tab();
+    expect(get(a.progress).selectedLearnPassId).toBe('default');
+    expect(await raw()).toEqual(before);
+    a.resetAllState();
+    expect((await saved(a)).progress[selected]).toBe('default');
+  });
+
+  it.runIf(isExperimental)('preserves an orphan through startup and validated export, clears it only on confirmed reset and accepts recovery', async () => {
     const source = await tab();
     source.progress.toggleLearnedPhrase('new');
     await saved(source);
@@ -220,7 +290,7 @@ describeExperimental('Learn Pass references', () => {
   });
 });
 
-describeExperimental('confirmed reset', () => {
+describe('confirmed reset', () => {
   const peers: [string, SavedRecords, SavedRecords][] = [
     ['unseen pass', {}, { learnPasses: { X: pass } }],
     ['unseen deck', {}, { flashcardSessions: { all: session } }],
@@ -228,11 +298,15 @@ describeExperimental('confirmed reset', () => {
     ['deck edit', { flashcardSessions: { all: session } }, { flashcardSessions: { all: { order: [], index: 0 } } }],
     ['raw empty list', {}, { progress: { favoriteWords: [] } }],
     ['new orphan', {}, { progress: { [selected]: 'gone' } }],
+    ['explicit default', {}, { settings: { speechRepeatCount: 10 } }],
+    ['learned list emptied by peer', {}, { progress: { learnedPhrases: [] } }]
+  ];
+  if (isExperimental) peers.push(
     ['rate', {}, { settings: { referenceRate: 0.62 } }],
     ['voice', {}, { settings: { referenceVoice: voice } }],
-    ['explicit default', {}, { settings: { speechRepeatCount: 10 } }],
     ['back to default', { settings: { referenceRate: 1.2 } }, { settings: { referenceRate: 0.88 } }]
-  ];
+  );
+  else peers.push(['back to default', { settings: { speechRepeatCount: 20 } }, { settings: { speechRepeatCount: 10 } }]);
   it.each(peers)('refuses %s before any mutations and requires fresh confirmation', async (_, initial, peer) => {
     await seedDatabase({ progress: { learnedPhrases: ['p'] }, ...initial });
     const b = await tab();
@@ -255,11 +329,11 @@ describeExperimental('confirmed reset', () => {
     const b = await tab();
     b.resetAllState();
     await saved(b);
-    await seedDatabase({ settings: { referenceRate: 0.63 } });
+    await seedDatabase({ settings: isExperimental ? { referenceRate: 0.63 } : { speechRepeatCount: 20 } });
     const before = await raw();
     b.resetAllState();
     await refused(b, before);
-    await seedDatabase({ settings: { referenceRate: 0.88 } });
+    await seedDatabase({ settings: isExperimental ? { referenceRate: 0.88 } : { speechRepeatCount: 10 } });
     const reverted = await raw();
     await b.retrySave();
     b.settings.setSpeechRepeatCount(50);
@@ -303,8 +377,8 @@ describeExperimental('confirmed reset', () => {
   });
 
   it('resets raw rows including ignored rows, pending operations and reference settings, preserving imports and theme', async () => {
-    const records = syntheticStores(3);
-    Object.assign(records.settings, { referenceRate: 0.62, referenceVoice: voice });
+    const records = syntheticStores(isExperimental ? 3 : 2);
+    if (isExperimental) Object.assign(records.settings, { referenceRate: 0.62, referenceVoice: voice });
     records.flashcardSessions.ignored = null;
     records.learnPasses.ignored = false;
     await seedDatabase(records);
@@ -319,7 +393,7 @@ describeExperimental('confirmed reset', () => {
       ...before.stores, learnPasses: {}, flashcardSessions: {},
       progress: { learnedPhrases: [], hiddenPhrases: [], hiddenWords: [], hiddenIrregular: [],
         favoriteBlocks: [], favoritePhrases: [], favoriteWords: [], favoriteIrregular: [], [selected]: 'default' },
-      settings: { ...get(a.settings), theme: 'light', activePage: 'index', referenceVoice: '', referenceRate: 0.88 }
+      settings: { ...get(a.settings), theme: 'light', activePage: 'index', ...(isExperimental ? { referenceVoice: '', referenceRate: 0.88 } : {}) }
     });
     const fresh = await tab();
     expect(get(fresh.settings)).toEqual(after.settings);
@@ -383,7 +457,7 @@ describeExperimental('confirmed reset', () => {
   });
 });
 
-describeExperimental('hidden membership dependencies', () => {
+describe('hidden membership dependencies', () => {
   for (const [kind, action] of [['phrase', 'learn'], ['phrase', 'deck'], ['phrase', 'focus'], ['word', 'focus'], ['irregular', 'focus']] as const) {
     it.each(['hide', 'add'])(kind + ' ' + action + ' refuses the stale action after %s', async first => {
       const a = await tab(), b = await tab();

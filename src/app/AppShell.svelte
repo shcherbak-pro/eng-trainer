@@ -40,20 +40,17 @@
   let shownPage = '';
   let tabBar: HTMLElement | undefined;
 
-  // A persistent conflict needs review in a fresh tab. Keep the shared
-  // template byte-for-byte stable and hide its transient retry action in v3.
-  if (__ENG_BACKUP__) {
-    onMount(() => saveStatus.subscribe(status => {
-      if (status.state === 'saving' && status.resetCanceled) {
-        showToast('Reset was not completed. To reset learning progress, confirm again in Settings.');
-      }
-      if (status.state !== 'error' || !status.conflict) return;
-      void tick().then(() => {
-        const actions = main?.querySelector<HTMLElement>('.storage-notice .notice__actions');
-        if (actions) actions.style.display = 'none';
-      });
-    }));
-  }
+  // Persistent conflicts require a fresh view. Only transient failures can retry.
+  onMount(() => saveStatus.subscribe(status => {
+    if (status.state === 'saving' && status.resetCanceled) {
+      showToast('Reset was not completed. To reset learning progress, confirm again in Settings.');
+    }
+    if (status.state !== 'error' || !status.conflict) return;
+    void tick().then(() => {
+      const actions = main?.querySelector<HTMLElement>('.storage-notice .notice__actions');
+      if (actions) actions.style.display = 'none';
+    });
+  }));
 
   // The space kept free above the phone tab bar follows its real height, which grows when the
   // text is enlarged. Without ResizeObserver (or while the bar is hidden) the CSS default applies.

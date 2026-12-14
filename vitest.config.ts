@@ -18,6 +18,9 @@ export default mergeConfig(
     },
     test: {
       environment: 'jsdom',
+      // Vitest 4 serves its module graph at "/". Give the test worker the
+      // application's actual Vite base for import.meta.env.BASE_URL.
+      env: { BASE_URL: viteConfig.base },
       include: ['src/**/*.test.ts'],
       // v1 has its own test run (npm run test:v1).
       exclude: [...configDefaults.exclude, 'v1/**', 'site-dist/**'],
