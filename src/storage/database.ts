@@ -181,7 +181,66 @@ async function writeExperimentalBatch(db: IDBPDatabase, ops: WriteOp[], conditio
 }
 
 /**
- * v3 state services replace whole records (including lists). Compare each one
+ * Stable has no metadata key. Read one primary key per store under the same
+ * write lock as the checks, so only a genuinely empty database can bootstrap.
+ * Never use put for either add. No existing row can be replaced by the guard.
+ */
+async function writeStableBatch(db: IDBPDatabase, ops: WriteOp[], conditions: WriteCondition[]) {
+  let tx: IDBPTransaction<unknown, StoreName[], 'readwrite'> | undefined;
+  const pending: Promise<unknown>[] = [];
+  try {
+    // Keep a non-optional reference for request callbacks and a handle for cleanup.
+    const transaction = tx = db.transaction([...STORE_NAMES], 'readwrite');
+    pending.push(transaction.done);
+    const keys = STORE_NAMES.map(name => {
+      const request = transaction.objectStore(name).getAllKeys(undefined, 1);
+      pending.push(request);
+      return request;
+    });
+    const checks = conditions.map(condition => {
+      const store = transaction.objectStore(condition.store);
+      const request = condition.key === undefined ? store.getAllKeys() : store.get(condition.key);
+      pending.push(request);
+      return request;
+    });
+    const [firstKeys, values] = await Promise.all([Promise.all(keys), Promise.all(checks)]);
+    conditions.forEach((condition, i) => {
+      const matches = 'check' in condition
+        ? condition.check(values[i])
+        : JSON.stringify(values[i]) === JSON.stringify(condition.expected);
+      if (!matches) throw new StorageConflictError();
+    });
+
+    const index = firstKeys.findIndex(list => list.length !== 0);
+    const empty = index === -1;
+    const anchor = transaction.objectStore(empty ? 'progress' : STORE_NAMES[index]);
+    const key = empty ? 'learnedPhrases' : firstKeys[index][0];
+    // The only possible residue before the duplicate is a standard empty
+    // list. On completion, cleanup precedes even a real learned-list write.
+    if (empty) pending.push(anchor.add([], key));
+    const guard = unwrap(anchor).add(null, key);
+    guard.onsuccess = () => transaction.abort();
+    if (empty) pending.push(anchor.delete(key));
+    for (const op of ops) {
+      const store = transaction.objectStore(op.store);
+      pending.push(op.type === 'put' ? store.put(op.value, op.key) : store.delete(op.key));
+    }
+    // A tab can disappear without reaching catch. Until every operation has
+    // been submitted the duplicate must still abort the entire transaction.
+    guard.onerror = event => {
+      if (guard.error?.name !== 'ConstraintError') return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    await Promise.all(pending);
+  } catch (error) {
+    releaseAfterFailure(tx, pending);
+    throw new StorageError('write', error);
+  }
+}
+
+/**
+ * Both products replace whole records (including lists). Compare each one
  * with this tab's last committed view in the write transaction. Collections
  * already supply their own revision checks. Last-page navigation is per tab.
  */
@@ -267,6 +326,7 @@ function createStorage(db: IDBPDatabase): AppStorage {
 
     async write(ops, conditions = []) {
       if (!ops.length && !conditions.length) return;
+      if (__ENG_PRODUCT__ === 'stable-v2' && (ops.length > 1 || conditions.length)) return writeStableBatch(db, ops, conditions);
       if (__ENG_PRODUCT__ === 'experimental-v3' && (ops.length > 1 || conditions.length)) return writeExperimentalBatch(db, ops, conditions);
 
       let tx: IDBPTransaction<unknown, StoreName[], 'readwrite'> | undefined;

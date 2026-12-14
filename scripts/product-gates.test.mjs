@@ -315,35 +315,32 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/app/navigation.ts __ENG_PRONUNCIATION__',
     'src/collections/service.ts __ENG_BACKUP__',
     'src/features/backup/BackupPage.svelte __ENG_VERSION_LINKS__',
-    'src/features/flashcards/FlashcardsPage.svelte __ENG_BACKUP__',
+    'src/features/flashcards/FlashcardsPage.svelte __ENG_PRODUCT__',
     'src/features/flashcards/flashcards.ts __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_DATABASE__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_VERSION_LINKS__',
     'src/features/pronunciation/recognition/localMl.ts __SITE_BASE__',
-    'src/features/settings/SettingsPage.svelte __ENG_BACKUP__',
     'src/features/settings/SettingsPage.svelte __SITE_BASE__',
-    'src/state/index.ts __ENG_PRODUCT__',
     'src/state/index.ts __ENG_PRONUNCIATION__',
     'src/state/persistence.ts __ENG_BACKUP__',
     'src/state/progress.ts __ENG_BACKUP__',
-    'src/state/settings.ts __ENG_BACKUP__',
     'src/state/settings.ts __ENG_PRONUNCIATION__',
     'src/storage/database.ts __ENG_DATABASE__',
     'src/storage/database.ts __ENG_PRODUCT__'
   ]);
 });
 
-test('v3 installs record checks before hydration and reveals navigation only behind its product flags', async () => {
+test('both products install checks before hydration and only the preview reveals its extra navigation', async () => {
   const state = withoutComments(await sourceText('src/state/index.ts'));
-  assert.match(state, /const storage = await openStorage\(options\);\s*if \(__ENG_PRODUCT__ === 'experimental-v3'\) guardState\(storage\);\s*try \{\s*const records = await storage\.readAll\(\);/);
+  assert.match(state, /const storage = await openStorage\(options\);\s*guardState\(storage\);\s*try \{\s*const records = await storage\.readAll\(\);/);
   const shell = withoutComments(await sourceText('src/app/AppShell.svelte'));
   assert.equal(shell.match(/__ENG_PRONUNCIATION__/g)?.length, 2);
   assert.match(shell, /if \(__ENG_PRONUNCIATION__\) revealCurrentSection\(\);/);
   assert.match(shell, /if \(__ENG_PRONUNCIATION__\) void tick\(\)\.then\(revealCurrentSection\);/);
 });
 
-test('ENG-V3-R1A-RC3: every way in which the application changes its saved state asks for the hold first, behind the constant', async () => {
+test('ENG-V3-R1A-RC3: both products hold state during reset and only the preview can hold it for recovery', async () => {
   const shared = sources.filter((file) => !/\.test\.ts$/.test(file) && !file.startsWith('src/test/') && !file.startsWith(SPEECH_DIR) && !file.startsWith(BACKUP_DIR));
   const code = new Map();
   for (const path of shared) code.set(path, withoutComments(await sourceText(path)));
@@ -356,7 +353,7 @@ test('ENG-V3-R1A-RC3: every way in which the application changes its saved state
   for (const path of ['src/state/progress.ts', 'src/state/settings.ts']) {
     const source = code.get(path);
     assert.equal(source.match(/\bpersist\(/g).length, 1, path);
-    assert.match(source, /function update\(.*\): void \{\s*if \(__ENG_BACKUP__ && changesHeld\(\)\) return;\s*const next = [\s\S]*?state = next;\s*store\.set\(next\);\s*persist\(ops\);\s*\}/, path);
+    assert.match(source, /function update\(.*\): void \{\s*if \(changesHeld\(\)\) return;\s*const next = [\s\S]*?state = next;\s*store\.set\(next\);\s*persist\(ops\);\s*\}/, path);
     // Nothing else of the service changes the state that is saved, except loading it from the database.
     assert.equal(source.match(/\bstate = /g).length, 3, path);
     assert.equal(source.match(/\bstore\.set\(/g).length, 2, path);
@@ -371,7 +368,7 @@ test('ENG-V3-R1A-RC3: every way in which the application changes its saved state
   // The queue: the hold is taken only when nothing is queued, scheduled or being written, and
   // while it lasts nothing is written, whoever asks.
   const persistence = code.get('src/state/persistence.ts');
-  assert.match(persistence, /export function holdChanges\(\): ChangeHold \{\s*if \(held \|\| !storage\) return 'unavailable';\s*if \(queue\.length \|\| scheduled \|\| running\) return 'unsaved';\s*held = true;\s*return 'held';\s*\}/);
+  assert.match(persistence, /export function holdChanges\(\): ChangeHold \{\s*if \(held \|\| !storage\) return 'unavailable';\s*if \(queue\.length \|\| scheduled \|\| running\) return 'unsaved';\s*if \(__ENG_BACKUP__\) held = true;\s*return 'held';\s*\}/);
   assert.match(persistence, /export function persist\(ops: StateOperation\[\]\): void \{[\s\S]*?queue\.push\(\.\.\.ops\);[\s\S]*?if \(__ENG_BACKUP__ && held\) return;\s*if \(scheduled\) return;/);
   assert.match(persistence, /if \(!storage \|\| held \|\| resetting \|\| conflicted\) return;\s*persist\(\[intent\]\);/);
   assert.match(persistence, /export function retrySave\(\): Promise<void> \{\s*if \(!storage \|\| !queue\.length\) return Promise\.resolve\(\);\s*if \(__ENG_BACKUP__ && held\) return Promise\.resolve\(\);/);
@@ -386,17 +383,19 @@ test('ENG-V3-R1A-RC3: every way in which the application changes its saved state
 
   // The shell keeps the open screen while changes are held: both ways of changing it ask first.
   const app = code.get('src/app/App.svelte');
-  assert.match(app, /function syncPageFromHash\(\): void \{\s*if \(phase !== 'ready'\) return;\s*if \(__ENG_BACKUP__ && stateHeld\(\)\) \{\s*if \(pageFromHash\(\) !== activePage\) history\.replaceState\(history\.state, '', `#\$\{activePage\}`\);\s*return;\s*\}/);
-  assert.match(app, /function navigate\(page: string\): void \{\s*if \(__ENG_BACKUP__ && stateHeld\(\)\) return;/);
+  assert.match(app, /function syncPageFromHash\(\): void \{\s*if \(phase !== 'ready'\) return;\s*if \(stateHeld\(\)\) \{\s*if \(pageFromHash\(\) !== activePage\) history\.replaceState\(history\.state, '', `#\$\{activePage\}`\);\s*return;\s*\}/);
+  assert.match(app, /function navigate\(page: string\): void \{\s*if \(stateHeld\(\)\) return;/);
   assert.equal(app.match(/\bactivePage = /g).length, 4);
 
-  // Every question about the hold in shared code stands behind the bare constant, so the stable
-  // build drops it. No module got a new import for it: a new import would reorder the stable build.
+  // Both products honor pending reset. Only the preview can activate the separate recovery hold.
+  assert.match(persistence, /export function changesHeld\(\): boolean \{\s*return held \|\| resetting;\s*\}/);
+  assert.equal(persistence.match(/\bheld = true;/g).length, 1);
+  assert.match(code.get('src/features/flashcards/FlashcardsPage.svelte'), /if \(\(__ENG_PRODUCT__ === 'stable-v2' \|\| choice === 'know'\) && !requireVisibleCard\(card.id, card.wordIds\)\) return;/);
   for (const [path, source] of code) {
     for (const match of source.matchAll(/\b(?:changesHeld|stateHeld)\(\)|&& held\b/g)) {
       const line = source.slice(source.lastIndexOf('\n', match.index) + 1, source.indexOf('\n', match.index));
       if (/^export function (?:changesHeld|stateHeld)\(\)|^\s*return changesHeld\(\);/.test(line)) continue;
-      assert.match(line, /^\s*if \(__ENG_BACKUP__ && (?:changesHeld\(\)|stateHeld\(\)|held)\) /, `${path}: ${line.trim()}`);
+      assert.match(line, /^\s*if \((?:changesHeld\(\)|stateHeld\(\)|__ENG_BACKUP__ && held)\) /, `${path}: ${line.trim()}`);
     }
   }
   assert.doesNotMatch(collections, /from '\.\.\/state/);

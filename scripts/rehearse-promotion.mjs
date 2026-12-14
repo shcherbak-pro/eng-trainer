@@ -1,6 +1,6 @@
 // Local rehearsal of route promotion and of its rollback (ENG-V3-01). Test only.
 //
-//   npm run build && npm run build:v3 && npm run build:v1 && npm run prototype:model && npm run rehearse:promotion
+//   npm run prototype:model && npm run build:site && npm run rehearse:promotion
 //
 // Promotion is a change of the route list, not of the sources:
 //
@@ -16,16 +16,19 @@
 // arrangements are built into .rehearsal/, which Git ignores:
 //
 //   .rehearsal/promotion/site/   the promoted site, for the checks below and for browser checks
-//   .rehearsal/rollback/site/    the committed arrangement rebuilt: outside "v3/" it must be the released site again
+//   .rehearsal/rollback/site/    the committed arrangement rebuilt, compared with site-dist/
+//   .rehearsal/historical/site/  the original ENG-V2-03 stable files, for comparison only
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { REHEARSAL_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
-import { assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
+import { PRODUCTION_SITE_DIR, assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
-import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, SPEECH_SCREEN, compareInventory, gateExperimentalBackup, inventory, readLocks, reportGates, runProductGates } from './product-gates.mjs';
+import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, SPEECH_SCREEN, compareInventory, gateExperimentalBackup, inventory, reportGates, runProductGates } from './product-gates.mjs';
+import { readActiveLocks } from './release-locks.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
 import {
@@ -38,7 +41,7 @@ const WORK = REHEARSAL_WORK_DIR;
 process.chdir(realpathSync.native(repoRoot));
 
 const committed = loadSiteConfig();
-const locks = readLocks();
+const locks = readActiveLocks();
 // Source validation and expected bytes are independent of both generated arrangements.
 const expectedV3 = await prepareV3RehearsalContent();
 const problems = [];
@@ -93,9 +96,9 @@ async function buildArrangement(site, name) {
 const codeOf = (dir, files) => files.filter((file) => /\.(?:html|js|css)$/.test(file.path)).map((file) => ({ path: file.path, text: readFileSync(join(dir, file.path), 'utf8') }));
 const containing = (code, token) => code.filter((file) => file.text.includes(token)).map((file) => file.path);
 
-for (const required of [committed.products[STABLE_PRODUCT].outDir, committed.products[LEGACY_PRODUCT].outDir, committed.products[EXPERIMENTAL_PRODUCT].outDir]) {
+for (const required of [PRODUCTION_SITE_DIR, committed.products[STABLE_PRODUCT].outDir, committed.products[LEGACY_PRODUCT].outDir, committed.products[EXPERIMENTAL_PRODUCT].outDir]) {
   if (!existsSync(join(repoRoot, required, 'index.html'))) {
-    console.error(`Missing ${required}/index.html. Run first: npm run build:site && npm run build:v3`);
+    console.error(`Missing ${required}/index.html. Run first: npm run prototype:model && npm run build:site`);
     process.exit(1);
   }
 }
@@ -220,7 +223,32 @@ check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${lo
   const normal = await inventory(join(repoRoot, committed.products[EXPERIMENTAL_PRODUCT].outDir));
   const differences = compareInventory(rebuilt, normal);
   check(differences.length === 0, `rollback: the experimental product under v3/ is byte-identical to its normal build (${normal.length} files)${differences.length ? ` (${differences.join('; ')})` : ''}`);
-  report.rollback = { siteFiles: (await inventory(join(repoRoot, rollbackSite))).length, experimentalFiles: rebuilt.length, gates: gates.map((gate) => ({ id: gate.id, ok: gate.problems.length === 0 })) };
+  const site = await inventory(join(repoRoot, rollbackSite));
+  const assembled = await inventory(join(repoRoot, PRODUCTION_SITE_DIR));
+  const mismatch = compareInventory(site, assembled);
+  check(mismatch.length === 0, `rollback: all ${assembled.length} assembled files match by path, size and SHA-256 ${mismatch.join('; ')}`);
+  report.rollback = { siteFiles: site.length, files: site, experimentalFiles: rebuilt.length, gates: gates.map((gate) => ({ id: gate.id, ok: gate.problems.length === 0 })) };
+}
+
+// Restore the two displaced files from the authenticated historical artifact.
+// The other 31 come from this rebuild. Never execute or publish the old bundle.
+{
+  const target = join(repoRoot, WORK, 'historical/site');
+  const { changed, removed } = locks.siteLock.delta;
+  for (const { path, bytes } of locks.historicalLock.files) {
+    const destination = join(target, path);
+    await mkdir(dirname(destination), { recursive: true });
+    if (changed.includes(path) || removed.includes(path)) {
+      const compressed = readFileSync(join(repoRoot, 'scripts/fixtures/eng-v2-03', basename(path) + '.gz'));
+      writeFileSync(destination, gunzipSync(compressed, { maxOutputLength: bytes }));
+    } else {
+      await copyFile(join(repoRoot, rollbackSite, path), destination);
+    }
+  }
+  const files = await inventory(target);
+  const differences = compareInventory(files, locks.historicalLock.files);
+  check(differences.length === 0, `historical rollback: all ${files.length} ENG-V2-03 files match by path, size and SHA-256 ${differences.join('; ')}`);
+  report.historical = { siteFiles: files.length, files };
 }
 
 report.ok = problems.length === 0;

@@ -153,6 +153,24 @@ describeExperimental('stable section: a browser without the stable database', ()
 });
 
 describeExperimental('stable section: into the database that the stable product left', () => {
+  it.each(['absent', 'empty'])('round-trips the exact %s v2 learned list and accepts an earlier backup', async form => {
+    await seedStable(form === 'absent' ? {} : { progress: { learnedPhrases: [] } });
+    const before = await snapshot(V2_NAME);
+    const app = await load();
+    expect(await app.inspectStableDestination()).toEqual({ state: 'empty' });
+    const { text } = await app.composeBackup((await app.collectSections()).sections);
+    const file = await app.readBackup(bytesOf(text));
+    expect(file.sections[V2]!.stores.progress).toEqual(form === 'absent' ? [] : [['learnedPhrases', []]]);
+    expect(await snapshot(V2_NAME)).toEqual(before);
+    loseBrowserStorage();
+    await seedStable(form === 'empty' ? {} : { progress: { learnedPhrases: [] } });
+    const fresh = await load();
+    await fresh.restoreStableSection(file);
+    expect(await snapshot(V2_NAME)).toEqual(before);
+    await fresh.restoreStableSection(await stableFile(fresh));
+    expect((await snapshot(V2_NAME)).stores).toEqual(syntheticStores(2));
+  });
+
   /** The stable database after a first start and a reset: lists that are empty, and preferences. */
   async function emptyProfile(): Promise<Snapshot> {
     await seedStable({ progress: { learnedPhrases: [], favoriteBlocks: [] }, settings: { theme: 'light', wordPageSize: 20, activePage: 'words' } });

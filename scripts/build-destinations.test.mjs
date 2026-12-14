@@ -174,7 +174,7 @@ test('the build check was read against the installed Vite and Rollup', () => {
   // and what it keeps in them (getResolvedOutDirs, prepareOutDir, emptyDir), and on Rollup
   // refusing file names that leave the output folder. After an update, read both again,
   // run this file, then change the numbers.
-  assert.equal(installed('vite'), '6.4.3');
+  assert.equal(installed('vite'), '6.4.6');
   assert.equal(installed('rollup'), '4.63.1');
 });
 

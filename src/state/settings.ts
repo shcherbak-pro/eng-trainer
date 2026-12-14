@@ -165,8 +165,8 @@ function createSettingsStore() {
   const store = writable<SettingsState>(state);
 
   function update(patch: Partial<SettingsState> | ((current: SettingsState) => Partial<SettingsState>)): void {
-    // A recovery from a backup is replacing the saved state (experimental product only): no change is accepted.
-    if (__ENG_BACKUP__ && changesHeld()) return;
+    // Neither a reset nor a recovery can accept edits before it settles.
+    if (changesHeld()) return;
     const next = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     const ops = changedRecords(state, next);
     if (!ops.length) return;

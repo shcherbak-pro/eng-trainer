@@ -17,7 +17,8 @@ import { NEGATIVE_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
 import { MODEL_LICENCE_NAME, modelAssetsDir } from './model-assets.mjs';
 import { readPinned } from './prototype/model-files.mjs';
 import { PRODUCTION_SITE_DIR, assemblePublishedSite, assembleRoutes, listFiles } from './site-assembly.mjs';
-import { REPORT_ADDRESS, PHONETIC_ATTRIBUTION_ADDRESSES, readLocks, runProductGates } from './product-gates.mjs';
+import { REPORT_ADDRESS, PHONETIC_ATTRIBUTION_ADDRESSES, runProductGates } from './product-gates.mjs';
+import { readActiveLocks } from './release-locks.mjs';
 import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, routeOf, validateSiteConfig } from './site-config.mjs';
 
 // Svelte derives scoped class names from file paths relative to the working directory.
@@ -25,7 +26,7 @@ process.chdir(realpathSync.native(repoRoot));
 
 const WORK = NEGATIVE_WORK_DIR;
 const site = loadSiteConfig();
-const locks = readLocks();
+const locks = readActiveLocks();
 const experimentalDir = site.products[EXPERIMENTAL_PRODUCT].outDir;
 const results = [];
 
@@ -155,12 +156,13 @@ await mkdir(join(repoRoot, WORK), { recursive: true });
 
 {
   const dir = await copyOfSite('changed-byte');
-  const script = (await listFiles(join(repoRoot, dir, 'assets'))).find((file) => file.endsWith('.js'));
-  const path = join(repoRoot, dir, 'assets', script);
+  const script = locks.siteLock.files.find(file => /^assets\/index-[\w-]+\.js$/.test(file.path)).path;
+  const path = join(repoRoot, dir, script);
   const bytes = readFileSync(path);
   bytes[bytes.length - 2] ^= 1;
   await writeFile(path, bytes);
-  await expectGateFailures('one changed byte in the stable script', dir, { 'released-site-lock': /^changed file: assets\/index-/ });
+  const changedScript = new RegExp('^changed file: ' + script.replace('.', '\\.') + ' ');
+  await expectGateFailures('one changed byte in the stable script', dir, { 'released-site-lock': changedScript });
 }
 
 {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { afterUpdate, tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { hiddenItemsInactive, progress, type HideKind, type UndoToken } from '../../state/progress';
+  import { progress, type HideKind, type UndoToken } from '../../state/progress';
   import Button from '../ui/Button.svelte';
   import { showToast } from '../ui/toast';
 
@@ -20,17 +20,14 @@
   $: key = `${kind}:${id}`;
 
   // All three entry cards group their learning controls with this button.
-  // Keep the released v2 button markup intact. Disable only additions in v3,
-  // leaving removal of pre-existing memberships and Show available.
-  if (hiddenItemsInactive) {
-    afterUpdate(() => {
-      const actions = button?.closest('.entry__actions');
-      const focus = actions?.querySelector<HTMLButtonElement>('button.btn--focus');
-      const learn = actions?.querySelector<HTMLButtonElement>('button.btn--secondary');
-      if (focus) focus.disabled = hidden && !$progress[FOCUS[kind]].includes(id);
-      if (learn) learn.disabled = hidden && !$progress.learnedPhrases.includes(id);
-    });
-  }
+  // Disable only additions. Historical memberships can still be removed.
+  afterUpdate(() => {
+    const actions = button?.closest('.entry__actions');
+    const focus = actions?.querySelector<HTMLButtonElement>('button.btn--focus');
+    const learn = actions?.querySelector<HTMLButtonElement>('button.btn--secondary');
+    if (focus) focus.disabled = hidden && !$progress[FOCUS[kind]].includes(id);
+    if (learn) learn.disabled = hidden && !$progress.learnedPhrases.includes(id);
+  });
 
   /** The Hide and Show buttons of the entries on this screen, in reading order. */
   function entryButtons(): HTMLButtonElement[] {

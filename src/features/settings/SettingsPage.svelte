@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RESET_PROGRESS_SUMMARY, resetAllState, resetExperimentalState } from '../../state';
+  import { RESET_PROGRESS_SUMMARY, resetAllState } from '../../state';
   import { settings, type SpeechRepeatCount, type ThemePreference } from '../../state/settings';
   import Button from '../../shared/ui/Button.svelte';
   import ConfirmDialog from '../../shared/ui/ConfirmDialog.svelte';
@@ -27,13 +27,12 @@
 
   function reset(): void {
     confirmReset = false;
-    if (__ENG_BACKUP__) {
+    // Preserve the reviewed preview's compiled reset handler.
+    {
       dismissToast();
-      resetExperimentalState(() => showToast('Learning progress was reset.'));
+      resetAllState(() => showToast('Learning progress was reset.'));
       return;
     }
-    resetAllState();
-    showToast('Learning progress was reset.');
   }
 </script>
 

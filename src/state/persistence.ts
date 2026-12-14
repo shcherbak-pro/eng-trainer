@@ -36,7 +36,7 @@ let resetting = false;
 export function connectStorage(next: AppStorage): void {
   storage = next;
   queue = [];
-  if (__ENG_BACKUP__) conflicted = resetting = false;
+  conflicted = resetting = false;
   saveStatus.set({ state: 'idle' });
 }
 
@@ -44,14 +44,13 @@ export function connectStorage(next: AppStorage): void {
 export function disablePersistence(): void {
   storage = null;
   queue = [];
-  if (__ENG_BACKUP__) conflicted = resetting = false;
+  conflicted = resetting = false;
   saveStatus.set({ state: 'disabled' });
 }
 
 /**
- * A hold on changes, for the recovery from a backup (ENG-V3-R1A-RC3). Only the experimental
- * product has a recovery: every use of the hold stands behind the compile-time constant
- * `__ENG_BACKUP__`, so the stable build contains none of it.
+ * A hold on changes, for the recovery from a backup (ENG-V3-R1A-RC3). Only the preview
+ * supports recovery. Both products protect pending resets.
  *
  * A recovery replaces the saved state under the running application. From the moment its
  * transaction is started until the application has loaded the recovered state, the state in
@@ -78,7 +77,8 @@ export function changesHeld(): boolean {
 export function holdChanges(): ChangeHold {
   if (held || !storage) return 'unavailable';
   if (queue.length || scheduled || running) return 'unsaved';
-  held = true;
+  // Recovery is preview-only. The stable tab pauses only for its own pending reset.
+  if (__ENG_BACKUP__) held = true;
   return 'held';
 }
 
@@ -106,7 +106,7 @@ export function persist(ops: StateOperation[]): void {
   if (!storage || !ops.length) return;
 
   let resetCanceled = false;
-  if (__ENG_BACKUP__) {
+  {
     // After a transient failure only an explicit retry or confirmation may
     // reset. Any new write, even a page hint, keeps the earlier edits.
     const confirming = ops.some(op => op.type === 'reset');
@@ -117,8 +117,8 @@ export function persist(ops: StateOperation[]): void {
     if (confirming) resetting = true;
   }
   queue.push(...ops);
-  if (__ENG_BACKUP__ && conflicted) return;
-  if (__ENG_BACKUP__ && resetCanceled) saveStatus.set({ state: 'saving', resetCanceled: true });
+  if (conflicted) return;
+  if (resetCanceled) saveStatus.set({ state: 'saving', resetCanceled: true });
   else saveStatus.set({ state: 'saving' });
 
   if (__ENG_BACKUP__ && held) return;
@@ -138,7 +138,7 @@ function flush(): Promise<void> {
 }
 
 async function commitQueue(): Promise<void> {
-  if (__ENG_BACKUP__ && conflicted) return;
+  if (conflicted) return;
   while (storage && queue.length) {
     const batch = queue;
     queue = [];
@@ -148,23 +148,19 @@ async function commitQueue(): Promise<void> {
     } catch (error) {
       // Keep the failed operations first, so a retry replays them in order.
       queue = [...batch, ...queue];
-      if (__ENG_BACKUP__) {
-        resetting = false;
-        if ((error as { kind?: unknown } | null)?.kind === 'conflict') {
-          conflicted = true;
-          saveStatus.set({ state: 'error', conflict: true, message: (error as Error).message });
-          return;
-        }
+      resetting = false;
+      if ((error as { kind?: unknown } | null)?.kind === 'conflict') {
+        conflicted = true;
+        saveStatus.set({ state: 'error', conflict: true, message: (error as Error).message });
+        return;
       }
       saveStatus.set({ state: 'error', message: error instanceof Error ? error.message : String(error) });
       return;
     }
-    if (__ENG_BACKUP__) {
-      for (const op of batch) {
-        if (op.type !== 'reset') continue;
-        resetting = false;
-        op.committed();
-      }
+    for (const op of batch) {
+      if (op.type !== 'reset') continue;
+      resetting = false;
+      op.committed();
     }
   }
 
@@ -175,8 +171,8 @@ async function commitQueue(): Promise<void> {
 export function retrySave(): Promise<void> {
   if (!storage || !queue.length) return Promise.resolve();
   if (__ENG_BACKUP__ && held) return Promise.resolve();
-  if (__ENG_BACKUP__ && conflicted) return Promise.resolve();
-  if (__ENG_BACKUP__) resetting = queue.some(op => op.type === 'reset');
+  if (conflicted) return Promise.resolve();
+  resetting = queue.some(op => op.type === 'reset');
   saveStatus.set({ state: 'saving' });
   return flush();
 }

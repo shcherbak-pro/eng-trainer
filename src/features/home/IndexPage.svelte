@@ -4,7 +4,7 @@
   import type { ContentCatalog } from '../../content/catalog';
   import type { IrregularVerb, Phrase, TrainingBlock, WordExample, WordIndexItem } from '../../content/types';
   import { pageForBlock } from '../../app/navigation';
-  import { hiddenItemsInactive, isHidden, progress } from '../../state/progress';
+  import { isHidden, progress } from '../../state/progress';
   import { settings } from '../../state/settings';
   import { viewState } from '../../state/viewState';
   import EntryExamples from '../../shared/entries/EntryExamples.svelte';
@@ -164,8 +164,7 @@
 
     // Apply visibility after the existing fallback so an all-hidden pass
     // cannot pull hidden items or items from outside that pass back in.
-    if (hiddenItemsInactive) return candidates.filter(item => !isHidden($progress, item.focusKind, item.focusId));
-    return candidates;
+    return candidates.filter(item => !isHidden($progress, item.focusKind, item.focusId));
   }
 
   function getPoolSignature(items: DailyItem[]): string {
@@ -199,15 +198,12 @@
   $: nextDailyPoolSignature = getPoolSignature(dailyCandidates);
   $: dailyItem = dailyCandidates.find((item) => item.key === dailyItemKey) ?? dailyCandidates[0] ?? null;
 
-  // The daily panel is the last panel on Home. Keep the shared v2 empty
-  // state static and explain how to bring hidden items back in v3.
-  if (hiddenItemsInactive) {
-    afterUpdate(() => {
-      if (dailyItem || !$settings.indexDailyExpanded) return;
-      const hint = document.querySelector('.home > .expansion-panel:last-child .empty-state p');
-      if (hint) hint.textContent = 'Choose another Learn Pass, or open a list, select Show hidden and use Show on an item to practice it again.';
-    });
-  }
+  // The daily panel is the last panel on Home.
+  afterUpdate(() => {
+    if (dailyItem || !$settings.indexDailyExpanded) return;
+    const hint = document.querySelector('.home > .expansion-panel:last-child .empty-state p');
+    if (hint) hint.textContent = 'Choose another Learn Pass, or open a list, select Show hidden and use Show on an item to practice it again.';
+  });
 
   $: if ($viewState.indexPage !== currentPage) {
     viewState.setIndexPage(currentPage);

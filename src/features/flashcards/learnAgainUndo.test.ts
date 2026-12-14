@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCatalog } from '../../content/catalog';
 import type { Materials } from '../../content/types';
 import { readDatabase, resetDatabase, seedDatabase } from '../../test/database';
-import { describeExperimental } from '../../test/product';
+import { itStable } from '../../test/product';
 
 /**
  * "Learn again" and its Undo with the production page, message region and Settings
@@ -150,7 +150,19 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describeExperimental('Hidden deck eligibility', () => {
+describe('Hidden deck eligibility', () => {
+  itStable('rejects Keep learning when the linked word becomes hidden during exit', async () => {
+    const page = await openPage();
+    page.button('Keep learning').click();
+    page.state.progress.hideItem('word', 'w1');
+    page.flush();
+    const before = await page.saved();
+    vi.advanceTimersByTime(EXIT_MS);
+    await page.settle();
+    expect(page.progress().flashcardSessions, 'ineligible deck advance').toEqual({});
+    expect(await page.saved()).toEqual(before);
+  });
+
   it.each(['phrase', 'word'] as const)('rejects a pending answer when its %s becomes hidden', async kind => {
     const page = await openPage();
     expect(page.frontText()).toBe('Good morning');
@@ -298,8 +310,10 @@ describe('Learn again Undo validity (F1)', () => {
   it('after a storage failure, retrying saves the newer answer and never the stale Undo', async () => {
     await seedDatabase({ progress: { learnedPhrases: ['p1'] }, flashcardSessions: { all: { order: ['p1', 'p2', 'p3'], index: 0 } } });
     const page = await openPage();
-    const { openStorage } = await import('../../storage/database');
-    const storage = await openStorage();
+    const { guardState, openStorage } = await import('../../storage/database');
+    // A queued card condition must pass through the same adapter as a live tab.
+    const storage = guardState(await openStorage());
+    await storage.readAll();
     let failing = true;
     page.persistence.connectStorage({
       ...storage,

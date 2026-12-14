@@ -206,7 +206,7 @@ Other Rollup options, such as `rollupOptions.treeshake` or `rollupOptions.extern
 
 What this covers, and what it does not:
 
-- It was read and tested against **Vite 6.4.3** with **Rollup 4.63.1**, the versions in `package-lock.json`. A test pins both numbers. After an update, read `getResolvedOutDirs`, `prepareOutDir` and `emptyDir` in Vite again, run the tests, then change the numbers.
+- It was read and tested against **Vite 6.4.6** with **Rollup 4.63.1**, the versions in `package-lock.json`. A test pins both numbers. Before changing a pin, review `getResolvedOutDirs`, `resolveEmptyOutDir`, `prepareOutDir` and `emptyDir` in Vite and `validateOutputBundleFileNames` in Rollup. Run the real builds in `scripts/build-destinations.test.mjs` with the old pins first. Only the version check should fail.
 - Other file names inside a build, for example the name of a chunk, come from Rollup and are not checked here. Rollup 4.63.1 refuses a name that leads out of the output folder. It judges the text of the name only, which is enough once the folder is empty (rules 3 and 6). A test pins this behaviour.
 - Folder names are resolved from Vite's `root`, as Vite resolves them. The products and the checks build with the repository as `root`.
 - Vite loads `vite.config.ts` before the check can run. For that it writes a temporary module into `node_modules/.vite-temp/` and removes it. The check does not prevent that write, or a write that a plugin makes by itself.

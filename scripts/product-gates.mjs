@@ -5,9 +5,8 @@
 // upload; scripts/check-negative.mjs proves on deliberately broken copies that each
 // gate fails when it should.
 //
-// The released-site lock is the list of files that ENG-V2-03 released. Work on the
-// experimental product must pass it unchanged. It is never updated to make such work
-// pass: a real change of the stable product is a separate, approved stable release.
+// The selected release pins stable output. The independent ENG-V2-03 lock is frozen.
+// Only a separately reviewed stable release may change the selection.
 //
 // A published experimental route (ENG-V3-PREVIEW-01) adds two things below its own path,
 // and the gates know both exactly: the files of the experimental build, and the declared
@@ -17,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { assembleMaterials } from '../src/content/packFormat.js';
 import { jsonText } from './content-build.mjs';
 import { buildProductContent } from './product-content.mjs';
 import { MODEL_ASSETS_FOLDER, declaredModelAssets } from './model-assets.mjs';
@@ -26,8 +26,8 @@ import { listFiles } from './site-assembly.mjs';
 import { entryAssetUrls } from './site-checks.mjs';
 import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, repoRoot, routeOf, routeUrl } from './site-config.mjs';
 
-export const SITE_LOCK_FILE = 'scripts/locks/released-site.files.json';
-export const CATALOG_LOCK_FILE = 'src/test/fixtures/released-catalog-v2.lock.json';
+// Historical API for the original ENG-V2-03 equality test and archived evidence.
+export { SITE_LOCK_FILE, CATALOG_LOCK_FILE, readHistoricalLocks as readLocks } from './release-locks.mjs';
 
 /** Marker attribute of experimental-only screens. It must never reach the stable output. */
 export const EXPERIMENTAL_MARKER = 'data-experimental-feature';
@@ -146,17 +146,6 @@ export const OTHER_SITE_STORAGE_TOKENS = ['getDirectory', 'storageBuckets'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const isCode = (path) => /\.(?:html|js|mjs|css)$/.test(path);
 
-export function readLocks(root = repoRoot) {
-  const siteLock = JSON.parse(readFileSync(join(root, SITE_LOCK_FILE), 'utf8'));
-  const catalogLock = JSON.parse(readFileSync(join(root, CATALOG_LOCK_FILE), 'utf8'));
-  if (!Array.isArray(siteLock.files) || !siteLock.files.every((file) => typeof file.path === 'string' && Number.isInteger(file.bytes) && /^[0-9a-f]{64}$/.test(file.sha256))) {
-    throw new Error(`${SITE_LOCK_FILE}: every entry needs a path, a size and a SHA-256`);
-  }
-  if (new Set(siteLock.files.map((file) => file.path)).size !== siteLock.files.length) throw new Error(`${SITE_LOCK_FILE}: a path is listed twice`);
-  if (!/^[0-9a-f]{64}$/.test(catalogLock.manifestSha256) || !Array.isArray(catalogLock.packs)) throw new Error(`${CATALOG_LOCK_FILE}: malformed`);
-  return { siteLock, catalogLock };
-}
-
 /** Path, size and SHA-256 of every file below a folder, hidden files included. */
 export async function inventory(dir) {
   return (await listFiles(dir)).map((path) => {
@@ -260,6 +249,24 @@ function gateStableChunks({ stableDir, stableFiles }) {
   const referenced = entryAssetUrls(readFileSync(indexPath, 'utf8')).map((url) => url.split('/').pop()).sort();
   const built = [...scripts, ...stylesheets].map((path) => path.split('/').pop()).sort();
   if (referenced.join() !== built.join()) problems.push(`index.html names ${referenced.join(', ') || 'nothing'}, but the build has ${built.join(', ') || 'nothing'}`);
+  return problems;
+}
+
+// Ordered stable IDs and links, in the authenticated FINAL-02 inventory order.
+// Only parse the manifest and packs once their bytes match the catalog.
+function stableContentProblems(files, dir, catalogLock) {
+  const problems = contentProblems(files, dir, catalogLock);
+  if (problems.length) return problems;
+  const read = path => JSON.parse(readFileSync(join(dir, 'data', path)));
+  const material = assembleMaterials(read('manifest.json'), catalogLock.packs.map(pack => read(pack.url)));
+  const identities = {};
+  for (const key of ['blocks', 'phrases', 'wordIndex', 'irregularVerbs', 'topics', 'patterns', 'answers', 'drills']) {
+    const rows = material[key].map(item => [item.id ?? null, item.sourcePhraseId ?? null, item.blockId ?? null]);
+    identities[key] = { count: rows.length, sha256: sha256(JSON.stringify(rows)) };
+  }
+  if (sha256(JSON.stringify(identities)) !== '6e9dc7e07a144a2affb4e8abdb92d0a22b08fac224445d051ff2fbbe2e52bb12') {
+    problems.push('Stable learning identities or links changed');
+  }
   return problems;
 }
 
@@ -728,7 +735,7 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
   return [
     {
       id: 'released-site-lock',
-      title: `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone} (${siteLock.release.commit.slice(0, 7)}), exact paths, sizes and SHA-256${publishedExperimental ? `; below ${publishedExperimental.path} exactly the experimental build and its ${declaredModelAssets(pinned).length} declared model files` : ''}`,
+      title: `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone ?? siteLock.release}, exact paths, sizes and SHA-256${publishedExperimental ? `; below ${publishedExperimental.path} exactly the experimental build and its ${declaredModelAssets(pinned).length} declared model files` : ''}`,
       problems: gateReleasedSite({ site, siteFiles, siteDir: sitePath, experimentalFiles, siteLock, modelAssets: declaredModelAssets(pinned) })
     },
     { id: 'unpublished-routes', title: 'No file at the path of an unpublished route', problems: gateUnpublished({ site, siteFiles }) },
@@ -738,7 +745,7 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
       title: 'Stable product: no speech, model, Worker, remote-runtime, key-value storage, storage-manager, lock or experimental-product token',
       problems: scanTokens(stableDir, stableFiles, [...FEATURE_TOKENS, ...EXPERIMENTAL_TOKENS, ...STABLE_STORAGE_TOKENS, ...MODEL_STORAGE_TOKENS])
     },
-    { id: 'stable-content', title: `Stable product: released manifest and all ${catalogLock.packs.length} packs`, problems: contentProblems(stableFiles, stableDir, catalogLock) },
+    { id: 'stable-content', title: `Stable product: released manifest, all ${catalogLock.packs.length} packs and ordered identities`, problems: stableContentProblems(stableFiles, stableDir, catalogLock) },
     {
       id: 'experimental-content',
       title: `Experimental product: exact manifest and all ${experimentalCatalog.packs.length} packs from the validated v3 field-correction ledger`,

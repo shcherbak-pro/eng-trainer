@@ -323,7 +323,7 @@ describe('storage failures', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(transaction.mock.calls[0][1]).toBe('readwrite');
     expect([...(transaction.mock.calls[0][0] as string[])].sort()).toEqual(
-      isExperimental ? ['flashcardSessions', 'meta', 'progress'] : ['flashcardSessions', 'progress']
+      isExperimental ? ['flashcardSessions', 'meta', 'progress'] : ['flashcardSessions', 'learnPasses', 'progress', 'settings', 'userCollections', 'userEntries']
     );
   });
 

@@ -130,9 +130,8 @@
 
   function syncPageFromHash(): void {
     if (phase !== 'ready') return;
-    // A recovery from a backup is being written (experimental product only, ENG-V3-R1A-RC3). Until
-    // it has finished, the open screen stays open: the address is put back, and nothing else happens.
-    if (__ENG_BACKUP__ && stateHeld()) {
+    // Keep the current screen while reset or recovery is pending.
+    if (stateHeld()) {
       if (pageFromHash() !== activePage) history.replaceState(history.state, '', `#${activePage}`);
       return;
     }
@@ -142,7 +141,7 @@
   }
 
   function navigate(page: string): void {
-    if (__ENG_BACKUP__ && stateHeld()) return;
+    if (stateHeld()) return;
     window.location.hash = page;
     activePage = page;
     settings.setActivePage(page);

@@ -356,6 +356,9 @@ describeExperimental('experimental-v3: the Backup screen (ENG-V3-R1A)', () => {
     await waitFor(() => backupScreen(app) !== null, 'the Backup screen');
     app.flush();
     expect(heading(app)).toBe('Backup');
+    // The empty-profile hint is withheld while the initial page save is pending.
+    await app.saved();
+    app.flush();
     expect(text(backupScreen(app)!)).toContain('This version holds no learning data in this browser.');
     expect(backupScreen(app)!.querySelector('#backup-file')).not.toBeNull();
   });

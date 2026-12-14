@@ -97,7 +97,7 @@ describe('focused situation revelation after viewport-height changes (RC2)', () 
   let frames: Map<number, FrameRequestCallback>;
   let canceled: Set<number>;
   let nextFrame: number;
-  let observed: ReturnType<typeof vi.fn>;
+  let observed: () => void;
   let scrollBy: ReturnType<typeof vi.spyOn>;
   let action: ReturnType<typeof revealFocusedChip>;
 
