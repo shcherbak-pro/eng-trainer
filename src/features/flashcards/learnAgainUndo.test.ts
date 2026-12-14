@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCatalog } from '../../content/catalog';
 import type { Materials } from '../../content/types';
 import { readDatabase, resetDatabase, seedDatabase } from '../../test/database';
+import { describeExperimental } from '../../test/product';
 
 /**
  * "Learn again" and its Undo with the production page, message region and Settings
@@ -149,6 +150,38 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+describeExperimental('Hidden deck eligibility', () => {
+  it.each(['phrase', 'word'] as const)('rejects a pending answer when its %s becomes hidden', async kind => {
+    const page = await openPage();
+    expect(page.frontText()).toBe('Good morning');
+    page.button('I know it').click();
+    page.state.progress.hideItem(kind, kind === 'word' ? 'w1' : 'p1');
+    page.flush();
+    const before = await page.saved();
+    vi.advanceTimersByTime(EXIT_MS);
+    await page.settle();
+    expect(page.progress().learnedPhrases, 'ineligible deck answer').toEqual([]);
+    expect(page.progress().flashcardSessions).toEqual({});
+    expect(await page.saved()).toEqual(before);
+    page.state.settings.setSpeechRepeatCount(20);
+    expect((await page.saved()).settings.speechRepeatCount).toBe(20);
+  });
+
+  it('refuses Learn again Undo when a linked word is hidden in this tab', async () => {
+    await seedDatabase({ progress: { learnedPhrases: ['p1'] } });
+    const page = await openPage();
+    await page.click('Review learned vocabulary (1)');
+    await page.click('Learn again');
+    page.state.progress.hideItem('word', 'w1');
+    const before = await page.saved();
+    await page.undoFromMessage();
+    expect(page.progress().learnedPhrases, 'ineligible deck Undo').toEqual([]);
+    expect(await page.saved()).toEqual(before);
+    page.state.settings.setSpeechRepeatCount(20);
+    expect((await page.saved()).settings.speechRepeatCount).toBe(20);
+  });
+});
+
 describe('Learn again Undo validity (F1)', () => {
   it('ordinary Learn again then Undo restores exactly the saved state, also after a reload', async () => {
     await seedDatabase({
@@ -228,6 +261,9 @@ describe('Learn again Undo validity (F1)', () => {
     page.settingsHost.querySelector<HTMLButtonElement>('.dialog .btn--danger')!.click();
     page.flush();
     await page.settle();
+    // Reset confirmation now follows the IndexedDB commit in v3.
+    await page.persistence.persistenceSettled();
+    page.flush();
     // Settings replaced the visible message: no Undo is offered any more.
     expect(get(page.toast.toast)?.message).toBe('Learning progress was reset.');
     expect(page.undoButton()).toBeNull();

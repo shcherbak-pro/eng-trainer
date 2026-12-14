@@ -78,8 +78,10 @@ async function readDatabaseSource(product: DatabaseProduct): Promise<DatabaseSec
 async function ownSource(): Promise<DatabaseSection | null> {
   // Changes that are on their way to the database belong to the backup. Wait for them.
   await persistenceSettled();
-  if (get(saveStatus).state === 'error') {
-    throw new BackupError('unavailable', 'Some of your latest changes are not saved yet. Use "Try again" in the message about saving, then make the backup again.', { product: EXPERIMENTAL_PRODUCT });
+  const status = get(saveStatus);
+  if (status.state === 'error') {
+    const advice = status.conflict ? status.message : 'Use “Try saving again” in the message about saving, then make the backup again.';
+    throw new BackupError('unavailable', 'Some of your latest changes are not saved yet. ' + advice, { product: EXPERIMENTAL_PRODUCT });
   }
   return readDatabaseSource(EXPERIMENTAL_PRODUCT);
 }

@@ -2,6 +2,16 @@
 
 ShcherbakPro English Trainer is a responsive learning app for English speaking assessment preparation and practical workplace English.
 
+## Start here
+
+[Open stable v2](https://shcherbak-pro.github.io/eng-trainer/) for your existing v2 library. [Try the v3 preview](https://shcherbak-pro.github.io/eng-trainer/v3/) in a separate browser profile. Each version has its own progress and collections. A fresh-looking v3 library does not mean that v2 progress is gone. Reopen v2 in the original browser profile.
+
+1. Pick a topic on **Home**. Find a phrase in **Library**, listen, then save it to **Focus** or practise it in **Flashcards**.
+2. In v3, open **More → Backup**. Make and keep a complete backup outside the browser before installing the optional speech model. Use one learning tab at a time.
+3. Open **Practice → Pronunciation**. Start with **Listen**, then choose **Echo** for recognized words or **Shadowing** to speak along with a local voice. On a full phrase in Echo, open **Your recording → Intonation** to explore pitch.
+
+Read the [v3 first-use and recovery guide](docs/release/V3-GUIDE.md) and [candidate release notes](docs/release/V3-NOTES.md). The preview remains experimental. Ordinary-profile release and the change of default version are pending approval.
+
 ## What the app helps you practice
 
 - speaking answer patterns and ready-made answer structures
@@ -16,7 +26,7 @@ ShcherbakPro English Trainer is a responsive learning app for English speaking a
 
 ## Finding your way
 
-The app has five main destinations. On phones they form the bar at the bottom of the screen; on wide screens they are in the side navigation.
+The app has five main destinations. They appear in the bottom bar on phones and in the side navigation on wide screens. The table describes stable v2. The v3 preview adds **Pronunciation** under **Practice** and **Backup** under **More**.
 
 | Destination | Screens (address) |
 |---|---|
@@ -67,7 +77,7 @@ Imported content is saved locally in IndexedDB and joins the existing search, Ph
 
 Removing a collection retains its progress under the original IDs, so importing the same native JSON restores it. Export a content backup before removing a collection; JSON exports do not contain learning progress. Reset progress does not remove vocabulary collections. See [the format, migration and deletion policy](docs/architecture/USER-COLLECTIONS.md).
 
-## Personal progress
+## Personal progress in v2
 
 Learning state is saved in the browser, in the IndexedDB database `eng-trainer-v2`. This includes learned and hidden items, the Focus List, Learn Passes and the selected pass, flashcard progress, the theme, speech repeats, list filters, page sizes, and expanded panels.
 
@@ -75,9 +85,9 @@ Search text, the current page of a list, and the current practice prompt are not
 
 If the browser cannot save a change, the app shows a notice with a **Try saving again** button. If another eng-trainer tab keeps an older version of the saved data open, the app explains how to close it, keeps waiting, and opens by itself once the other tab is closed; **Check again** never starts a competing attempt, and **Continue without saving** stays in effect even if the other tab closes later. If the saved progress cannot be opened at all, the app stops and offers to try again or to continue without saving.
 
-The theme is saved in IndexedDB like the other preferences, so it is applied once the app has read its settings. Until then the system theme is shown; colour transitions are switched on only after that, so the change is not animated. The app uses no `localStorage` and no cookies.
+The theme is saved in IndexedDB like the other preferences, so it is applied once the app has read its settings. Until then the system theme is shown; colour transitions are switched on only after that, so the change is not animated. v2 uses no `localStorage` and no cookies. v3 uses separate local preferences for the Pronunciation panels.
 
-## Two versions
+## Released versions and preview
 
 | Version | Address | Source | Storage |
 |---|---|---|---|
@@ -86,7 +96,7 @@ The theme is saved in IndexedDB like the other preferences, so it is applied onc
 
 The two versions are separate applications. They do not share code, data files, or progress. v2 starts with empty progress and does not read v1 data. v2 links to v1 from the side navigation on wide screens, from **More** on phones, and from **Settings**.
 
-An experimental third version, v3, is built from the same source tree as v2. It is published as a **test preview** at https://shcherbak-pro.github.io/eng-trainer/v3/. The address is public, and neither v2 nor v1 links to it. It has its own database (`eng-trainer-v3`) and two screens of its own: a prototype of pronunciation practice, and backup and recovery. See [Test preview of v3](#test-preview-of-v3) and [Products and routes](#products-and-routes).
+An experimental third version, v3, is built from the same source tree as v2. It is published as a **test preview** at https://shcherbak-pro.github.io/eng-trainer/v3/. The address is public, and neither v2 nor v1 links to it. It has its own database (`eng-trainer-v3`) and two screens of its own: Pronunciation and Backup. See [Test preview of v3](#test-preview-of-v3) and [Products and routes](#products-and-routes).
 
 ## Fonts and icons
 
@@ -130,7 +140,7 @@ The source tree in the repository root builds two products. The product is chose
 | Product | Published at | Database | Notes |
 |---|---|---|---|
 | `stable-v2` | `/eng-trainer/` | `eng-trainer-v2` | The released v2. Every command above builds and tests this product. |
-| `experimental-v3` | `/eng-trainer/v3/`, as a test preview | `eng-trainer-v3` | Same code and content, its own database, and two screens of its own. **Pronunciation** is a prototype: it records a phrase and shows what a speech recognizer in the browser heard. No scoring. No build contains a speech model: the assembly adds the pinned files below `v3/models/`. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
+| `experimental-v3` | `/eng-trainer/v3/`, as a test preview | `eng-trainer-v3` | Separate database and reviewed content corrections. **Pronunciation** includes local reference playback, Echo, Shadowing, listening and optional pitch visualization. No build contains a speech model: the assembly adds the pinned files below `v3/models/`. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
 | `legacy-v1` | `/eng-trainer/v1/` | `localStorage` | The frozen project in `v1/`. |
 
 ```bash
@@ -163,10 +173,10 @@ The experimental product is published at https://shcherbak-pro.github.io/eng-tra
 - **First use.** The screen opens with an "Experimental v3" notice and with guidance: use a separate browser profile for the first tests, save a backup file first where a profile holds learning data that matters, the size of the download (46.8 MB with the runtime), the microphone, the tested browsers, the known limits, and where to report a problem ([issues](https://github.com/shcherbak-pro/eng-trainer/issues)).
 - **Tested**: the first-use flow in Chromium 159 and Firefox 159 on a Windows 11 desktop, in new browser profiles and with synthetic speech. Safari and phones are not tested.
 - **Not a pronunciation score.** A result is what the recognizer heard. It can be empty or wrong for correct speech. The accepted limits of speech input and the open observation after a reload are unchanged: see [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md) and [Model storage safety](docs/architecture/MODEL-STORAGE-SAFETY.md#open-observation-a-recording-after-a-reload).
-- **Taking it down.** Taking it down is one reviewed change: revert the commit that published it. That restores `"publish": false` together with the checks that were written for an unpublished route, and the gates then refuse a site that holds any file below `v3/`. Changing the flag alone is not enough: the tests and the negative checks are written for the committed value and stop the workflow until they are changed with it.
+- **Rollback.** Prefer a forward correction. Any fallback must preserve the v3 database, including saved reference voice and rate, and support backup, recovery and reset. Keep access to the compatible preview. A route change requires its own approval and complete verification.
 - **Every deployment needs the model hub.** The workflow downloads the model before it assembles the site, also for a change of the stable version only. A failed request is tried again a few times; when the hub cannot be reached, or a file is not the pinned one, nothing is published and the site stays as it was.
 
-Recognition runs on the device. Nothing is scored, stored or sent. How it works, its network boundary and what is still open are in [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md).
+Pronunciation recognition runs on the device. The page holds one temporary recording for playback. It stores no learner audio or transcript and sends neither to a server. Progress, settings and layout choices can persist. How it works, its network boundary and what is still open are in [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md).
 
 A recording is prepared before it is recognized: a constant offset is removed, and the silence before and after the speech is cut away. The recognizer's model gives no words when the speech begins later than about a second. The screen names the microphone that is recorded, lets the learner choose one and never takes another one in its place, and shows the input level while recording. After a recording it tells apart: no speech found, no words recognized, a technical failure, and a text. None of these is a result about pronunciation. See [Speech input](docs/architecture/PRONUNCIATION-PROTOTYPE.md#speech-input-eng-v3-02a-r2).
 

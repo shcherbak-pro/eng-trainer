@@ -20,6 +20,11 @@ type Operation = {
 
 export type SelfListening = ReturnType<typeof createSelfListening>;
 
+export const PLAYBACK_MESSAGES = {
+  voice: 'Playback failed: the local reference voice could not play. Check Reference voice and speed, then try again. You can try “Play your recording” separately.',
+  output: 'Playback failed: audio output could not start or was interrupted. Check your speakers or headset, then try again.'
+} as const;
+
 /** One page owns one private capture. Only duration, control state and
  * an explicitly requested phrase contour reach the UI.
  * Each click owns a distinct operation, including while resume or speech is pending. */
@@ -112,8 +117,9 @@ export function createSelfListening(
     status.update(current => ({ ...current, pitch }));
   }
 
-  function fail(job: Operation) {
-    if (job === active) stop('Playback failed. Check your audio output and local voice, then try again.');
+  // Says whether the voice or the audio output failed (ENG-V3-FINAL-F01). Stopping is unchanged.
+  function fail(job: Operation, cause: keyof typeof PLAYBACK_MESSAGES) {
+    if (job === active) stop(PLAYBACK_MESSAGES[cause]);
   }
 
   function startIfReady(job: Operation) {
@@ -121,7 +127,7 @@ export function createSelfListening(
     if (!allowed() || !pcm) return stop();
     const context = job.context!;
     try {
-      if (context.state !== 'running') return fail(job);
+      if (context.state !== 'running') return fail(job, 'output');
       const buffer = context.createBuffer(1, pcm.length, SAMPLE_RATE);
       buffer.getChannelData(0).set(pcm);
       const source = job.source = context.createBufferSource();
@@ -129,7 +135,7 @@ export function createSelfListening(
       source.onended = () => { if (active === job) stop(); };
       source.connect(context.destination);
       source.start();
-    } catch { fail(job); }
+    } catch { fail(job, 'output'); }
   }
 
   function play(mode: Mode, text: string) {
@@ -139,33 +145,35 @@ export function createSelfListening(
     const job: Operation = { ready: false, waitingForVoice: mode !== 'recording' };
     active = job;
     publish();
+    let cause: keyof typeof PLAYBACK_MESSAGES = 'output';
     try {
       if (mode !== 'reference') {
         // Request output in the click handler, even if the reference must finish first.
         // No samples are copied into Web Audio until both conditions hold.
         const context = job.context = openContext();
         context.onstatechange = () => {
-          if (job.ready && context.state !== 'running') fail(job);
+          if (job.ready && context.state !== 'running') fail(job, 'output');
         };
         void context.resume().then(() => {
           if (job !== active) return;
-          if (context.state !== 'running') return fail(job);
+          if (context.state !== 'running') return fail(job, 'output');
           job.ready = true;
           startIfReady(job);
-        }, () => fail(job));
+        }, () => fail(job, 'output'));
       }
       if (job.waitingForVoice) {
+        cause = 'voice';
         const started = voice.speak(text, result => {
           if (active !== job || !job.waitingForVoice) return;
           job.waitingForVoice = false;
-          if (result === 'failed') return fail(job);
+          if (result === 'failed') return fail(job, 'voice');
           if (result !== 'ended' || mode === 'reference') return stop();
           publish();
           startIfReady(job);
         });
-        if (!started) fail(job);
+        if (!started) fail(job, 'voice');
       }
-    } catch { fail(job); }
+    } catch { fail(job, cause); }
   }
 
   // Every existing lesson receives the same reference service through this guard.

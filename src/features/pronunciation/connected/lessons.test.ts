@@ -24,6 +24,8 @@ describeExperimental('Connected Speech inventory', () => {
       ['coffee', 'Combined', 'Would you|grab a', 'linking|blend', 'Would you · grab a']
     ]);
     expect(new Set(CONNECTED_LESSONS.map(l => l.source.entryId)).size).toBe(10);
+    expect(CONNECTED_LESSONS.find(l => l.id === 'closing')?.question)
+      .toContain('the s in “next” and the first s in “steps”');
   });
 
   it.each(CONNECTED_LESSONS)('resolves $id as one verified whole phrase with Ukrainian text and separate cues', async lesson => {

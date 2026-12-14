@@ -219,6 +219,44 @@ describeExperimental('Backup screen: making a backup file', () => {
 });
 
 describeExperimental('Backup screen: recovering this version from a backup file', () => {
+  it('reports an orphan in the raw destination and export even when the app displays Default', async () => {
+    const content = await backupThenLoss();
+    await seedExperimental({ progress: { selectedLearnPassId: 'missing' } });
+    const before = await snapshot(V3_NAME);
+    const screen = await openScreen();
+    expect(screen.root.querySelector('[data-backup-empty-profile]')).toBeNull();
+    await choose(screen, 'valid.json', content);
+    expect(destination(screen, V3)).toBe('occupied');
+    expect(text(section(screen, V3))).toMatch(/missing Learn Pass/i);
+    expect(text(section(screen, V3))).toMatch(/browser profile.*verified external backup/i);
+    expect(text(section(screen, V3))).not.toMatch(/reset learning|remove your collections|clear data/i);
+    expect(recoverButton(screen, V3)).toBeNull();
+    await makeBackup(screen);
+    expect(text(source(screen, V3))).toMatch(/missing Learn Pass/i);
+    expect(await snapshot(V3_NAME)).toEqual(before);
+  });
+
+  it('distinguishes a saved conflict from a transient failure in export and recovery', async () => {
+    const content = await backupThenLoss();
+    const screen = await openScreen();
+    await seedExperimental({ settings: { speechRepeatCount: 20 } });
+    const before = await snapshot(V3_NAME);
+    screen.state.settings.setSpeechRepeatCount(50);
+    await screen.persistence.persistenceSettled();
+    await makeBackup(screen);
+    expect(page(screen).dataset.exportPhase).toBe('blocked');
+    await choose(screen, 'valid.json', content);
+    recover(screen, V3);
+    click(screen, 'confirm-recover');
+    await waitFor(() => { screen.flush(); return !!screen.root.querySelector('[data-backup-outcome="error"]'); }, 'refusal');
+    for (const message of [text(source(screen, V3)), text(screen.root.querySelector('[data-backup-outcome]'))]) {
+      expect(message).toMatch(/another tab.*unsaved.*finish.*close.*reload.*reapply/i);
+      expect(message).not.toMatch(/try (saving )?again/i);
+    }
+    expect(action(screen, 'retry')).toBeNull();
+    expect(await snapshot(V3_NAME)).toEqual(before);
+  });
+
   it('says on an empty profile that the data may have been removed, and that the application cannot tell', async () => {
     const screen = await openScreen();
     expect(text(screen.root.querySelector('[data-backup-empty-profile]'))).toBe('This version holds no learning data in this browser. If you had data here before, the browser may have removed it. The application cannot tell. You can recover it from a backup file.');
@@ -407,7 +445,8 @@ describeExperimental('Backup screen: recovering this version from a backup file'
 
     expect(destination(screen, V3)).toBe('occupied');
     expect(text(section(screen, V3))).toContain('Cannot be recovered now. This version already holds learning data in this browser: 1 learned, hidden or Focus item and 1 Learn pass. A recovery never overwrites data.');
-    expect(text(section(screen, V3))).toContain('make a backup of the present data first, then choose Reset learning progress in Settings and remove your collections');
+    expect(text(section(screen, V3))).toContain('Check the destination version, browser profile and verified external backup.');
+    expect(text(section(screen, V3))).not.toMatch(/reset learning|remove your collections|clear data/i);
     expect(recoverButton(screen, V3)).toBeNull();
     expect(await snapshot(V3_NAME)).toEqual(before);
   });
@@ -593,7 +632,8 @@ describeExperimental('Backup screen: recovering the stable version and the previ
 
     expect(destination(screen, V2)).toBe('occupied');
     expect(text(section(screen, V2))).toContain('Cannot be recovered now. The stable version already holds learning data in this browser: 1 learned, hidden or Focus item. A recovery never overwrites data.');
-    expect(text(section(screen, V2))).toContain('then open the stable version, choose Reset learning progress in Settings and remove your collections');
+    expect(text(section(screen, V2))).toContain('Check the destination version, browser profile and verified external backup.');
+    expect(text(section(screen, V2))).not.toMatch(/reset learning|remove your collections|clear data/i);
     expect(recoverButton(screen, V2)).toBeNull();
     expect(section(screen, V2)!.querySelector('[data-backup-action="check-again"]')).not.toBeNull();
     expect(section(screen, V2)!.querySelector('[data-backup-open-first]')).toBeNull();
@@ -755,7 +795,8 @@ describeExperimental('Backup screen: recovering the stable version and the previ
 
     expect(destination(screen, V1)).toBe('occupied');
     expect(text(section(screen, V1))).toContain('Cannot be recovered now. The previous version (v1) already holds learning data in this browser: 5 learned, hidden or Focus items, 1 Learn pass and 1 flashcard deck with a saved place. A recovery never overwrites data.');
-    expect(text(section(screen, V1))).toContain('then open the previous version and choose Reset progress');
+    expect(text(section(screen, V1))).toContain('Check the destination version, browser profile and verified external backup.');
+    expect(text(section(screen, V1))).not.toMatch(/reset progress|remove your collections|clear data/i);
     expect(recoverButton(screen, V1)).toBeNull();
     expect(window.localStorage.getItem(V1_STATE_KEY)).toBe(used);
   });
@@ -1185,7 +1226,7 @@ describeExperimental('Backup screen: the handover to a recovery of this version 
     await new Promise((resolve) => setTimeout(resolve, 60));
     await settled();
 
-    expect(transactions.mock.results.map((item) => item.value as IDBTransaction).filter((item) => item.mode === 'readwrite').map((item) => [...item.objectStoreNames])).toEqual([['progress']]);
+    expect(transactions.mock.results.map((item) => item.value as IDBTransaction).filter((item) => item.mode === 'readwrite').map((item) => [...item.objectStoreNames])).toEqual([['meta', 'progress']]);
     vi.restoreAllMocks();
     expect(screen.state.stateHeld()).toBe(false);
     expect(get(screen.state.progress).learnedPhrases).toEqual(['phrase-learned-on-another-screen']);

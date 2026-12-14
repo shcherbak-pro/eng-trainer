@@ -761,25 +761,33 @@ describeExperimental('what the model cache holds, and an installer that asks for
 
   it('holds the lock while it installs: a second installation is refused and does not disturb the first', async () => {
     const locks = fakeLocks();
+    const arrived = gate();
     const held = gate();
     const first = install(server(async (_url, id) => {
-      if (id === 'model/weights.bin') await held.promise;
+      if (id === 'model/weights.bin') {
+        arrived.open();
+        await held.promise;
+      }
       return undefined;
     }), { locks });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(locks.held()).toEqual([MODEL_LOCK_NAME]);
-    expect(staged()).toHaveLength(1);
+    try {
+      // Inspect the real interleaving, even on a busy worker. The first file
+      // must be staged and the second request must still be holding the lock.
+      await Promise.race([arrived.promise, first]);
+      expect(locks.held()).toEqual([MODEL_LOCK_NAME]);
+      expect(staged()).toHaveLength(1);
 
-    const requestsBefore = requested.length;
-    const second = await failure(install(server(), { locks }));
-    expect(second.reason).toBe('busy');
-    expect(second.message).toContain('This request changed nothing.');
-    // The refused installation requested nothing and removed nothing of the running one.
-    expect(requested).toHaveLength(requestsBefore);
-    expect(staged()).toHaveLength(1);
-
-    held.open();
-    await first;
+      const requestsBefore = requested.length;
+      const second = await failure(install(server(), { locks }));
+      expect(second.reason).toBe('busy');
+      expect(second.message).toContain('This request changed nothing.');
+      // The refused installation requested nothing and removed nothing of the running one.
+      expect(requested).toHaveLength(requestsBefore);
+      expect(staged()).toHaveLength(1);
+    } finally {
+      held.open();
+      await first;
+    }
     expect(await store().isInstalled()).toBe(true);
     expect(locks.held()).toEqual([]);
   });

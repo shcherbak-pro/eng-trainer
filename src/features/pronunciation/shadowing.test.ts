@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { describeExperimental } from '../../test/product';
-import { CaptureError, type Capture, type CaptureOptions, type Recorder } from './capture/capture';
+import { CaptureError, CHOSEN_UNAVAILABLE, type Capture, type CaptureOptions, type Recorder } from './capture/capture';
 import type { ReferenceSpeech } from './referenceSpeech';
 import { createSelfListening } from './selfListening';
-import { createShadowing } from './shadowing';
+import { createShadowing, SHADOW_MESSAGES } from './shadowing';
 
 const delay = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 function deferred<T>() {
@@ -101,6 +101,76 @@ describeExperimental('Shadowing attempt ownership', () => {
     x.empty();
   });
 
+  // ENG-V3-FINAL-F02: the owner saw one message for every cause. Each cause now has its own,
+  // and each still cancels the attempt, releases the microphone and keeps no clip.
+  it.each([
+    ['muted when acquired', 'mutedAtStart'],
+    ['mute event', 'muted'],
+    ['muted, seen by the watchdog', 'muted'],
+    ['track ended', 'ended'],
+    ['track not live', 'ended'],
+    ['exercise changed', 'changed'],
+    ['another device', 'chosen'],
+    ['Stop does not finish', 'finishing'],
+    ['invalid samples at Stop', 'unusable'],
+    ['exercise changed during Stop', 'changed']
+  ] as const)('names the cause: %s', async (cause, key) => {
+    const x = setup();
+    const early = cause === 'muted when acquired' || cause === 'another device';
+    if (cause === 'muted when acquired') Object.assign(x.track, { muted: true });
+    if (cause === 'another device') x.track.getSettings = () => ({ deviceId: 'other' });
+    await x.shadow.prepare();
+    await x.start();
+    if (!early) { await x.feed(); x.speakNow(); }
+    if (cause === 'mute event') x.track.onmute!.call(x.track, new Event('mute'));
+    if (cause === 'muted, seen by the watchdog') { Object.assign(x.track, { muted: true }); await x.feed(); }
+    if (cause === 'track ended') x.request.mock.calls[0][0].onLost();
+    if (cause === 'track not live') { Object.assign(x.track, { readyState: 'ended' }); await x.feed(); }
+    if (cause === 'exercise changed') { x.invalidate(); await x.feed(); }
+    if (cause === 'Stop does not finish') {
+      x.stop.mockImplementationOnce(() => new Promise<Float32Array>(() => {}));
+      void x.shadow.stop();
+      await delay(2000);
+    }
+    if (cause === 'invalid samples at Stop') { x.stop.mockResolvedValueOnce(Float32Array.of(0, Number.NaN)); await x.shadow.stop(); }
+    if (cause === 'exercise changed during Stop') { const saving = x.shadow.stop(); x.invalidate(); await saving; }
+    expect(get(x.shadow).error).toBe(key === 'chosen' ? CHOSEN_UNAVAILABLE : SHADOW_MESSAGES[key]);
+    expect(x.capture.cancel).toHaveBeenCalledOnce();
+    expect(x.request.mock.calls[0][0].signal?.aborted).toBe(true);
+    if (early) expect(x.speak).not.toHaveBeenCalled();
+    x.empty();
+  });
+
+  // ENG-V3-FINAL-F02: the owner saw the idle hint next to the error. The hint now waits for the next attempt.
+  it('hides the idle hint while a cause is shown', async () => {
+    const { mount, unmount, flushSync, tick } = await import('svelte');
+    const { default: Controls } = await import('./ShadowingControls.svelte');
+    const x = setup();
+    Object.assign(x.track, { muted: true });
+    await x.shadow.prepare();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const component = mount(Controls, { target: root, props: {
+      shadow: x.shadow, start: () => void x.start(), seconds: 0, preview: false, ready: true, hasRecording: false
+    } });
+    const hint = 'The reference starts when microphone input arrives.';
+    try {
+      flushSync();
+      expect(root.textContent).toContain(hint);
+      root.querySelector<HTMLButtonElement>('[data-action="start-shadowing"]')!.click();
+      await delay(0);
+      await tick();
+      expect(root.querySelector('[role="alert"]')?.textContent).toBe(SHADOW_MESSAGES.mutedAtStart);
+      expect(root.textContent).not.toContain(hint);
+      expect(x.capture.cancel).toHaveBeenCalledOnce();
+      x.empty();
+    } finally {
+      x.shadow.dispose();
+      await unmount(component);
+      root.remove();
+    }
+  });
+
   it('revokes ownership before synchronous speech cancellation calls back', async () => {
     const x = setup();
     await x.live();
@@ -132,7 +202,7 @@ describeExperimental('Shadowing attempt ownership', () => {
     expect(get(x.listening).seconds).toBe(1.5);
   });
 
-  it.each(['Escape', 'stall', 'focus elsewhere', 'hidden'])('handles controls and focus on %s', async cause => {
+  it.each(['Escape', 'stall', 'focus elsewhere', 'hidden', 'disabled'])('handles controls and focus on %s', async cause => {
     const { mount, unmount, flushSync, tick } = await import('svelte');
     const { default: Controls } = await import('./ShadowingControls.svelte');
     const x = setup();
@@ -140,8 +210,10 @@ describeExperimental('Shadowing attempt ownership', () => {
     const root = document.createElement('div');
     const other = document.createElement('button');
     document.body.append(root, other);
+    const { fromStore, writable } = await import('svelte/store');
+    const ready = fromStore(writable(true));
     const component = mount(Controls, { target: root, props: {
-      shadow: x.shadow, start: () => void x.start(), seconds: 0, preview: false, ready: true, hasRecording: false
+      shadow: x.shadow, start: () => void x.start(), seconds: 0, preview: false, get ready() { return ready.current; }, hasRecording: false
     } });
     const button = (name: string) => root.querySelector<HTMLButtonElement>('[data-action="' + name + '"]')!;
     try {
@@ -151,6 +223,7 @@ describeExperimental('Shadowing attempt ownership', () => {
       await delay(0);
       expect(document.activeElement).toBe(button('cancel'));
       if (cause === 'focus elsewhere') other.focus();
+      if (cause === 'disabled') ready.current = false;
       if (cause === 'hidden') vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
       if (cause === 'Escape') {
         await x.feed(); x.speakNow();
@@ -162,6 +235,10 @@ describeExperimental('Shadowing attempt ownership', () => {
       x.empty();
       if (cause !== 'Escape') expect(root.querySelector('[role="alert"]')?.textContent).toContain('stopped sending');
       if (cause === 'hidden') expect(document.activeElement).not.toBe(button('start-shadowing'));
+      else if (cause === 'disabled') {
+        expect(button('start-shadowing').disabled).toBe(true);
+        expect(document.activeElement).toBe(root.querySelector('[data-record-status]'));
+      }
       else expect(document.activeElement).toBe(cause === 'focus elsewhere' ? other : button('start-shadowing'));
     } finally {
       x.shadow.dispose();

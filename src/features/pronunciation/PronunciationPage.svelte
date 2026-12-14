@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterUpdate, onDestroy, onMount, setContext, tick } from 'svelte';
+  import { afterUpdate, beforeUpdate, onDestroy, onMount, setContext, tick } from 'svelte';
   import { writable } from 'svelte/store';
   import Disclosure from './Disclosure.svelte';
   import { expanded, layoutContext, layoutNames, layouts, type LayoutActivity } from './layoutPreferences';
@@ -295,13 +295,20 @@
     finishTransition(shadowing && pendingMethod === scope && phrasePractice && !restriction && !methodLocked);
   }
   function finishTransition(resume: boolean) {
+    if (!resume) return resetExercise();
     pendingMethod = null;
-    if (resume) rememberTarget();
-    else resetExercise();
+    rememberTarget();
+  }
+  function cancelContinuation(): void {
+    if (pendingMethod === 'rhythm') {
+      rhythmStage = 'listen';
+      guidanceHidden = false;
+    }
+    pendingMethod = null;
   }
   function resetExercise(): void {
     shadowing = false;
-    pendingMethod = null;
+    cancelContinuation();
     recordedFor = null;
     waitingForSilence = false;
     shadow.leave();
@@ -353,6 +360,20 @@
     const chosen = state.chosenMicrophone ?? '';
     if (microphoneSelect && microphoneSelect.value !== chosen) microphoneSelect.value = chosen;
   });
+  // Keep keyboard focus in Echo when a state change removes the focused button.
+  // Never pull it back from a learner who has moved to another control.
+  let echoActions: HTMLDivElement | undefined;
+  let previousControl: Element | null;
+  beforeUpdate(() => {
+    previousControl = echoActions?.contains(document.activeElement) ? document.activeElement : null;
+  });
+  afterUpdate(() => {
+    if (previousControl && !previousControl.isConnected && document.activeElement === document.body &&
+        document.visibilityState !== 'hidden' && echoActions?.isConnected) {
+      echoActions.querySelector<HTMLButtonElement>('[data-action="record"], [data-action="cancel"]')?.focus();
+    }
+  });
+
   $: echoBusy = state.phase === 'starting' || state.phase === 'recording' || state.phase === 'recognizing';
   $: busy = echoBusy || $shadow.busy;
   $: modelLoaded = state.phase === 'ready' || echoBusy;
@@ -460,7 +481,7 @@
 
   function hidePage(): void {
     shadowing = false;
-    pendingMethod = null;
+    cancelContinuation();
     shadow.leave();
     reference.stop();
     session.pageHidden();
@@ -680,7 +701,7 @@
           hasRecording={$listening.seconds !== null}
           ready={!methodLocked && !chosenMissing && !restriction && referenceState.availability === 'ready' && Boolean(referenceState.voice?.trim())} />
       {:else}
-      <div class="record-actions">
+      <div class="record-actions" bind:this={echoActions}>
         {#if state.phase === 'ready'}
           <Button variant="primary" size="lg" onClick={record} data-action="record">{state.outcome ? 'Record again' : 'Record'}</Button>
           <span class="muted">Recording stops by itself after {MAX_SECONDS} seconds.</span>

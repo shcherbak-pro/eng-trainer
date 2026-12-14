@@ -1,7 +1,8 @@
-import { openStorage, StorageAbortError, type OpenStorageOptions } from '../storage/database';
-import { changesHeld, connectStorage, disablePersistence, holdChanges, releaseChanges, type ChangeHold } from './persistence';
-import { progress, PROGRESS_KEYS, type ProgressState } from './progress';
-import { settings, SETTING_KEYS, type SettingKey } from './settings';
+import { openStorage, guardState, StorageAbortError, type OpenStorageOptions, type StoredRecords } from '../storage/database';
+import { changesHeld, connectStorage, disablePersistence, holdChanges, persistReset, queueCardVisibility, releaseChanges, saveStatus, type ChangeHold } from './persistence';
+import { progress, progressDefaults, PROGRESS_KEYS, type ProgressState } from './progress';
+import { settings, resettableDefaults, SETTING_KEYS, type SettingKey } from './settings';
+import { get } from 'svelte/store';
 import { viewState } from './viewState';
 import { connectCollections, disableCollections, holdCollections, readCollections } from '../collections/service';
 
@@ -20,6 +21,7 @@ import { connectCollections, disableCollections, holdCollections, readCollection
  */
 export async function initState(options: OpenStorageOptions = {}): Promise<void> {
   const storage = await openStorage(options);
+  if (__ENG_PRODUCT__ === 'experimental-v3') guardState(storage);
 
   try {
     const records = await storage.readAll();
@@ -66,12 +68,44 @@ export function stateHeld(): boolean {
   return changesHeld();
 }
 
+/** Recheck at the end of a swipe and on Undo. A peer can still change
+ * visibility, so eligible answers retain their in-transaction condition. */
+export function requireVisibleCard(id: string, wordIds: string[]): boolean {
+  const current = get(progress);
+  if (current.hiddenPhrases.includes(id) || wordIds.some(word => current.hiddenWords.includes(word))) return false;
+  return queueCardVisibility(id, wordIds);
+}
+
 /**
  * "Reset progress": clears the learning state and puts the preferences back to
- * their defaults (the theme is kept). Only records of the v2 database change,
- * and they change in one transaction. Imported collections are not touched.
+ * their defaults (the theme is kept). Imported collections are not touched.
+ * V3 queues a complete reset even if every local value looks like a default.
  */
+export function resetExperimentalState(onCommit?: () => void): void {
+  if (get(saveStatus).state === 'disabled') {
+    // A detached session can still reset in memory, but cannot report a commit.
+    progress.reset();
+    settings.reset();
+    viewState.reset();
+    return;
+  }
+  persistReset({
+    type: 'reset', progress: progressDefaults(), settings: resettableDefaults(),
+    committed() {
+      const empty: StoredRecords = {
+        progress: new Map(), learnPasses: new Map(), flashcardSessions: new Map(),
+        settings: new Map([['theme', get(settings).theme]]), userCollections: new Map(), userEntries: new Map()
+      };
+      progress.hydrate(empty);
+      settings.hydrate(empty);
+      viewState.reset();
+      onCommit?.();
+    }
+  });
+}
+
 export function resetAllState(): void {
+  if (__ENG_PRODUCT__ === 'experimental-v3') return resetExperimentalState();
   progress.reset();
   settings.reset();
   viewState.reset();

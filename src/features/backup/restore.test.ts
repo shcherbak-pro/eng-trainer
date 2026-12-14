@@ -170,7 +170,7 @@ describeExperimental('recovery: only into a destination without learning data', 
     ['a learned item', (stores) => { stores.progress = { learnedPhrases: ['phrase-kept'] }; }, '1 learned, hidden or Focus item'],
     ['a hidden word and a Focus item', (stores) => { stores.progress = { hiddenWords: ['word-kept'], favoriteBlocks: ['block-kept'], learnedPhrases: [] }; }, '2 learned, hidden or Focus items'],
     ['a Learn pass', (stores) => { stores.learnPasses = syntheticStores(2).learnPasses; }, '1 Learn pass'],
-    ['a selected Learn pass', (stores) => { stores.progress = { selectedLearnPassId: 'pass-kept' }; }, '1 other progress record'],
+    ['a selected Learn pass', (stores) => { stores.progress = { selectedLearnPassId: 'pass-kept' }; }, '1 saved selection for a missing Learn Pass'],
     ['a progress record of an unknown form', (stores) => { stores.progress = { learnedPhrases: 'phrase-kept' }; }, '1 other progress record'],
     ['a flashcard deck with a saved place', (stores) => { stores.flashcardSessions = { all: { order: ['phrase-kept'], index: 0 } }; }, '1 flashcard deck with a saved place'],
     ['an imported collection', (stores) => { stores.userCollections = syntheticStores(2).userCollections; stores.userEntries = syntheticStores(2).userEntries; }, '1 imported collection'],
@@ -699,7 +699,7 @@ describeExperimental('recovery: after the transaction has completed', () => {
 
     // Two read-write transactions, in this order: the queued save, then the recovery.
     const writing = writes.mock.results.map((result) => result.value as IDBTransaction).filter((transaction) => transaction.mode === 'readwrite');
-    expect(writing.map((transaction) => [...transaction.objectStoreNames])).toEqual([['settings'], [...Object.keys(recoveredStores())].sort()]);
+    expect(writing.map((transaction) => [...transaction.objectStoreNames])).toEqual([['meta', 'settings'], [...Object.keys(recoveredStores())].sort()]);
     vi.restoreAllMocks();
     expect((await snapshot(V3_NAME)).stores).toEqual(recoveredStores());
     expect(get(app.state.settings).theme).toBe('dark');
@@ -778,7 +778,7 @@ describeExperimental('recovery: after the transaction has completed', () => {
     const error = await refusal(app.restoreOwnSection(file));
 
     expect(error).toMatchObject({ code: 'not-empty' });
-    expect(error?.message).toBe('This version already holds learning data in this browser. A recovery never overwrites data, so nothing was changed.');
+    expect(error?.message).toBe('This version already holds learning data in this browser. A recovery never overwrites data, so nothing was changed. Saved here: 1 learned, hidden or Focus item. Check the destination version, browser profile and verified external backup.');
     expect(reload).not.toHaveBeenCalled();
     vi.restoreAllMocks();
     expect(await snapshot(V3_NAME)).toEqual(before);

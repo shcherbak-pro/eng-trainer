@@ -13,7 +13,7 @@ It describes what ENG-V3-01 implemented, and what ENG-V3-02 stage A, ENG-V3-R1A 
 |---|---|---|---|---|---|---|
 | `stable-v2` | `src/` | `/eng-trainer/` | yes | IndexedDB `eng-trainer-v2`, version 2, six stores | off | no |
 | `legacy-v1` | `v1/` (frozen project) | `/eng-trainer/v1/` | yes | `localStorage`, two records | — | — |
-| `experimental-v3` | `src/` | `/eng-trainer/v3/` | **no** | IndexedDB `eng-trainer-v3`, version 1, the same six stores plus `meta`; a model cache `eng-trainer-v3-models` only after a download on the local prototype server | on: a prototype screen | yes |
+| `experimental-v3` | `src/` | `/eng-trainer/v3/` | yes, preview | IndexedDB `eng-trainer-v3`, version 1, the same six stores plus `meta`, six optional layout records and a separate model cache `eng-trainer-v3-models` | on | yes |
 
 Product identity, database name and content never depend on `location.pathname`. Moving a product to another route changes addresses and nothing else.
 
@@ -22,7 +22,7 @@ Product identity, database name and content never depend on `location.pathname`.
 - the **Pronunciation** screen: a prototype that records a phrase and shows what a speech recognizer in the browser heard ([Pronunciation prototype](PRONUNCIATION-PROTOTYPE.md)). No build contains a speech model.
 - the **Backup** screen: one backup file with the saved data of all three products, and the recovery of each product from such a file ([Backup and recovery](BACKUP-AND-RECOVERY.md)).
 
-The product contains no scoring, migration or content change.
+The [current preview](../release/V3-GUIDE.md) has its own reviewed content corrections. There is no automatic scoring or data migration.
 
 ## Configuration
 
@@ -113,7 +113,7 @@ Two database names on one origin separate the data logically. They are not a sec
 
 - `stable-v2`: `content/catalog.json` and `content/packs/` are generated into `public/data/`, as before.
 - `experimental-v3`: the same released sources plus [`content/v3/overlay.json`](../../content/v3/overlay.json), generated into the product's own staged public folder, `.variant/experimental-v3/public/`. That folder is rebuilt from nothing on every run.
-- The overlay must be empty in ENG-V3-01: no blocks, no changes, no other file in `content/v3/`. Anything else stops the build. The experimental catalog is therefore the released one, byte for byte.
+- The initial ENG-V3-01 overlay was empty. The preview now uses a [validated correction ledger](CONTENT-QUALITY.md) while the stable catalog stays frozen.
 - The overlay names the manifest it was written for. If the released sources ever build another manifest, the experimental build stops.
 
 Details of the pack format are in [Built-in content packs](BUILT-IN-CONTENT.md).
@@ -125,7 +125,7 @@ npm run build       stable-v2        -> dist/
 npm run build:v1    legacy-v1        -> v1/dist/
 npm run build:v3    experimental-v3  -> dist-v3/
 
-npm run assemble        published routes -> site-dist/     the Pages artifact: v2 and v1 only
+npm run assemble        published routes -> site-dist/     the Pages artifact with v2, v1 and the v3 preview
 npm run assemble:test   every route      -> .site-test/    local checks only, never uploaded
 ```
 
@@ -235,7 +235,7 @@ What this covers, and what it does not:
 [`scripts/locks/released-site.files.json`](../../scripts/locks/released-site.files.json) lists every file of the site that ENG-V2-03 released: 28 files of v2 and 5 of v1.
 
 - **Where it comes from.** The file list, sizes and hashes are those of the Pages artifact that the release workflow built on Linux for commit `498705a`. They are not taken from a local build.
-- **Line endings.** The repository has no `.gitattributes`. A checkout with CRLF line endings builds eight files that differ from the release by carriage returns only. Such a build fails the lock, with a message that says why. CI builds from LF files.
+- **Line endings.** The repository pins line endings for selected files only. A checkout with CRLF line endings builds eight files that differ from the release by carriage returns only. Such a build fails the lock, with a message that says why. CI builds from LF files.
 - **Governance.**
   - Work on `experimental-v3` must pass the lock unchanged.
   - The lock is not updated to make a change pass.
@@ -273,7 +273,7 @@ promoted:  experimental-v3 at ""    legacy-v1 at "v1/"   stable-v2 at "v2/"
 
 - **Promoted.** Each product keeps its identity and database. The archived v2 gets a new entry page, script and stylesheet, because addresses are compiled in; its fonts, licences, icon and content stay byte-identical. v1 stays byte-identical.
 - **Rollback.** The committed arrangement, rebuilt, passes every gate again: all 33 released files exact, and below `v3/` the experimental build with its declared model files.
-- A promoted product offers no model download: the approved deployment is the address under `v3/`, and another address needs its own approval.
+- The promoted rehearsal omits model files. Loopback still offers a download. Production permission is restricted to the approved address under `v3/`. A new address needs its own approval.
 - A route change never moves data. Both databases stay where they are.
 
 Open for the real promotion, a later milestone: an approved archive lock for v2 under `v2/`, what happens to old `/eng-trainer/v3/` addresses, and whether the promoted product keeps `noindex`.
@@ -282,7 +282,7 @@ Open for the real promotion, a later milestone: an approved archive lock for v2 
 
 ENG-V3-02 stage A is a prototype for disposable browser profiles with made-up data. It contains no feedback, no history, no migration and no ledger. Three controls were named before it started:
 
-- **R1: durability for the whole origin (the Data Safety Gate). Both parts are implemented. The decision to install a model in an ordinary profile is open.** Browser storage of one origin shares one quota and one eviction exposure, so a separate database name protects nothing. Before any large model cache is used on a real profile, there must be a validated full backup, a recovery path that the user can actually use for v1, v2 and v3, and safe handling of capacity, eviction and downloads. Stage A has the atomic installer that this gate builds on, and keeps the model away from real profiles.
+- **R1 covers durability for the whole origin.** Both parts are implemented. The release decision for ordinary profiles remains open. Browser storage of one origin shares one quota and one eviction exposure, so a separate database name protects nothing. Before any large model cache is used on a real profile, there must be a validated full backup, a recovery path that the user can actually use for v1, v2 and v3, and safe handling of capacity, eviction and downloads. Stage A has the atomic installer that this gate builds on, and keeps the model away from real profiles.
   - **R1-A, backup and recovery: implemented** ([Backup and recovery](BACKUP-AND-RECOVERY.md)). A validated backup of all three products exists, and each product can be recovered from it into its own storage, where that holds no learning data.
   - **R1-B, capacity, the model cache and persistence: implemented** ([Model storage safety](MODEL-STORAGE-SAFETY.md)). A download needs room for the model and headroom for learning data, both by the browser's estimate, and a confirmation. Nothing is reserved: a later save can still be refused for lack of room. Loading a model never downloads one. The model cache is changed only under a browser lock, and not at all where the browser has none. An unfinished or damaged installation is never used. Removal deletes the model cache only. The browser is asked to keep the site's data only on request, and its answer is never shown as a backup.
   - **An ordinary profile: possible on the test preview, by the owner's decision (ENG-V3-PREVIEW-01).** A browser may remove a site's data whatever the application does, and the application cannot see whether a backup file exists. The download is offered on a loopback address and on the one approved deployment. There the screen recommends a separate browser profile for the first tests and a backup file first. The questions for anything beyond a test preview stay open ([Model storage safety](MODEL-STORAGE-SAFETY.md#backup-installation-and-eviction)).

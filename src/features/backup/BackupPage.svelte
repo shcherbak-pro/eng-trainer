@@ -20,6 +20,7 @@
   import { tick } from 'svelte';
   import { userVocabulary } from '../../collections/service';
   import { progress } from '../../state';
+  import { missingSelectedPass } from '../../state/progress';
   import { saveStatus } from '../../state/persistence';
   import { downloadFile } from '../../shared/download';
   import Button from '../../shared/ui/Button.svelte';
@@ -60,6 +61,7 @@
     if (summary.hidden) parts.push(count(summary.hidden, 'hidden item', 'hidden items'));
     if (summary.focus) parts.push(count(summary.focus, 'Focus item', 'Focus items'));
     if (summary.learnPasses) parts.push(count(summary.learnPasses, 'Learn pass', 'Learn passes'));
+    if (summary.missingPass) parts.push('1 saved selection for a missing Learn Pass');
     if (summary.flashcardDecks) parts.push(count(summary.flashcardDecks, 'flashcard deck with a saved place', 'flashcard decks with a saved place'));
     for (const collection of summary.collections) parts.push(`the collection “${collection.name}” (${count(collection.entries, 'entry', 'entries')})`);
     const preferences = summary.preferences ? count(summary.preferences, 'saved preference', 'saved preferences') : '';
@@ -179,7 +181,9 @@
 
   // What the running application holds, for the hint below. The recovery itself asks the database.
   $: holdsNothing =
-    $saveStatus.state !== 'disabled' &&
+    ($saveStatus.state === 'idle' || $saveStatus.state === 'saved') &&
+    !missingSelectedPass($progress) &&
+    (!found[EXPERIMENTAL_PRODUCT] || found[EXPERIMENTAL_PRODUCT]?.destination.state === 'empty') &&
     !$userVocabulary.collections.length &&
     !$progress.learnPasses.length &&
     !Object.keys($progress.flashcardSessions).length &&
@@ -197,12 +201,7 @@
     'invalid-record': 'This backup holds a record that cannot be accepted'
   };
 
-  /** How to make room for a recovery, per product. A backup of the present data comes first. */
-  const MAKE_ROOM: Record<ProductId, string> = {
-    [EXPERIMENTAL_PRODUCT]: 'To use this file anyway, make a backup of the present data first, then choose Reset learning progress in Settings and remove your collections.',
-    [STABLE_PRODUCT]: 'To use this file anyway, make a backup of the present data first, then open the stable version, choose Reset learning progress in Settings and remove your collections.',
-    [LEGACY_PRODUCT]: 'To use this file anyway, make a backup of the present data first, then open the previous version and choose Reset progress.'
-  };
+  const KEEP_DATA = 'Check the destination version, browser profile and verified external backup. Keep the saved data intact. Recovery requires a destination with no saved learning data.';
 
   function summarize(file: BackupFile): LoadedSection[] {
     return PRODUCTS.filter((product) => file.sections[product]).map((product) =>
@@ -268,7 +267,7 @@
       case 'occupied':
         return {
           state: 'occupied',
-          text: `Cannot be recovered now. ${PRODUCT_SUBJECTS[product]} already holds learning data in this browser: ${joined(destination.holds)}. A recovery never overwrites data. ${MAKE_ROOM[product]}`,
+          text: `Cannot be recovered now. ${PRODUCT_SUBJECTS[product]} already holds learning data in this browser: ${joined(destination.holds)}. A recovery never overwrites data. ${KEEP_DATA}`,
           action: null,
           refused: true
         };
@@ -465,7 +464,9 @@
           {#if collected && Object.keys(collected.sections).length}
             <Button variant="secondary" size="sm" icon="download" onClick={makeIncompleteBackup} data-backup-action="make-incomplete">Make the file without {failedNames}</Button>
           {/if}
-          <Button variant="secondary" size="sm" icon="reset" onClick={makeBackup} data-backup-action="retry">Try again</Button>
+          {#if $saveStatus.state !== 'error' || !$saveStatus.conflict}
+            <Button variant="secondary" size="sm" icon="reset" onClick={makeBackup} data-backup-action="retry">Try again</Button>
+          {/if}
         </svelte:fragment>
       </Notice>
     {:else if exportPhase === 'failed'}
@@ -499,6 +500,8 @@
     <h2 id="backup-recover" class="panel__title">Recover from a backup file</h2>
     {#if holdsNothing}
       <p data-backup-empty-profile>This version holds no learning data in this browser. If you had data here before, the browser may have removed it. The application cannot tell. You can recover it from a backup file.</p>
+    {:else if missingSelectedPass($progress)}
+      <p>The saved selection points to a missing Learn Pass. The list shows Default, but the saved reference still counts as learning data. {KEEP_DATA}</p>
     {/if}
     <div class="file-picker" aria-busy={reading ? 'true' : undefined}>
       <p>Choose a backup file. It is checked and shown first, and nothing is changed until you confirm. Each version is recovered on its own, and only where it holds no learning data. The file stays in this browser.</p>

@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import { SAMPLE_RATE } from './audio';
-import { CaptureError, type Capture, type Recorder } from './capture/capture';
+import { CaptureError, CHOSEN_UNAVAILABLE, type Capture, type Recorder } from './capture/capture';
 import { checkLevels, LEVEL_MESSAGES, MAX_SECONDS } from './capture/levels';
 import type { ReferenceSpeech } from './referenceSpeech';
 import type { SelfListening } from './selfListening';
@@ -21,7 +21,18 @@ type Attempt = {
 const limit = MAX_SECONDS * 1000;
 const stalled = 'The microphone stopped sending audio. Check your input and try again.';
 const voiceError = 'The local reference could not play. Check your voice settings and try again.';
-const interrupted = 'Microphone interrupted. Check the input and try again.';
+/**
+ * One message per cause, so a learner (and a report) can tell them apart (ENG-V3-FINAL-F02).
+ * Every cause still cancels the attempt, releases the microphone and discards the clip.
+ */
+export const SHADOW_MESSAGES = {
+  mutedAtStart: 'Your microphone is muted. Unmute it on the headset or in the system settings, then press Start Shadowing again.',
+  muted: 'Your microphone was muted during the recording. Unmute it, then press Start Shadowing again.',
+  ended: 'The microphone stopped. It may have been disconnected, used by another app, or its permission withdrawn. Check it, then try again.',
+  changed: 'Shadowing stopped because the exercise or the page changed. Press Start Shadowing to try again.',
+  finishing: 'The recording took too long to finish and was discarded. Try again.',
+  unusable: 'The recording could not be kept. Try again.'
+} as const;
 
 /**
  * The page gives only this coordinator the unwrapped local voice. All previews
@@ -114,7 +125,10 @@ export function createShadowing(
   function healthy(a: Attempt, now: number) {
     if (active !== a || !a.capture || phase === 'stopping') return false;
     const { track } = a.capture;
-    if (!eligible() || track.readyState !== 'live' || track.muted) cancel(interrupted);
+    if (!eligible()) cancel(SHADOW_MESSAGES.changed);
+    else if (track.readyState !== 'live') cancel(SHADOW_MESSAGES.ended);
+    // Still 'permission' only for the check made as the track arrives, before any input.
+    else if (track.muted) cancel(phase === 'permission' ? SHADOW_MESSAGES.mutedAtStart : SHADOW_MESSAGES.muted);
     else if (now >= a.until || a.capture.seconds() >= MAX_SECONDS) cancel(LEVEL_MESSAGES['too-long']);
     else if (now - a.progress >= 1500) cancel(stalled);
     return active === a;
@@ -158,15 +172,15 @@ export function createShadowing(
       const capture = await recorder.start({
         signal: a.control.signal, deviceId, maxSeconds: MAX_SECONDS,
         onLimit: () => fail(a, LEVEL_MESSAGES['too-long']),
-        onLost: () => fail(a, interrupted)
+        onLost: () => fail(a, SHADOW_MESSAGES.ended)
       });
       if (active !== a) return capture.cancel();
       clearTimeout(a.deadline);
       a.capture = capture;
       a.progress = performance.now();
       a.until = a.progress + limit;
-      capture.track.onmute = () => fail(a, interrupted);
-      if (deviceId && capture.track.getSettings?.().deviceId !== deviceId) return cancel(interrupted);
+      capture.track.onmute = () => fail(a, SHADOW_MESSAGES.muted);
+      if (deviceId && capture.track.getSettings?.().deviceId !== deviceId) return cancel(CHOSEN_UNAVAILABLE);
       if (!healthy(a, a.progress)) return;
       publish('input');
       a.watchdog = setInterval(() => {
@@ -194,13 +208,14 @@ export function createShadowing(
     clearInterval(a.watchdog);
     a.capture.track.onmute = null;
     voice.stop();
-    a.deadline = setTimeout(() => fail(a, interrupted), 2000);
+    a.deadline = setTimeout(() => fail(a, SHADOW_MESSAGES.finishing), 2000);
     let samples: Float32Array | undefined;
     try {
       samples = await a.capture.stop();
       if (active !== a) return;
-      if (!eligible() || !(samples instanceof Float32Array) || samples.length >= MAX_SECONDS * SAMPLE_RATE ||
-          !samples.every(Number.isFinite)) return cancel(interrupted);
+      if (!eligible()) return cancel(SHADOW_MESSAGES.changed);
+      if (!(samples instanceof Float32Array) || samples.length >= MAX_SECONDS * SAMPLE_RATE ||
+          !samples.every(Number.isFinite)) return cancel(SHADOW_MESSAGES.unusable);
       const { problem } = checkLevels(samples);
       // A quiet, manually stopped recording can be reviewed for leakage.
       if (problem && problem !== 'silence') return cancel(LEVEL_MESSAGES[problem]);
@@ -208,7 +223,7 @@ export function createShadowing(
       listening.retain(samples);
       publish('ready');
     } catch {
-      fail(a, interrupted);
+      fail(a, SHADOW_MESSAGES.unusable);
     } finally {
       if (samples instanceof Float32Array) samples.fill(0);
     }

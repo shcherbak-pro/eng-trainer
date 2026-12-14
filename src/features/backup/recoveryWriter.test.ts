@@ -270,7 +270,7 @@ describeExperimental('stable section: into the database that the stable product 
   const occupied: [string, Stores, string][] = [
     ['a learned item', { progress: { learnedPhrases: ['phrase-kept'] } }, '1 learned, hidden or Focus item'],
     ['a Learn pass', { learnPasses: syntheticStores(3).learnPasses }, '1 Learn pass'],
-    ['a selected Learn pass', { progress: { selectedLearnPassId: 'pass-kept' } }, '1 other progress record'],
+    ['a selected Learn pass', { progress: { selectedLearnPassId: 'pass-kept' } }, '1 saved selection for a missing Learn Pass'],
     ['a flashcard deck with a saved place', { flashcardSessions: { all: { order: ['phrase-kept'], index: 0 } } }, '1 flashcard deck with a saved place'],
     ['an imported collection', { userCollections: syntheticStores(3).userCollections, userEntries: syntheticStores(3).userEntries }, '1 imported collection'],
     ['imported entries without their collection', { userEntries: syntheticStores(3).userEntries }, '2 imported entries']

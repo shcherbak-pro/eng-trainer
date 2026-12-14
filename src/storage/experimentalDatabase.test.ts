@@ -2,7 +2,7 @@ import { openDB } from 'idb';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { resetDatabase, watchUnhandledRejections } from '../test/database';
 import { describeExperimental } from '../test/product';
-import { META_CREATED_AT_KEY, META_SCHEMA_KEY, META_STORE_NAME, STORE_NAMES, StorageError, openStorage, type WriteOp } from './database';
+import { META_CREATED_AT_KEY, META_SCHEMA_KEY, META_STORE_NAME, STORE_NAMES, StorageError, guardState, openStorage, type WriteOp } from './database';
 
 /**
  * The database of the experimental product (ENG-V3-01): a new lineage, `eng-trainer-v3`
@@ -118,6 +118,99 @@ describeExperimental('experimental database: schema version 1', () => {
     }
     // Learning writes never touch meta.
     expect(Object.keys((await snapshot(V3_NAME)).stores[META_STORE_NAME]).sort()).toEqual([META_CREATED_AT_KEY, META_SCHEMA_KEY].sort());
+  });
+
+  // Model interruption as in recovery tests. The browser can still commit outstanding
+  // requests when cancellation prevents the application's catch block from running.
+  it.each([2, 4, 6])('cannot commit a prefix when interrupted at operation %i', async at => {
+    const storage = await openStorage();
+    await storage.write(SYNTHETIC);
+    const before = await snapshot(V3_NAME);
+    const observed = watchUnhandledRejections();
+    const remove = IDBObjectStore.prototype.delete;
+    let issued = 0;
+    vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (this: IDBObjectStore, key) {
+      if (++issued === at) throw new Error('script stopped');
+      return remove.call(this, key);
+    });
+    const rollback = vi.spyOn(IDBTransaction.prototype, 'abort').mockImplementation(() => {
+      throw new Error('script rollback unavailable');
+    });
+    try {
+      await expect(storage.write(SYNTHETIC.map(({ store, key }) => ({ type: 'delete', store, key }))))
+        .rejects.toThrow('script stopped');
+      expect(issued).toBe(at);
+      expect(rollback).toHaveBeenCalled();
+    } finally {
+      storage.close();
+      vi.restoreAllMocks();
+    }
+    expect(await snapshot(V3_NAME)).toEqual(before);
+    expect(await observed.stop()).toEqual([]);
+  });
+
+  it('keeps a conditional import atomic on quota failure, then rejects a stale writer', async () => {
+    const storage = await openStorage();
+    const peer = await openStorage();
+    const ops = SYNTHETIC.slice(-2);
+    const expected = [{ store: ops[0].store, key: ops[0].key, expected: undefined }];
+    const before = await snapshot(V3_NAME);
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (this.name === 'userEntries') throw new DOMException('full', 'QuotaExceededError');
+      return put.call(this, value, key);
+    });
+    await expect(storage.write(ops, expected)).rejects.toMatchObject({ kind: 'quota' });
+    vi.restoreAllMocks();
+    expect(await snapshot(V3_NAME)).toEqual(before);
+    await storage.write(ops, expected);
+    const committed = await snapshot(V3_NAME);
+    await expect(peer.write(SYNTHETIC, expected)).rejects.toMatchObject({ kind: 'conflict' });
+    expect(await snapshot(V3_NAME)).toEqual(committed);
+    expect(committed.stores.meta).toEqual(before.stores.meta);
+    storage.close();
+    peer.close();
+  });
+
+  it('aborts if the required schema key is missing or the duplicate unexpectedly succeeds', async () => {
+    const storage = await openStorage();
+    const before = await snapshot(V3_NAME);
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(IDBObjectStore.prototype.put);
+    await expect(storage.write(SYNTHETIC)).rejects.toMatchObject({ kind: 'failure' });
+    vi.restoreAllMocks();
+    expect(await snapshot(V3_NAME)).toEqual(before);
+    const db = await openDB(V3_NAME);
+    await db.delete(META_STORE_NAME, META_SCHEMA_KEY);
+    db.close();
+    const damaged = await snapshot(V3_NAME);
+    await expect(storage.write(SYNTHETIC)).rejects.toThrow('Invalid storage schema');
+    expect(await snapshot(V3_NAME)).toEqual(damaged);
+    storage.close();
+  });
+
+  it('refuses stale progress and settings on retry, allows independent keys and resumes from a fresh read', async () => {
+    const first = guardState(await openStorage());
+    const second = guardState(await openStorage());
+    await Promise.all([first.readAll(), second.readAll()]);
+    await first.write([SYNTHETIC[0], SYNTHETIC[3]]);
+    await second.write([SYNTHETIC[1]]);
+    const other: WriteOp = { type: 'put', store: 'progress', key: 'learnedPhrases', value: ['phrase-002'] };
+    const before = await snapshot(V3_NAME);
+    await expect(second.write([other])).rejects.toMatchObject({ kind: 'conflict', message: expect.stringContaining('reload') });
+    await expect(second.write([other, SYNTHETIC[2]])).rejects.toMatchObject({ kind: 'conflict' });
+    await expect(second.write([{ type: 'put', store: 'settings', key: 'theme', value: 'dark' }])).rejects.toMatchObject({ kind: 'conflict' });
+    expect(await snapshot(V3_NAME)).toEqual(before);
+
+    await second.readAll();
+    await second.write([other, { ...other, value: ['phrase-100', 'phrase-002'] }]);
+    await second.write([{ type: 'delete', store: 'learnPasses', key: 'pass-v3' }]);
+    await second.write([SYNTHETIC[1]]);
+    const next = await snapshot(V3_NAME);
+    expect(next.stores.progress.learnedPhrases).toEqual(['phrase-100', 'phrase-002']);
+    expect(next.stores.learnPasses).toEqual(before.stores.learnPasses);
+    await expect(first.write([SYNTHETIC[0]])).rejects.toMatchObject({ kind: 'conflict' });
+    first.close();
+    second.close();
   });
 
   it('creates the database completely or not at all: a failure while creating meta leaves no database', async () => {

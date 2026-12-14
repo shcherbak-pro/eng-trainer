@@ -11,6 +11,7 @@
   import Icon from '../shared/ui/Icon.svelte';
   import Notice from '../shared/ui/Notice.svelte';
   import ToastRegion from '../shared/ui/ToastRegion.svelte';
+  import { showToast } from '../shared/ui/toast';
 
   export let catalog: ContentCatalog;
   export let availablePages: string[];
@@ -39,6 +40,21 @@
   let shownPage = '';
   let tabBar: HTMLElement | undefined;
 
+  // A persistent conflict needs review in a fresh tab. Keep the shared
+  // template byte-for-byte stable and hide its transient retry action in v3.
+  if (__ENG_BACKUP__) {
+    onMount(() => saveStatus.subscribe(status => {
+      if (status.state === 'saving' && status.resetCanceled) {
+        showToast('Reset was not completed. To reset learning progress, confirm again in Settings.');
+      }
+      if (status.state !== 'error' || !status.conflict) return;
+      void tick().then(() => {
+        const actions = main?.querySelector<HTMLElement>('.storage-notice .notice__actions');
+        if (actions) actions.style.display = 'none';
+      });
+    }));
+  }
+
   // The space kept free above the phone tab bar follows its real height, which grows when the
   // text is enlarged. Without ResizeObserver (or while the bar is hidden) the CSS default applies.
   onMount(() => {
@@ -46,6 +62,7 @@
     const bar = tabBar;
     const root = document.documentElement;
     const observer = new ResizeObserver(() => {
+      if (__ENG_PRONUNCIATION__) revealCurrentSection();
       if (bar.offsetHeight > 0) root.style.setProperty('--tab-bar-space', `${bar.offsetHeight}px`);
       else root.style.removeProperty('--tab-bar-space');
     });
@@ -91,7 +108,20 @@
   // A new screen starts at the top, and keyboard and screen-reader users land on its heading.
   $: void onPageShown(activePage);
 
+  // The last Practice link can be entirely off screen on a phone. Scroll
+  // only the section strip, leaving the page position and focus untouched.
+  function revealCurrentSection(): void {
+    const strip = main?.querySelector<HTMLElement>('.section-nav');
+    const link = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !link) return;
+    const bounds = strip.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+    else if (item.left < bounds.left) strip.scrollLeft -= bounds.left - item.left;
+  }
+
   async function onPageShown(page: string): Promise<void> {
+    if (__ENG_PRONUNCIATION__) void tick().then(revealCurrentSection);
     const first = shownPage === '';
     shownPage = page;
     if (first) return;

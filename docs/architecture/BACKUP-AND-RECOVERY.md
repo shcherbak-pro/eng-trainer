@@ -2,7 +2,7 @@
 
 The three versions of the trainer keep their learning data in the browser, on one origin. A browser can remove that data. A backup file is the only copy outside the browser.
 
-This document describes what ENG-V3-R1A implemented in the experimental product: a full backup of all three products in one file, and the recovery of each product from such a file. It is the first half of the Data Safety Gate (R1). The second half, R1-B, covers storage capacity, the model cache and persistence, and is not started. The gate stays open until both have passed.
+This document describes what ENG-V3-R1A implemented in the experimental product: a full backup of all three products in one file, and the recovery of each product from such a file. It is the first half of the Data Safety Gate (R1). The second half, R1-B, covers [storage capacity, the model cache and persistence](MODEL-STORAGE-SAFETY.md). Ordinary-profile release also requires recovery and compatibility checks on the release build.
 
 ## What exists, and what does not
 
@@ -124,7 +124,7 @@ So the reference for a record is the application's own reader. A record is accep
 | `meta` (experimental) | Exactly `schema`, equal to the section's schema version, and `createdAt`, a time. |
 | first version | The state is the text of a JSON object. The theme is one of the three values that version writes. |
 
-One value is accepted on purpose although the reader would replace it: a selected Learn pass that no longer exists. The application can store that, when the pass is deleted in another tab. It then shows the default pass. The backup keeps the text as it is, and the recovered profile behaves like the original.
+Older profiles and files may refer to a missing Learn Pass. The application displays Default and keeps the saved ID unchanged. The export and file preview identify the missing pass. Recovery accepts the original format and preserves the ID. On the destination side the raw reference counts as learning data and prevents overwrite. Opening the app never repairs the record.
 
 The same checks run when a backup is made. A file that this version writes is therefore one that this version accepts. The composed text is also read back once, by the reader that a recovery uses, before the learner gets it.
 
@@ -166,7 +166,7 @@ It holds for all three products.
 
 "No learning data" means: every progress list is empty, the selected Learn pass is the default one, and there is no Learn pass, no saved place in a flashcard deck, no collection and no entry. After **Reset learning progress** the lists still exist, and they are empty, so such a profile is eligible again. Anything unexpected counts as data.
 
-A refused part shows why, and what the learner can do. **Check again** looks at its destination once more, for example after the learner made room in another tab. It only reads.
+A refused part identifies the saved records that occupy the destination. Check the version, browser profile and verified external backup. Keep both copies intact. **Check again** only reads the destination.
 
 A database is compared with the digest of its part of the file. A destination that holds exactly that data is shown as "nothing to recover", never as data to be reset. So a file that is chosen again after a recovery says that the recovery is in place.
 
@@ -197,7 +197,7 @@ The running application holds state in memory, and two parts of it write the dat
 1. It waits for the write that is running, and for what is queued behind it.
 2. Then, with nothing awaited in between, it asks its questions and takes the hold:
    - Was the Backup screen closed? Then the recovery does not start.
-   - Could a change not be saved? Then the recovery is refused. The change stays on screen and in the queue, the application's notice "Your latest changes are not saved" stays, and **Try saving again** saves it. The recovery never tries that itself, and never asks for a reload here: a reload would lose the change.
+   - If a save failed, the recovery is refused. The change stays on screen and in the queue. For a temporary failure use **Try saving again**. For a conflict first record the unsaved work outside the tab, finish other saves and close duplicate tabs. Then reload, review and deliberately reapply the intended changes. Reloading loses memory-only edits. A recovery never retries a failed save itself.
    - `holdState()` answers `held` only when nothing is queued, scheduled or being written. If something still waits that nothing is writing, it is started, and the loop begins again.
 
 Waiting for "the running write" is not enough on its own, and the loop does not rely on it: the hold itself looks at the queue.
@@ -276,7 +276,15 @@ Both database writers therefore start their writes with a guard: a record is wri
 
 The guard's record is an empty list of learned phrases. Both database products write that record themselves, it is no learning data, and a destination that passed the check has no learned phrase. That matters at one moment, the one between the guard's own two requests. If the script stops there, the first request is committed alone. In Firefox the acceptance test shows exactly that. What is committed is an empty list, and the profile is as valid and as empty as before.
 
-The shared storage adapter writes several records in one transaction without such a guard, for example when a collection is imported. That code is part of the released stable product and is not changed here. It is a task of its own for a stable release.
+V3 guards multi-record batches and conditioned writes. In one read-write transaction it checks the existing numeric schema marker and all conditions, then queues a duplicate add of that key before learner writes. Only after issuing the last request does it handle that request’s constraint error. Unexpected success aborts. Other errors keep their normal abort behavior. The writer awaits transaction completion. This gives an atomic browser commit without guaranteeing physical disk durability.
+
+V3 compares each written progress record, pass, deck and preference to the raw value at the last successful read or commit. Each later condition in the ordered batch accounts for earlier operations whose initial records must still match. A failure advances no saved values. Changing an unrelated record in a peer tab remains possible. Collections have separate revision checks and layout preferences live outside these records.
+
+- A non-default selection requires its observed pass or a pass created earlier in the batch. A deletion checks the observed pass and selection. Deleting the selected pass writes Default first in the same transaction.
+- A hide checks the affected ID in Focus and, for phrases, learned. Removals precede the hide in the same transaction. Additions check hidden membership, including Undo and the linked words of a deck answer. Conditions on related lists inspect only the affected IDs. Writes still compare whole records. Existing overlaps are left alone on load.
+- A confirmed reset compares the raw progress, pass and deck key sets and values, plus every resettable preference, including voice and rate. The last page remains a racing hint and is set to Home without a stale-value veto. Theme, imports and metadata stay outside reset. The tab retains its previous view until commit. A conflict requires a reload, review and fresh confirmation. A transient failure allows explicit retry. A new edit supersedes the failed reset while retaining earlier edits.
+
+The frozen stable v2 adapter still has the original interruption and competing-writer exposure. Correcting its ordinary writes requires a separate authorized release and review of the stable artifact.
 
 ### While a recovery runs
 

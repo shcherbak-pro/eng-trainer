@@ -156,7 +156,7 @@ describeExperimental('handover: what this tab accepted before the recovery took 
     app.state.progress.toggleLearnedPhrase('phrase-being-written');
     await Promise.resolve();
     await Promise.resolve();
-    expect(writingTransactions(transactions)).toEqual([['progress']]);
+    expect(writingTransactions(transactions)).toEqual([['meta', 'progress']]);
     // ...and two more wait behind it, in the queue.
     app.state.progress.toggleLearnedPhrase('phrase-waiting-behind-it');
     app.state.settings.setActivePage('phrases');
@@ -169,7 +169,7 @@ describeExperimental('handover: what this tab accepted before the recovery took 
     // the recovery opened its transaction after them, found their data, and wrote nothing.
     expect(error).toMatchObject({ code: 'not-empty', message: expect.stringContaining('A recovery never overwrites data, so nothing was changed.') });
     const writing = writingTransactions(transactions);
-    expect(writing).toEqual([['progress'], ['progress', 'settings'], [...Object.keys(recoveredStores())].sort()]);
+    expect(writing).toEqual([['meta', 'progress'], ['meta', 'progress', 'settings'], [...Object.keys(recoveredStores())].sort()]);
     expect(reload).not.toHaveBeenCalled();
     vi.restoreAllMocks();
     // Nothing is lost: not on screen, not in the database.
@@ -204,7 +204,7 @@ describeExperimental('handover: what this tab accepted before the recovery took 
     // The save of this change fails: the browser refuses the write.
     const put = IDBObjectStore.prototype.put;
     const failingSave = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
-      if (this.transaction.objectStoreNames.length === 1) throw new DOMException('synthetic: the save was refused', 'QuotaExceededError');
+      if (this.name === 'progress' && [...this.transaction.objectStoreNames].join() === 'meta,progress') throw new DOMException('synthetic: the save was refused', 'QuotaExceededError');
       return put.apply(this, args);
     });
     app.state.progress.toggleLearnedPhrase('phrase-that-could-not-be-saved');
@@ -259,7 +259,7 @@ describeExperimental('handover: what this tab accepted before the recovery took 
 
     // The waiting change was written first, and it is learning data: the recovery saw it and refused.
     expect(error).toMatchObject({ code: 'not-empty' });
-    expect(writingTransactions(transactions)).toEqual([['progress'], [...Object.keys(recoveredStores())].sort()]);
+    expect(writingTransactions(transactions)).toEqual([['meta', 'progress'], [...Object.keys(recoveredStores())].sort()]);
     vi.restoreAllMocks();
     expect((await snapshot(V3_NAME)).stores.progress.favoriteBlocks).toEqual(['block-queued-and-not-written']);
     expect(get(app.state.progress).favoriteBlocks).toEqual(['block-queued-and-not-written']);
@@ -287,7 +287,7 @@ describeExperimental('handover: what this tab accepted before the recovery took 
     expect(error).toMatchObject({ code: 'not-empty' });
     const writing = writingTransactions(transactions);
     expect(writing.map(isRecovery)).toEqual([false, true]);
-    expect(writing[0]).toEqual(['userCollections', 'userEntries']);
+    expect(writing[0]).toEqual(['meta', 'userCollections', 'userEntries']);
     vi.restoreAllMocks();
     expect(get(app.collections.userVocabulary).collections.map((collection) => collection.name)).toEqual(['Made up for the handover']);
     expect(Object.keys((await snapshot(V3_NAME)).stores.userCollections)).toEqual(['user:99999999-0000-4000-8000-000000000000']);
@@ -429,7 +429,7 @@ describeExperimental('handover: while the recovery writes', () => {
     await app.persistence.persistenceSettled();
 
     // One transaction of this tab while the hold lasted, the recovery's own. The other one came after it.
-    expect(writingTransactions(transactions)).toEqual([[...Object.keys(recoveredStores())].sort(), ['settings']]);
+    expect(writingTransactions(transactions)).toEqual([[...Object.keys(recoveredStores())].sort(), ['meta', 'settings']]);
     vi.restoreAllMocks();
     expect((await snapshot(V3_NAME)).stores.settings).toEqual({ theme: 'light' });
     expect(get(app.persistence.saveStatus).state).toBe('saved');

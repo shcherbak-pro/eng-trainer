@@ -105,7 +105,7 @@ export const CONNECTED_LESSONS: ConnectedLesson[] = [
     cue: 'In “next steps”, the last /t/ of “next” may drop out between two s sounds.',
     note: 'There are several consonants together. You may still hear a clear /t/ in careful speech. A hard-to-hear release alone cannot prove that a sound was omitted.',
     technique: 'Say “next steps” slowly with the /t/. Try a quicker version without forcing a separate release.',
-    question: 'In “next steps”, which sound could drop out between the two s sounds?',
+    question: 'In “next steps”, which sound could drop out between the s in “next” and the first s in “steps”?',
     choices: ['The /t/ at the end of “next”', 'The /k/ in “next”', 'The /t/ in “steps”'], answer: 0
   },
   {

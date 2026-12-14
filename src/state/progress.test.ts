@@ -1,3 +1,4 @@
+import { isExperimental } from '../test/product';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { abortReadTransactions, readDatabase, resetDatabase, seedDatabase, watchUnhandledRejections } from '../test/database';
@@ -321,7 +322,9 @@ describe('storage failures', () => {
 
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(transaction.mock.calls[0][1]).toBe('readwrite');
-    expect([...(transaction.mock.calls[0][0] as string[])].sort()).toEqual(['flashcardSessions', 'progress']);
+    expect([...(transaction.mock.calls[0][0] as string[])].sort()).toEqual(
+      isExperimental ? ['flashcardSessions', 'meta', 'progress'] : ['flashcardSessions', 'progress']
+    );
   });
 
   it('does not start with defaults when the saved state cannot be read', async () => {

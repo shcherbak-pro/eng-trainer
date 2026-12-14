@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { RESET_PROGRESS_SUMMARY, resetAllState } from '../../state';
+  import { RESET_PROGRESS_SUMMARY, resetAllState, resetExperimentalState } from '../../state';
   import { settings, type SpeechRepeatCount, type ThemePreference } from '../../state/settings';
   import Button from '../../shared/ui/Button.svelte';
   import ConfirmDialog from '../../shared/ui/ConfirmDialog.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
-  import { showToast } from '../../shared/ui/toast';
+  import { dismissToast, showToast } from '../../shared/ui/toast';
 
   /** v1 is published at the site base, whichever path this product is published at. */
   const v1Url = `${__SITE_BASE__}v1/`;
@@ -27,6 +27,11 @@
 
   function reset(): void {
     confirmReset = false;
+    if (__ENG_BACKUP__) {
+      dismissToast();
+      resetExperimentalState(() => showToast('Learning progress was reset.'));
+      return;
+    }
     resetAllState();
     showToast('Learning progress was reset.');
   }
