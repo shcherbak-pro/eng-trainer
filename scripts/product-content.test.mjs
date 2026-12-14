@@ -7,7 +7,7 @@ import { buildContent, jsonText, sha256 } from './content-build.mjs';
 import { buildProductContent, readOverlay, stageProductPublic, CONTENT_NOTICES } from './product-content.mjs';
 import { CATALOG_LOCK_FILE, SPEECH_SCREEN, inventory } from './product-gates.mjs';
 import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
-import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, productBuild, repoRoot } from './site-config.mjs';
+import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, loadSiteConfig, productBuild, rollbackSite, repoRoot } from './site-config.mjs';
 
 const site = loadSiteConfig();
 const lock = JSON.parse(await readFile(join(repoRoot, CATALOG_LOCK_FILE), 'utf8'));
@@ -169,13 +169,17 @@ test('the real banner plugin follows the resolved build base, including promotio
   const previous = process.env.ENG_PRODUCT;
   process.env.ENG_PRODUCT = EXPERIMENTAL_PRODUCT;
   try {
-    for (const base of [productBuild(site, EXPERIMENTAL_PRODUCT).base, site.base]) {
+    for (const base of [productBuild(rollbackSite(site), EXPERIMENTAL_PRODUCT).base, site.base]) {
       const config = await resolveConfig({ root: repoRoot, configFile: join(repoRoot, 'vite.config.ts'), base, logLevel: 'silent' }, 'build');
-      const plugin = config.plugins.find(plugin => plugin.name === 'eng-trainer:experimental-entry-page');
+      const plugin = config.plugins.find(plugin => plugin.name === 'eng-trainer:version-navigation');
       assert.ok(plugin);
+      assert.equal(config.base, base);
       const result = plugin.transformIndexHtml('<title>English Assessment Trainer</title><div id="app"></div>');
+      assert.ok(result.html.includes('data-version-banner'));
+      assert.ok(result.html.includes('Continue in v2'));
+      assert.doesNotMatch(result.html, /Experimental v3|preview-banner/);
       assert.ok(result.html.includes(`<a href="${base}licenses/content/">Content sources and licences</a>`));
-      if (base === site.base) assert.ok(!result.html.includes(`${productBuild(site, EXPERIMENTAL_PRODUCT).base}licenses/content/`));
+      if (base === site.base) assert.ok(!result.html.includes(`${productBuild(rollbackSite(site), EXPERIMENTAL_PRODUCT).base}licenses/content/`));
     }
   } finally {
     if (previous === undefined) delete process.env.ENG_PRODUCT;
@@ -195,7 +199,7 @@ test('rehearsal attribution checks require both effective-base links and every s
     await write('assets/speech.js', `/* ${SPEECH_SCREEN} */\n"data-content-licences";${JSON.stringify(`${speechBase}licenses/content/`)};`);
   };
   const check = async base => checkV3RehearsalAttribution({ dir, files: await inventory(dir), base, expected });
-  const previewBase = productBuild(site, EXPERIMENTAL_PRODUCT).base;
+  const previewBase = productBuild(rollbackSite(site), EXPERIMENTAL_PRODUCT).base;
   for (const base of [previewBase, site.base]) {
     await links(base);
     assert.deepEqual(await check(base), []);

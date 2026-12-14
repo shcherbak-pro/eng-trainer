@@ -8,7 +8,7 @@ import { assembleMaterials, assertCounts, countContent, parseManifest, parsePack
  * All packs finish loading and validate before any screen receives a catalog.
  */
 export async function loadBuiltInCatalog(): Promise<ContentCatalog> {
-  const base = `${import.meta.env.BASE_URL}data/`;
+  const base = `${import.meta.env.BASE_URL}${__ENG_PRODUCT__ === 'experimental-v3' ? 'data-v3' : 'data'}/`;
   const manifest = parseManifest(await fetchJson(`${base}manifest.json`));
   const packs = await Promise.all(manifest.packs.map(async (entry) => {
     const pack = parsePack(await fetchJson(`${base}${entry.url}`));

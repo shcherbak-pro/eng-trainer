@@ -42,7 +42,7 @@ export async function inspectStableDestination(expectedDigest?: string): Promise
     const snapshot = await readDatabaseSnapshot(STABLE_SCHEMA);
     if (snapshot.state === 'absent') return { state: 'absent' };
     if (snapshot.state === 'unsupported') {
-      return { state: 'unavailable', reason: `The saved data of the stable version has a storage schema (version ${snapshot.version}) that this version of the application does not know. It is never changed or upgraded from here.` };
+      return { state: 'unavailable', reason: `The saved data of archived v2 has a storage schema (version ${snapshot.version}) that this version of the application does not know. It is never changed or upgraded from here.` };
     }
     const holds = learningDataIn(snapshot.stores);
     if (!holds.length) return { state: 'empty' };

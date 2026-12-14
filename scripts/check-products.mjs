@@ -9,8 +9,8 @@
 // The script takes no argument and reads no environment variable.
 import { PRODUCTION_SITE_DIR } from './site-assembly.mjs';
 import { reportGates, runProductGates } from './product-gates.mjs';
-import { readActiveLocks } from './release-locks.mjs';
-import { EXPERIMENTAL_PRODUCT, loadSiteConfig, routeOf } from './site-config.mjs';
+import { readPromotionLocks } from './promotion-locks.mjs';
+import { EXPERIMENTAL_PRODUCT, loadSiteConfig } from './site-config.mjs';
 
 const site = loadSiteConfig();
 if (!Object.hasOwn(site.products, EXPERIMENTAL_PRODUCT)) {
@@ -22,7 +22,7 @@ const results = await runProductGates({
   site,
   siteDir: PRODUCTION_SITE_DIR,
   experimentalDir: site.products[EXPERIMENTAL_PRODUCT].outDir,
-  locks: readActiveLocks()
+  locks: readPromotionLocks()
 });
 
 if (!reportGates(results)) {
@@ -39,7 +39,4 @@ Two local causes are not source changes. Neither occurs in CI, which builds from
   stylesheet and the entry page change.`);
   process.exit(1);
 }
-const experimental = routeOf(site, EXPERIMENTAL_PRODUCT);
-console.log(experimental.publish
-  ? `\nProduct gates passed: outside ${experimental.path}, ${PRODUCTION_SITE_DIR}/ is the released site. Below ${experimental.path} it holds the experimental build and its declared model files, and nothing else.`
-  : `\nProduct gates passed: ${PRODUCTION_SITE_DIR}/ is the released site, and the experimental product is not in it.`);
+console.log('Product gates passed for v3 at the root, archived v2, legacy v1 and the v3 compatibility entry.');

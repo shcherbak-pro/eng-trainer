@@ -17,3 +17,6 @@ docs/research/phonetic-assessment/notices/** -text
 scripts/locks/**/*.json text eol=lf
 src/test/fixtures/*.json text eol=lf
 scripts/fixtures/eng-v2-03/*.gz -text
+scripts/fixtures/pr28/**/*.gz -text
+scripts/fixtures/pr28/inventory.json text eol=lf
+scripts/compatibility/** text eol=lf

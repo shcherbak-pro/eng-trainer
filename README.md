@@ -4,13 +4,13 @@ ShcherbakPro English Trainer is a responsive learning app for English speaking a
 
 ## Start here
 
-[Open stable v2](https://shcherbak-pro.github.io/eng-trainer/) for your existing v2 library. [Try the v3 preview](https://shcherbak-pro.github.io/eng-trainer/v3/) in a separate browser profile. Each version has its own progress and collections. A fresh-looking v3 library does not mean that v2 progress is gone. Reopen v2 in the original browser profile.
+In this promotion candidate, [v3](https://shcherbak-pro.github.io/eng-trainer/) opens at the main address. To resume earlier work, choose **Continue in v2** or bookmark [archived v2](https://shcherbak-pro.github.io/eng-trainer/v2/) in the original browser profile. Each version keeps separate progress and collections. The previous v3 address forwards bookmarks to the same v3 history. These routes take effect only after an approved rollout.
 
 1. Pick a topic on **Home**. Find a phrase in **Library**, listen, then save it to **Focus** or practise it in **Flashcards**.
 2. In v3, open **More → Backup**. Make and keep a complete backup outside the browser before installing the optional speech model. Use one learning tab at a time.
 3. Open **Practice → Pronunciation**. Start with **Listen**, then choose **Echo** for recognized words or **Shadowing** to speak along with a local voice. On a full phrase in Echo, open **Your recording → Intonation** to explore pitch.
 
-Read the [v3 first-use and recovery guide](docs/release/V3-GUIDE.md) and [candidate release notes](docs/release/V3-NOTES.md). The preview remains experimental. Ordinary-profile release and the change of default version are pending approval.
+Read the [v3 first-use and recovery guide](docs/release/V3-GUIDE.md) and [candidate release notes](docs/release/V3-NOTES.md). Before switching, preserve unsaved edits, verify a complete backup, close older tabs and reload. Keep browser storage intact.
 
 ## What the app helps you practice
 
@@ -26,7 +26,7 @@ Read the [v3 first-use and recovery guide](docs/release/V3-GUIDE.md) and [candid
 
 ## Finding your way
 
-The app has five main destinations. They appear in the bottom bar on phones and in the side navigation on wide screens. The table describes stable v2. The v3 preview adds **Pronunciation** under **Practice** and **Backup** under **More**.
+The app has five main destinations. They appear in the bottom bar on phones and in the side navigation on wide screens. The table describes archived v2. V3 adds **Pronunciation** under **Practice** and **Backup** under **More**.
 
 | Destination | Screens (address) |
 |---|---|
@@ -87,16 +87,15 @@ If the browser cannot save a change, the app shows a notice with a **Try saving 
 
 The theme is saved in IndexedDB like the other preferences, so it is applied once the app has read its settings. Until then the system theme is shown; colour transitions are switched on only after that, so the change is not animated. v2 uses no `localStorage` and no cookies. v3 uses separate local preferences for the Pronunciation panels.
 
-## Released versions and preview
+## Versions in the promotion candidate
 
 | Version | Address | Source | Storage |
 |---|---|---|---|
-| v2 (current) | https://shcherbak-pro.github.io/eng-trainer/ | repository root | IndexedDB `eng-trainer-v2` |
-| v1 (preserved) | https://shcherbak-pro.github.io/eng-trainer/v1/ | [`v1/`](v1/) | `localStorage` |
+| v3 | https://shcherbak-pro.github.io/eng-trainer/ | repository root | IndexedDB `eng-trainer-v3` |
+| v2 archive | https://shcherbak-pro.github.io/eng-trainer/v2/ | repository root | IndexedDB `eng-trainer-v2` |
+| v1 | https://shcherbak-pro.github.io/eng-trainer/v1/ | [v1/](v1/) | original `localStorage` keys |
 
-The two versions are separate applications. They do not share code, data files, or progress. v2 starts with empty progress and does not read v1 data. v2 links to v1 from the side navigation on wide screens, from **More** on phones, and from **Settings**.
-
-An experimental third version, v3, is built from the same source tree as v2. It is published as a **test preview** at https://shcherbak-pro.github.io/eng-trainer/v3/. The address is public, and neither v2 nor v1 links to it. It has its own database (`eng-trainer-v3`) and two screens of its own: Pronunciation and Backup. See [Test preview of v3](#test-preview-of-v3) and [Products and routes](#products-and-routes).
+The old [v3 address](https://shcherbak-pro.github.io/eng-trainer/v3/) preserves the query and screen fragment. A root bookmark cannot identify the intended history. You can choose **Continue in v2** on any v3 screen, or **Open v3** in v2. Both link to v1. No history moves automatically.
 
 ## Fonts and icons
 
@@ -112,7 +111,7 @@ Requirements: Node.js 22 or newer.
 npm ci                # install v2 dependencies
 npm run install:v1    # install v1 dependencies (v1/ has its own package.json and lockfile)
 
-npm run dev           # v2 dev server: http://localhost:5173/eng-trainer/
+npm run dev           # v2 dev server: http://localhost:5173/eng-trainer/v2/
 npm run dev:v1        # v1 dev server: http://localhost:5173/eng-trainer/v1/
 
 npm run check         # svelte-check for v2        (v1: npm run check:v1)
@@ -122,14 +121,14 @@ npm run build         # v2 -> dist/
 npm run build:v3      # v3 -> dist-v3/
 npm run build:v1      # v1 -> v1/dist/
 npm run prototype:model  # once: the pinned speech model (31.9 MB) -> .local/models/, from the Hugging Face Hub
-npm run assemble      # the three builds and the model files -> site-dist/, site-dist/v1/, site-dist/v3/
+npm run assemble      # the published routes, verified model, old assets and bookmark entry -> site-dist/
 npm run check:site    # structural check of site-dist/
 npm run build:site    # the three builds, the assembly and its check, in order (the model must be there)
 ```
 
 `npm run assemble` refuses to start when a pinned model file is missing from `.local/models/` or is not the pinned file.
 
-To look at the assembled site locally: `npx vite preview --outDir site-dist`, then open `http://localhost:4173/eng-trainer/`.
+For local speech practice, use the loopback server described below. The production assembly also contains the compatibility entry and retained assets.
 
 The link from v2 to v1 works in the assembled site. In the v2 dev server it leads to a missing page, because v1 runs in its own dev server.
 
@@ -139,13 +138,13 @@ The source tree in the repository root builds two products. The product is chose
 
 | Product | Published at | Database | Notes |
 |---|---|---|---|
-| `stable-v2` | `/eng-trainer/` | `eng-trainer-v2` | The released v2. Every command above builds and tests this product. |
-| `experimental-v3` | `/eng-trainer/v3/`, as a test preview | `eng-trainer-v3` | Separate database and reviewed content corrections. **Pronunciation** includes local reference playback, Echo, Shadowing, listening and optional pitch visualization. No build contains a speech model: the assembly adds the pinned files below `v3/models/`. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
+| `stable-v2` | `/eng-trainer/v2/` | `eng-trainer-v2` | Repaired archive. The default test and build select this lineage. |
+| `experimental-v3` | `/eng-trainer/` | `eng-trainer-v3` | Separate database and reviewed content corrections. **Pronunciation** includes local reference playback, Echo, Shadowing, listening and optional pitch visualization. No build contains a speech model: the assembly adds the pinned files below `models/`. **Backup** makes one backup file with the saved data of all three versions, and recovers each version from such a file. |
 | `legacy-v1` | `/eng-trainer/v1/` | `localStorage` | The frozen project in `v1/`. |
 
 ```bash
-npm run dev:v3              # experimental dev server: http://localhost:5173/eng-trainer/v3/
-npm run test:v3             # the shared suite as the experimental product
+npm run dev:v3              # v3 dev server: http://localhost:5173/eng-trainer/
+npm run test:v3             # the shared suite for v3
 npm run build:v3            # experimental-v3 -> dist-v3/
 
 npm run check:products      # the released-site lock and the product gates (after build:site)
@@ -159,21 +158,18 @@ For development, the pronunciation prototype also runs from a local server. Use 
 ```bash
 npm run prototype:build     # all three products -> .site-test/
 npm run prototype:model     # once: the pinned speech model (31.9 MB) -> .local/models/, from the Hugging Face Hub
-npm run prototype:serve     # http://127.0.0.1:4173/eng-trainer/v3/#pronunciation, for this computer only
+npm run prototype:serve     # http://127.0.0.1:4173/eng-trainer/#pronunciation, for this computer only
 ```
 
-### Test preview of v3
+### Speech practice in v3
 
-The experimental product is published at https://shcherbak-pro.github.io/eng-trainer/v3/ so that testers can try speech practice without a local setup. It is experimental: it can change, fail or be taken down.
-
-- **The address is public.** The page asks search engines not to list it (`noindex`), and v2 and v1 do not link to it. Neither makes it private.
-- **The model is served by the site itself**, from `/eng-trainer/v3/models/<model id>/`. The workflow downloads the five pinned files of `onnx-community/moonshine-tiny-ONNX` at the pinned commit, keeps a file only when its size and SHA-256 are the pinned ones, and the assembly copies them next to the model's licence notice. The files are not in Git and not in a build. A browser never contacts the model hub: the page policy allows requests to the site's own origin only.
-- **A download is offered in two places only**: on the approved deployment (that host, over HTTPS, below `/eng-trainer/v3/`) and on a loopback address. A copy of the build anywhere else offers none. Everything else about a download is unchanged: the confirmation, the room that the browser must report, the lock, and the check of every file.
+- **The model is served by the site itself**, from `/eng-trainer/models/<model id>/`. The workflow downloads the five pinned files of `onnx-community/moonshine-tiny-ONNX` at the pinned commit, keeps a file only when its size and SHA-256 are the pinned ones, and the assembly copies them next to the model's licence notice. The files are not in Git and not in a build. A browser never contacts the model hub: the page policy allows requests to the site's own origin only.
+- **Installation** requires the exact HTTPS entry at `https://shcherbak-pro.github.io/eng-trainer/` or its `index.html`, or a controlled loopback address. The app checks consent, estimated space, installation lock and file integrity.
 - **Licences.** Moonshine Tiny (English) and ONNX Runtime are under the MIT licence. Their notices, and the third-party notices of the runtime, are in `src/features/pronunciation/licences/`, are published with the build, and are linked from the Pronunciation screen.
-- **First use.** The screen opens with an "Experimental v3" notice and with guidance: use a separate browser profile for the first tests, save a backup file first where a profile holds learning data that matters, the size of the download (46.8 MB with the runtime), the microphone, the tested browsers, the known limits, and where to report a problem ([issues](https://github.com/shcherbak-pro/eng-trainer/issues)).
+- **First use.** Keep a verified backup outside the browser before installing the model (46.8 MB including the runtime). A separate test profile is useful for testing the microphone and available space.
 - **Tested**: the first-use flow in Chromium 159 and Firefox 159 on a Windows 11 desktop, in new browser profiles and with synthetic speech. Safari and phones are not tested.
 - **Not a pronunciation score.** A result is what the recognizer heard. It can be empty or wrong for correct speech. The accepted limits of speech input and the open observation after a reload are unchanged: see [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md) and [Model storage safety](docs/architecture/MODEL-STORAGE-SAFETY.md#open-observation-a-recording-after-a-reload).
-- **Rollback.** Prefer a forward correction. Any fallback must preserve the v3 database, including saved reference voice and rate, and support backup, recovery and reset. Keep access to the compatible preview. A route change requires its own approval and complete verification.
+- **Rollback.** The verified PR #28 site restores repaired v2 at the root and compatible v3 at its former address. Preserve unsaved work and backups before closing old tabs and reopening the intended version.
 - **Every deployment needs the model hub.** The workflow downloads the model before it assembles the site, also for a change of the stable version only. A failed request is tried again a few times; when the hub cannot be reached, or a file is not the pinned one, nothing is published and the site stays as it was.
 
 Pronunciation recognition runs on the device. The page holds one temporary recording for playback. It stores no learner audio or transcript and sends neither to a server. Progress, settings and layout choices can persist. How it works, its network boundary and what is still open are in [Pronunciation prototype](docs/architecture/PRONUNCIATION-PROTOTYPE.md).
@@ -206,7 +202,7 @@ node scripts/acceptance/backup.mjs chromium   # also: firefox. New browser profi
 Run the two test suites one after the other, not at the same time.
 
 - [`site.config.json`](site.config.json) names the products and their routes. Whether a product is part of the published site is the committed `publish` flag of its route. Nothing else can publish it: no command-line argument, environment variable or workflow input.
-- The stable build must stay **byte-identical** to the [selected release](scripts/release-locks.mjs). Outside the preview, `npm run check:products` rejects extra, missing or changed files. The [ENG-V2-03 lock](scripts/locks/released-site.files.json) remains an independent historical reference.
+- [The promotion contract](scripts/promotion-locks.mjs) pins every published path, size and SHA-256. It keeps the [repaired v2 release](scripts/release-locks.mjs) and the [historical lock](scripts/locks/released-site.files.json) independently verifiable.
 - A checkout with CRLF line endings fails that comparison for eight files, by carriage returns only. CI builds from LF files.
 
 See [Products and routes](docs/architecture/PRODUCTS-AND-ROUTES.md) for the configuration rules, the compile-time constants and the gates.
@@ -254,9 +250,9 @@ See [the pack format and authoring rules](docs/architecture/BUILT-IN-CONTENT.md)
 
 `.github/workflows/deploy.yml` builds the applications, assembles `site-dist/`, and is the only GitHub Pages publisher. Pull requests to `main` run the checks and builds without publishing. Pushes to `main` publish the assembled site.
 
-The workflow includes the published v3 preview. Before upload, `npm run check:products` checks its build and declared model files separately from the 33 stable files. `npm run rehearse:promotion` compares every rebuilt path with the normal assembly. A second rollback restores the original entry page and script from [two compressed fixtures](scripts/fixtures/eng-v2-03/) taken from Pages artifact `14764449441`. It checks all 33 files against ENG-V2-03. Only `site-dist/` is uploaded.
+Before upload, `npm run check:products` checks all 150 files, the distinct v3 build and declared model. `npm run rehearse:promotion` verifies an independent rebuild and restores all 83 verified PR #28 files. A separate historical control checks the 33 original files against ENG-V2-03. Only `site-dist/` is uploaded.
 
-For a stable release, review the selected record and its exact delta. Never regenerate the selection from build output. Run `npm run verify:release-source -- <full-publication-commit-SHA>` on the publication commit and save its JSON with the Linux PR evidence. The command reads Git objects and removes only the selected record when computing `sourceTree`. Compare the record SHA-256, inventory digest and source tree with owner approval. Later builds enforce the selected output without repeating this publication check.
+For a stable release, review the selected record and its exact delta. Never regenerate the selection from build output. Run `node scripts/verify-promotion-source.mjs <full-publication-commit-SHA>` on the publication commit and save its JSON with the Linux PR evidence. The command reads Git objects and removes only the selected record when computing `sourceTree`. Compare the record SHA-256, inventory digest and source tree with owner approval. Later builds enforce the selected output without repeating this publication check.
 
 After deployment retain the Pages run, commit, deployment ID, ZIP and TAR with their SHA-256 values, and the full live path, size and SHA-256 inventory outside the checkout before the artifact expires. Verify the deployed files against the approved assembly.
 

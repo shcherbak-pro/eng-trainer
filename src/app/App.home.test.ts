@@ -1,3 +1,7 @@
+// Compile the shared shell during collection. Each mount still resets modules.
+// The lazy screens load only when a test actually navigates to them.
+import './App.svelte';
+import { guardAppLifetime } from '../test/appLifetime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collection, native } from '../test/collections';
 import { createContentFetch, realMaterials } from '../test/content';
@@ -10,6 +14,7 @@ import { PAGE_LABELS } from './navigation';
  * learning topic screens. Real-browser checks are in docs/evidence/eng-v2-03.
  */
 type RunningApp = { root: HTMLElement; flush: () => void; saved: () => Promise<void>; close: () => Promise<void> };
+const lifetime = guardAppLifetime();
 let running: RunningApp[] = [];
 const TOPIC_PAGES = ['topic/conditionals', 'topic/small-talk', 'topic/interview-english'];
 const CYRILLIC = /[Ѐ-ӿ]/;
@@ -20,6 +25,7 @@ function text(root: ParentNode | null | undefined): string {
 
 async function waitFor(condition: () => boolean, what: string): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt += 1) {
+    lifetime.check();
     if (condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -27,15 +33,17 @@ async function waitFor(condition: () => boolean, what: string): Promise<void> {
 }
 
 async function startApp(): Promise<RunningApp> {
+  lifetime.check();
   vi.resetModules();
   const svelte = await import('svelte');
   const { persistenceSettled } = await import('../state/persistence');
   const { default: App } = await import('./App.svelte');
+  lifetime.check();
   const root = document.createElement('div');
   document.body.appendChild(root);
   const component = svelte.mount(App, { target: root });
   let closing: Promise<void> | undefined;
-  const app = { root, flush: () => svelte.flushSync(), saved: persistenceSettled, close: () => closing ??= (async () => {
+  const app = { root, flush: () => { lifetime.check(); svelte.flushSync(); }, saved: async () => { lifetime.check(); await persistenceSettled(); lifetime.check(); }, close: () => closing ??= (async () => {
     await persistenceSettled();
     await svelte.unmount(component);
     root.remove();
@@ -51,7 +59,9 @@ async function ready(app: RunningApp): Promise<void> {
 
 async function reload(app: RunningApp): Promise<RunningApp> {
   await app.saved();
+  lifetime.check();
   await app.close();
+  lifetime.check();
   running = running.filter((item) => item !== app);
   window.location.hash = '';
   const next = await startApp();
@@ -132,6 +142,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  lifetime.end();
   // A lazily loaded screen (experimental product) may still be importing when a test ends.
   // Let it finish inside this test, before the next one resets the module registry.
   await vi.dynamicImportSettled();

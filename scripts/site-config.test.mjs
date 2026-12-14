@@ -7,7 +7,10 @@ import {
   appProducts, loadSiteConfig, productBuild, publishedRoutes, repoRoot, routeOf, routeUrl, validateSiteConfig, versionLinks
 } from './site-config.mjs';
 
-const site = loadSiteConfig();
+import { rollbackSite } from './site-config.mjs';
+
+// Retain the original route and negative tests on their pre-promotion arrangement.
+const site = rollbackSite(loadSiteConfig());
 const read = (path) => readFileSync(join(repoRoot, path), 'utf8');
 
 /** A changed copy of the committed configuration. */
@@ -19,7 +22,7 @@ const changed = (edit) => {
 const rejects = (edit, pattern) => assert.throws(() => validateSiteConfig(changed(edit)), pattern);
 const routeFor = (raw, product) => raw.routes.find((route) => route.product === product);
 
-test('the committed configuration is valid and names three products with one route each', () => {
+test('the rollback configuration is valid and names three products with one route each', () => {
   assert.deepEqual(Object.keys(site.products).sort(), [EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT].sort());
   assert.deepEqual(site.routes.map(({ path, product }) => [path, product]), [['', STABLE_PRODUCT], ['v1/', LEGACY_PRODUCT], ['v3/', EXPERIMENTAL_PRODUCT]]);
   assert.equal(site.base, '/eng-trainer/');
@@ -70,7 +73,7 @@ test('the experimental product has its own database, folders and base path, and 
   ]);
 });
 
-test('ENG-V3-PREVIEW-01: the experimental route is committed as published, as a test preview that no other product links to', () => {
+test('ENG-V3-PREVIEW-01: on rollback the experimental route is published, as a test preview that no other product links to', () => {
   // The owner approved the publication of /v3/ as a test preview. Taking it down again, or
   // publishing another route, is a new, owner-approved change of site.config.json and of this test.
   assert.equal(routeOf(site, EXPERIMENTAL_PRODUCT).publish, true);
@@ -89,6 +92,7 @@ test('product identity survives a route swap: only addresses change', () => {
     Object.assign(routeFor(raw, EXPERIMENTAL_PRODUCT), { path: '', publish: true });
     Object.assign(routeFor(raw, STABLE_PRODUCT), { path: 'v2/' });
   }));
+  assert.deepEqual(loadSiteConfig(), promoted);
   const before = { stable: productBuild(site, STABLE_PRODUCT), experimental: productBuild(site, EXPERIMENTAL_PRODUCT) };
   const after = { stable: productBuild(promoted, STABLE_PRODUCT), experimental: productBuild(promoted, EXPERIMENTAL_PRODUCT) };
 
@@ -238,6 +242,10 @@ test('the publish flag has one source: the committed file. No argument, environm
   for (const command of ['npm run test:v3', 'npm run build:v3', 'npm run prototype:model', 'npm run check:negative', 'npm run rehearse:promotion', 'npm run check:products']) {
     assert.ok(commands.includes(command), command);
   }
+  assert.deepEqual(commands.filter(command => command.startsWith('npm audit')),
+    ['npm audit', 'npm audit --omit=dev', 'npm audit', 'npm audit --omit=dev']);
+  assert.match(workflow, /run: npm audit\n +working-directory: v1/);
+  assert.match(workflow, /run: npm audit --omit=dev\n +working-directory: v1/);
   // One job tests, builds and checks, so the suites never run in parallel.
   const jobs = workflow.slice(workflow.indexOf('\njobs:\n'));
   assert.deepEqual([...jobs.matchAll(/^ {2}(\w+):$/gm)].map((match) => match[1]), ['build', 'deploy']);

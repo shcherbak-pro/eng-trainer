@@ -59,7 +59,7 @@ test('the application page has exactly one inline script: the one that sets the 
 
 test('only the experimental build gets the policy, and only when it is built', async () => {
   const config = await readFile(join(repoRoot, 'vite.config.ts'), 'utf8');
-  assert.match(config, /product\.id === EXPERIMENTAL_PRODUCT \? \[experimentalEntryPage\(\), experimentalPagePolicy\(\)\] : \[withoutExperimentalSources\(\)\]/);
+  assert.match(config, /versionNavigation\(\), \.\.\.\(product\.id === EXPERIMENTAL_PRODUCT \? \[experimentalPagePolicy\(\)\] : \[withoutExperimentalSources\(\)\]/);
   assert.match(config, /name: 'eng-trainer:experimental-page-policy',\s+apply: 'build',/);
   assert.match(config, /name: 'eng-trainer:without-experimental-sources',\s+apply: 'build',/);
 });

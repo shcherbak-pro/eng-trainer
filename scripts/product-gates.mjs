@@ -24,7 +24,7 @@ import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-
 import { readPinned } from './prototype/model-files.mjs';
 import { listFiles } from './site-assembly.mjs';
 import { entryAssetUrls } from './site-checks.mjs';
-import { EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, repoRoot, routeOf, routeUrl } from './site-config.mjs';
+import { assertPromotion, EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT, repoRoot, routeOf, routeUrl } from './site-config.mjs';
 
 // Historical API for the original ENG-V2-03 equality test and archived evidence.
 export { SITE_LOCK_FILE, CATALOG_LOCK_FILE, readHistoricalLocks as readLocks } from './release-locks.mjs';
@@ -200,7 +200,20 @@ function scanTokens(dir, files, tokens) {
  * model assets (the pinned model files and their licence notice, each by path, size and
  * SHA-256). A model file that is missing, changed, extra or placed anywhere else fails.
  */
-export function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, siteLock, modelAssets }) {
+export function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, siteLock, modelAssets, promotion }) {
+  if (promotion) {
+    assertPromotion(site);
+    // A matching pair of tampered builds and site files must fail too. Compare
+    // the assembled bytes, the independent v3 build and the declared model.
+    const primary = promotion.files.filter(f =>
+      !/^(v[123]|models|data)\//.test(f.path) && f.path !== 'assets/index-rlszSye5.js');
+    return [
+      ...compareInventory(siteFiles, promotion.files, siteDir),
+      ...compareInventory(experimentalFiles, primary).map(problem => 'v3 build: ' + problem),
+      ...compareInventory(siteFiles.filter(f => f.path.startsWith('models/')), modelAssets)
+        .map(problem => 'v3 model assets: ' + problem)
+    ];
+  }
   const problems = [];
   const stable = routeOf(site, STABLE_PRODUCT);
   const legacy = routeOf(site, LEGACY_PRODUCT);
@@ -271,12 +284,12 @@ function stableContentProblems(files, dir, catalogLock) {
 }
 
 /** Gates 5 and 6: stable matches the release lock; v3 matches the validated correction ledger. */
-function contentProblems(files, dir, catalogLock) {
+function contentProblems(files, dir, catalogLock, folder = 'data') {
   const expected = [
-    { path: 'data/manifest.json', bytes: catalogLock.manifestBytes, sha256: catalogLock.manifestSha256 },
-    ...catalogLock.packs.map((pack) => ({ path: `data/${pack.url}`, bytes: pack.bytes, sha256: pack.sha256 }))
+    { path: folder + '/manifest.json', bytes: catalogLock.manifestBytes, sha256: catalogLock.manifestSha256 },
+    ...catalogLock.packs.map((pack) => ({ path: `${folder}/${pack.url}`, bytes: pack.bytes, sha256: pack.sha256 }))
   ];
-  return compareInventory(files.filter((file) => file.path.startsWith('data/')), expected, dir);
+  return compareInventory(files.filter((file) => file.path.startsWith(folder + '/')), expected, dir);
 }
 
 /**
@@ -289,10 +302,16 @@ function gateExperimentalBuild({ site, experimentalDir, experimentalFiles, pinne
   const indexPath = join(experimentalDir, 'index.html');
   if (!existsSync(indexPath)) return ['index.html is missing'];
   const html = readFileSync(indexPath, 'utf8');
-  if (!html.includes('<meta name="robots" content="noindex, nofollow">')) problems.push('index.html has no noindex marker');
   if (!html.includes(`<meta name="eng-trainer-product" content="${EXPERIMENTAL_PRODUCT}">`)) problems.push('index.html does not name its product');
-  // The entry page itself says that this is the experimental version, before the application starts.
-  if (!html.includes(`<p class="preview-banner" ${PREVIEW_BANNER}><strong>Experimental v3.</strong>`)) problems.push('index.html has no "Experimental v3" banner above the application');
+  if (routeOf(site, EXPERIMENTAL_PRODUCT).path === '') {
+    if (/noindex|data-preview-banner|Experimental v3/i.test(html)) problems.push('Preview branding or noindex at root');
+    if (!html.includes('<p class="version-bar" data-version-banner><strong>Eng Trainer v3</strong>') ||
+        !html.includes('<a data-continue href="/eng-trainer/v2/">Continue in v2</a>') ||
+        !html.includes('href="/eng-trainer/v1/"')) problems.push('Missing stable navigation');
+  } else {
+    if (!html.includes('<meta name="robots" content="noindex, nofollow">')) problems.push('index.html has no noindex marker');
+    if (!html.includes(`<p class="preview-banner" ${PREVIEW_BANNER}><strong>Experimental v3.</strong>`)) problems.push('index.html has no "Experimental v3" banner above the application');
+  }
 
   const prefix = `${routeUrl(site, routeOf(site, EXPERIMENTAL_PRODUCT))}assets/`;
   const entryUrls = entryAssetUrls(html);
@@ -707,7 +726,7 @@ function gateModelStorage({ experimentalDir, experimentalFiles }) {
  * the experimental product; both are relative to `root`.
  */
 export async function runProductGates({ site, siteDir, experimentalDir, locks, root = repoRoot }) {
-  const { siteLock, catalogLock } = locks;
+  const { siteLock, catalogLock, promotion } = locks;
   // The pinned list of the checked-out sources, also when the builds lie in another folder.
   const pinned = readPinned();
   const sitePath = join(root, siteDir);
@@ -735,8 +754,8 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
   return [
     {
       id: 'released-site-lock',
-      title: `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone ?? siteLock.release}, exact paths, sizes and SHA-256${publishedExperimental ? `; below ${publishedExperimental.path} exactly the experimental build and its ${declaredModelAssets(pinned).length} declared model files` : ''}`,
-      problems: gateReleasedSite({ site, siteFiles, siteDir: sitePath, experimentalFiles, siteLock, modelAssets: declaredModelAssets(pinned) })
+      title: promotion ? `Promoted site: ${promotion.files.length} files, exact paths, sizes and SHA-256, v3 build and pinned assets` : `Released-site lock: ${siteLock.files.length} files of ${siteLock.release.milestone ?? siteLock.release}, exact paths, sizes and SHA-256${publishedExperimental ? `; below ${publishedExperimental.path} exactly the experimental build and its ${declaredModelAssets(pinned).length} declared model files` : ''}`,
+      problems: gateReleasedSite({ site, siteFiles, siteDir: sitePath, experimentalFiles, siteLock, promotion, modelAssets: declaredModelAssets(pinned) })
     },
     { id: 'unpublished-routes', title: 'No file at the path of an unpublished route', problems: gateUnpublished({ site, siteFiles }) },
     { id: 'stable-chunks', title: 'Stable product: exactly one script and one stylesheet, no lazy chunk', problems: gateStableChunks({ stableDir, stableFiles }) },
@@ -749,11 +768,11 @@ export async function runProductGates({ site, siteDir, experimentalDir, locks, r
     {
       id: 'experimental-content',
       title: `Experimental product: exact manifest and all ${experimentalCatalog.packs.length} packs from the validated v3 field-correction ledger`,
-      problems: contentProblems(experimentalFiles, experimentalPath, experimentalCatalog)
+      problems: contentProblems(experimentalFiles, experimentalPath, experimentalCatalog, promotion ? 'data-v3' : 'data')
     },
     {
       id: 'experimental-build',
-      title: 'Experimental product: own database and base path, noindex, "Experimental v3" banner, page policy, lazy speech feature, pinned runtime, no model file in the build, only reviewed report and attribution links',
+      title: 'v3: own database and base path, entry navigation and page policy, lazy speech feature, pinned runtime, no model file in the build, only reviewed report and attribution links',
       problems: gateExperimentalBuild({ site, experimentalDir: experimentalPath, experimentalFiles, pinned })
     },
     {

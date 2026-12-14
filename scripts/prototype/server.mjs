@@ -1,12 +1,12 @@
 // The local server of the pronunciation prototype (ENG-V3-02, stage A).
 //
-//   npm run prototype:serve            http://127.0.0.1:4173/eng-trainer/v3/#pronunciation
+//   npm run prototype:serve            http://127.0.0.1:4173/eng-trainer/#pronunciation
 //
 // It serves two things from this computer, to this computer only:
 //
 //   .site-test/                the local assembly of all three products (npm run assemble:test)
 //   .local/models/<model id>/  the pinned model files (npm run prototype:model), at
-//                              <site base>v3/models/<model id>/ and nowhere else
+//                              <site base>models/<model id>/ and nowhere else
 //
 // It behaves like GitHub Pages where that matters for the checks: static files only, and
 // no Content-Security-Policy, COOP or COEP response header. Whatever confines the page

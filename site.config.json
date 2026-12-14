@@ -18,8 +18,8 @@
     }
   },
   "routes": [
-    { "path": "", "product": "stable-v2", "publish": true },
+    { "path": "v2/", "product": "stable-v2", "publish": true },
     { "path": "v1/", "product": "legacy-v1", "publish": true },
-    { "path": "v3/", "product": "experimental-v3", "publish": true }
+    { "path": "", "product": "experimental-v3", "publish": true }
   ]
 }

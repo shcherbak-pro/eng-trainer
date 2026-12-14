@@ -1,23 +1,6 @@
-// Local rehearsal of route promotion and of its rollback (ENG-V3-01). Test only.
-//
-//   npm run prototype:model && npm run build:site && npm run rehearse:promotion
-//
-// Promotion is a change of the route list, not of the sources:
-//
-//   committed:  stable-v2 at ""    legacy-v1 at "v1/"   experimental-v3 at "v3/" (a published test preview)
-//   promoted:   experimental-v3 at ""   legacy-v1 at "v1/"   stable-v2 at "v2/"
-//
-// The promoted arrangement is checked for addresses and identities only. It gets no model
-// files: a download is offered on the approved deployment under "v3/" and nowhere else
-// (src/features/pronunciation/downloadLocation.ts), so a promotion needs its own approval.
-//
-// The promoted route list exists only in memory. site.config.json is not edited, no
-// source file moves, nothing is published and no live route is replaced. Both
-// arrangements are built into .rehearsal/, which Git ignores:
-//
-//   .rehearsal/promotion/site/   the promoted site, for the checks below and for browser checks
-//   .rehearsal/rollback/site/    the committed arrangement rebuilt, compared with site-dist/
-//   .rehearsal/historical/site/  the original ENG-V2-03 stable files, for comparison only
+// Local only. Rebuild the promoted release independently and compare with the
+// production assembly, then restore PR #28 and check the historical control.
+import { assemblePromotion, restorePriorSite } from './transition-assets.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
@@ -25,15 +8,15 @@ import { basename, dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { REHEARSAL_WORK_DIR, removeGeneratedDir } from './generated-dirs.mjs';
-import { PRODUCTION_SITE_DIR, assemblePublishedSite, assembleRoutes } from './site-assembly.mjs';
+import { PRODUCTION_SITE_DIR } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
 import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, SPEECH_SCREEN, compareInventory, gateExperimentalBackup, inventory, reportGates, runProductGates } from './product-gates.mjs';
-import { readActiveLocks } from './release-locks.mjs';
+import { readPromotionLocks } from './promotion-locks.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
 import {
   EXPERIMENTAL_PRODUCT, LEGACY_PRODUCT, STABLE_PRODUCT,
-  appProducts, loadSiteConfig, productBuild, publishedRoutes, repoRoot, routeOf, routeUrl, validateSiteConfig
+  appProducts, loadSiteConfig, productBuild, repoRoot, routeOf, routeUrl, assertPromotion, rollbackSite
 } from './site-config.mjs';
 
 const WORK = REHEARSAL_WORK_DIR;
@@ -41,7 +24,8 @@ const WORK = REHEARSAL_WORK_DIR;
 process.chdir(realpathSync.native(repoRoot));
 
 const committed = loadSiteConfig();
-const locks = readActiveLocks();
+assertPromotion(committed);
+const locks = readPromotionLocks();
 // Source validation and expected bytes are independent of both generated arrangements.
 const expectedV3 = await prepareV3RehearsalContent();
 const problems = [];
@@ -50,16 +34,6 @@ const check = (ok, message) => {
   console.log(`${ok ? 'pass' : 'FAIL'}  ${message}`);
   if (!ok) problems.push(message);
 };
-
-/** The promoted arrangement: the experimental product takes the site root, the stable one moves to v2/. */
-function promote(site) {
-  const raw = structuredClone(site);
-  for (const route of raw.routes) {
-    if (route.product === EXPERIMENTAL_PRODUCT) Object.assign(route, { path: '', publish: true });
-    if (route.product === STABLE_PRODUCT) Object.assign(route, { path: 'v2/', publish: true });
-  }
-  return validateSiteConfig(raw);
-}
 
 function generateContent(productId) {
   const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'generate-content.mjs'), productId], { cwd: process.cwd(), stdio: 'inherit' });
@@ -109,10 +83,10 @@ for (const productId of appProducts(committed)) generateContent(productId);
 
 // ---------------------------------------------------------------- promotion
 console.log('\nPromotion: experimental-v3 at the site root, stable-v2 at v2/, legacy-v1 unchanged at v1/');
-const promoted = promote(committed);
+const promoted = committed;
 const promotedBuilds = await buildArrangement(promoted, 'promotion');
 const promotedSite = `${WORK}/promotion/site`;
-await assembleRoutes({ site: promoted, routes: promoted.routes, target: promotedSite, buildDirs: promotedBuilds });
+await assemblePromotion({ site: promoted, target: promotedSite, buildDirs: promotedBuilds });
 
 const structure = await checkAssembledSite({ site: promoted, routes: promoted.routes, siteDir: promotedSite });
 check(structure.problems.length === 0, `promoted site: every product has its entry page, assets, fonts and content under its own base path${structure.problems.length ? `: ${structure.problems.join('; ')}` : ''}`);
@@ -120,6 +94,14 @@ check(structure.problems.length === 0, `promoted site: every product has its ent
 const siteBase = promoted.base;
 const v1Url = routeUrl(promoted, routeOf(promoted, LEGACY_PRODUCT));
 const promotedFiles = await inventory(join(repoRoot, promotedSite));
+const normal = await inventory(join(repoRoot, PRODUCTION_SITE_DIR));
+const differences = compareInventory(promotedFiles, normal);
+check(!differences.length, 'promotion reproduces the complete normal assembly ' + differences.join('; '));
+const promotedGates = await runProductGates({
+  site: promoted, siteDir: promotedSite, experimentalDir: promotedBuilds[EXPERIMENTAL_PRODUCT], locks
+});
+check(reportGates(promotedGates), 'recompiled promotion passes all gates and the full promoted inventory');
+report.promoted.files = promotedFiles;
 const under = (path) => promotedFiles.filter((file) => file.path.startsWith(path)).map((file) => ({ ...file, path: file.path.slice(path.length) }));
 const releasedCatalog = [
   { path: 'data/manifest.json', bytes: locks.catalogLock.manifestBytes, sha256: locks.catalogLock.manifestSha256 },
@@ -156,7 +138,9 @@ const releasedCatalog = [
 // Experimental product at the site root: same product and database as under v3/.
 {
   const dir = join(repoRoot, promotedSite);
-  const files = promotedFiles.filter((file) => !file.path.startsWith('v1/') && !file.path.startsWith('v2/'));
+  const files = await inventory(join(repoRoot, promotedBuilds[EXPERIMENTAL_PRODUCT]));
+  const normalBuild = await inventory(join(repoRoot, committed.products[EXPERIMENTAL_PRODUCT].outDir));
+  check(!compareInventory(files, normalBuild).length, 'v3 build reproduced independently');
   const code = codeOf(dir, files);
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   const entryScripts = entryAssetUrls(html).filter((url) => url.endsWith('.js')).map((url) => url.slice(siteBase.length));
@@ -171,18 +155,13 @@ const releasedCatalog = [
   check(html.includes(`<meta name="eng-trainer-product" content="${EXPERIMENTAL_PRODUCT}">`), 'experimental-v3 at the root: the entry page still names its product');
   check(lazy.filter((file) => file.text.includes(SPEECH_SCREEN)).length === 1, 'experimental-v3 at the root: the Pronunciation screen is still a lazily loaded file');
   check(backupFiles.length === 1 && containing(backupFiles, 'eng-trainer-v2').length === 1, 'experimental-v3 at the root: the Backup screen is still a lazily loaded file, and still reads the stable database by its name');
-  const contentProblems = checkV3RehearsalCatalog(files, expectedV3);
+  const contentProblems = checkV3RehearsalCatalog(files, expectedV3, 'data-v3');
   check(contentProblems.length === 0, `experimental-v3 at the root: exact manifest and all ${expectedV3.catalog.length - 1} packs from the independently validated v3 sources${contentProblems.length ? ` (${contentProblems.join('; ')})` : ''}`);
   const attributionProblems = await checkV3RehearsalAttribution({ dir, files, base: siteBase, expected: expectedV3 });
   check(attributionProblems.length === 0, `experimental-v3 at the root: both content attribution links follow its base; content and model/runtime notices match their sources${attributionProblems.length ? ` (${attributionProblems.join('; ')})` : ''}`);
   check(containing(code, `"${v1Url}"`).length > 0, `experimental-v3 at the root: links to v1 at ${v1Url}`);
-  // One statement names the old address on purpose (ENG-V3-PREVIEW-01): the approved deployment, the only
-  // published place where a model download is offered (downloadLocation.ts). It is a comparison, not a link,
-  // so a promoted product offers no download until a new deployment is approved. Nothing else names v3/.
-  const oldAddress = `${siteBase}v3/`;
-  const namingOldAddress = code.filter((file) => file.text.includes(oldAddress));
-  const onlyTheApprovedDeployment = namingOldAddress.every((file) => file.text.includes(SPEECH_SCREEN) && file.text.split(oldAddress).length === 2 && file.text.includes(`path:"${oldAddress}"`));
-  check(containing(code, `${siteBase}#index`).length > 0 && namingOldAddress.length === 1 && onlyTheApprovedDeployment, `experimental-v3 at the root: the brand link is ${siteBase}#index, and nothing points to ${oldAddress}: it is named once, as the approved deployment for model downloads`);
+  check(containing(code, siteBase + '#index').length > 0 && !containing(code, siteBase + 'v3/').length &&
+    containing(code, siteBase + 'data-v3/').length > 0, 'v3 uses the root and its distinct catalog, without links back to the compatibility entry');
   const stableLink = `href:"${siteBase}v2/"`;
   check(lazy.some((file) => file.text.includes(stableLink)), `experimental-v3 at the root: its link to the stable version follows the route list (${siteBase}v2/)`);
   const entryCode = code.filter((file) => entryScripts.includes(file.path));
@@ -204,30 +183,31 @@ const releasedCatalog = [
 }
 report.promoted.siteFiles = promotedFiles.length;
 
-// ---------------------------------------------------------------- rollback
-console.log('\nRollback: the committed route list again, rebuilt from the same sources');
-const rollbackBuilds = await buildArrangement(committed, 'rollback');
-const rollbackSite = `${WORK}/rollback/site`;
-// The committed arrangement as the production assembly makes it: the published routes, and
-// the declared model files of the published experimental route.
-await assemblePublishedSite({ site: committed, target: rollbackSite, buildDirs: rollbackBuilds });
-const gates = await runProductGates({ site: committed, siteDir: rollbackSite, experimentalDir: rollbackBuilds[EXPERIMENTAL_PRODUCT], locks });
-const gatesPass = reportGates(gates, (line) => console.log(`      ${line}`));
-check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${locks.siteLock.files.length} released files exactly${publishedRoutes(committed).some((route) => route.product === EXPERIMENTAL_PRODUCT) ? ', and below v3/ the experimental build with its declared model files' : ''}`);
+// Rollback uses the verified repaired release itself. Recompiling with the
+// newly promoted sources would silently change its UI, paths and model policy.
+const rollbackSiteDir = `${WORK}/rollback/site`;
+const rollbackBuild = `${WORK}/rollback/build/${EXPERIMENTAL_PRODUCT}`;
+await restorePriorSite(promotedSite, rollbackSiteDir, rollbackBuild);
+const previous = rollbackSite(committed);
+const oldChecks = await checkAssembledSite({ site: previous, routes: previous.routes, siteDir: rollbackSiteDir });
+check(!oldChecks.problems.length, 'rollback routes, content, assets and identities ' + oldChecks.problems.join('; '));
+const gates = await runProductGates({
+  site: previous, siteDir: rollbackSiteDir, experimentalDir: rollbackBuild,
+  locks: { siteLock: locks.siteLock, catalogLock: locks.catalogLock }
+});
+check(reportGates(gates), 'rollback passes all original product gates');
 {
-  const rebuilt = await inventory(join(repoRoot, rollbackBuilds[EXPERIMENTAL_PRODUCT]));
+  const rebuilt = await inventory(join(repoRoot, rollbackBuild));
   const contentProblems = checkV3RehearsalCatalog(rebuilt, expectedV3);
-  check(contentProblems.length === 0, `rollback: v3 retains its independently validated corrected catalog${contentProblems.length ? ` (${contentProblems.join('; ')})` : ''}`);
-  const attributionProblems = await checkV3RehearsalAttribution({ dir: join(repoRoot, rollbackBuilds[EXPERIMENTAL_PRODUCT]), files: rebuilt, base: productBuild(committed, EXPERIMENTAL_PRODUCT).base, expected: expectedV3 });
-  check(attributionProblems.length === 0, `rollback: both content attribution links and all content/model/runtime notices remain correct${attributionProblems.length ? ` (${attributionProblems.join('; ')})` : ''}`);
-  const normal = await inventory(join(repoRoot, committed.products[EXPERIMENTAL_PRODUCT].outDir));
-  const differences = compareInventory(rebuilt, normal);
-  check(differences.length === 0, `rollback: the experimental product under v3/ is byte-identical to its normal build (${normal.length} files)${differences.length ? ` (${differences.join('; ')})` : ''}`);
-  const site = await inventory(join(repoRoot, rollbackSite));
-  const assembled = await inventory(join(repoRoot, PRODUCTION_SITE_DIR));
-  const mismatch = compareInventory(site, assembled);
-  check(mismatch.length === 0, `rollback: all ${assembled.length} assembled files match by path, size and SHA-256 ${mismatch.join('; ')}`);
-  report.rollback = { siteFiles: site.length, files: site, experimentalFiles: rebuilt.length, gates: gates.map((gate) => ({ id: gate.id, ok: gate.problems.length === 0 })) };
+  check(!contentProblems.length, 'rollback retains the corrected v3 catalog ' + contentProblems.join('; '));
+  const attribution = await checkV3RehearsalAttribution({
+    dir: join(repoRoot, rollbackBuild), files: rebuilt, base: productBuild(previous, EXPERIMENTAL_PRODUCT).base, expected: expectedV3
+  });
+  check(!attribution.length, 'rollback retains content and model notices ' + attribution.join('; '));
+  const site = await inventory(join(repoRoot, rollbackSiteDir));
+  const differences = compareInventory(site, locks.rollback);
+  check(!differences.length, 'rollback: all 83 repaired PR #28 files match by path, size and SHA-256 ' + differences.join('; '));
+  report.rollback = { siteFiles: site.length, files: site, experimentalFiles: rebuilt.length, gates: gates.map(gate => ({ id: gate.id, ok: !gate.problems.length })) };
 }
 
 // Restore the two displaced files from the authenticated historical artifact.
@@ -242,7 +222,7 @@ check(gatesPass, `rollback: the rebuilt site passes every product gate: the ${lo
       const compressed = readFileSync(join(repoRoot, 'scripts/fixtures/eng-v2-03', basename(path) + '.gz'));
       writeFileSync(destination, gunzipSync(compressed, { maxOutputLength: bytes }));
     } else {
-      await copyFile(join(repoRoot, rollbackSite, path), destination);
+      await copyFile(join(repoRoot, rollbackSiteDir, path), destination);
     }
   }
   const files = await inventory(target);

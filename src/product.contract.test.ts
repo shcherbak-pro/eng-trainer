@@ -26,20 +26,20 @@ async function schemaOf(name: string): Promise<{ version: number; stores: string
 }
 
 describeStable('stable-v2: the released contract, as literals', () => {
-  it('is the stable product at the site root, without the pronunciation capability and without the Backup screen', () => {
+  it('keeps the archived v2 identity, without the pronunciation capability and without the Backup screen', () => {
     expect(__ENG_PRODUCT__).toBe('stable-v2');
     expect(__ENG_PRONUNCIATION__).toBe(false);
     expect(__ENG_BACKUP__).toBe(false);
     expect(EXPERIMENTAL_MORE_PAGES).toEqual([]);
     expect(__SITE_BASE__).toBe('/eng-trainer/');
-    expect(import.meta.env.BASE_URL).toBe('/eng-trainer/');
-    expect(productBase).toBe('/eng-trainer/');
+    expect(import.meta.env.BASE_URL).toBe('/eng-trainer/v2/');
+    expect(productBase).toBe('/eng-trainer/v2/');
     expect(EXPERIMENTAL_PAGES).toEqual([]);
   });
 
-  it('loads content from /eng-trainer/data/, and links to Home and to v1 at the released addresses', () => {
-    expect(contentBase).toBe('/eng-trainer/data/');
-    expect(`${productBase}#index`).toBe('/eng-trainer/#index');
+  it('loads content from /eng-trainer/v2/data/, and links to Home and to v1 at the released addresses', () => {
+    expect(contentBase).toBe('/eng-trainer/v2/data/');
+    expect(`${productBase}#index`).toBe('/eng-trainer/v2/#index');
     expect(v1Url).toBe('/eng-trainer/v1/');
   });
 
@@ -66,11 +66,11 @@ describeExperimental('experimental-v3: its own contract, as literals', () => {
     expect(EXPERIMENTAL_PAGES).toEqual(['pronunciation']);
   });
 
-  it('has its own base path below the site base, and links to v1 at the site base', () => {
+  it('uses the root with separate catalog paths, and links to v1 at the site base', () => {
     expect(__SITE_BASE__).toBe('/eng-trainer/');
-    expect(import.meta.env.BASE_URL).toBe('/eng-trainer/v3/');
-    expect(contentBase).toBe('/eng-trainer/v3/data/');
-    expect(`${productBase}#index`).toBe('/eng-trainer/v3/#index');
+    expect(import.meta.env.BASE_URL).toBe('/eng-trainer/');
+    expect(contentBase).toBe('/eng-trainer/data-v3/');
+    expect(`${productBase}#index`).toBe('/eng-trainer/#index');
     expect(v1Url).toBe('/eng-trainer/v1/');
   });
 
@@ -88,7 +88,7 @@ describeExperimental('experimental-v3: its own contract, as literals', () => {
 
   it('lists the other published versions from the route list: the stable version and v1', () => {
     expect(__ENG_VERSION_LINKS__).toEqual([
-      { product: 'stable-v2', href: '/eng-trainer/' },
+      { product: 'stable-v2', href: '/eng-trainer/v2/' },
       { product: 'legacy-v1', href: '/eng-trainer/v1/' }
     ]);
   });

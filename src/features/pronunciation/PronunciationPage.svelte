@@ -45,9 +45,9 @@
   export let createReference: (() => ReferenceSpeech) | undefined = undefined;
 
   const VERSION_LABELS: Record<(typeof __ENG_VERSION_LINKS__)[number]['product'], string> = {
-    'stable-v2': 'Open the stable version',
+    'stable-v2': 'Open archived v2',
     'legacy-v1': 'Open the previous version (v1)',
-    'experimental-v3': 'Open the experimental version'
+    'experimental-v3': 'Open v3'
   };
 
   // The reference: the text to say, read aloud by a voice of this device, or not at all.
@@ -928,7 +928,7 @@
       {#if settled && (storage || installation)}
         <section aria-labelledby="model-storage" data-storage-panel data-capacity={capacity?.state ?? 'unread'} data-persistence={storage?.persistence ?? 'unread'} data-installation={installation?.state ?? 'unread'}>
           <h3 id="model-storage">Storage in this browser</h3>
-          <p>Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of the stable version and of the previous version (v1), and the speech model. The browser limits that storage as a whole. When a browser removes a site's data, it removes all of it.</p>
+          <p>Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of archived v2 and of the previous version (v1), and the speech model. The browser limits that storage as a whole. When a browser removes a site's data, it removes all of it.</p>
           <dl class="facts" aria-live="polite">
             {#if capacity && capacity.state !== 'unknown'}
               <dt>Used by this site</dt>
@@ -1008,9 +1008,9 @@
     </Disclosure>
   </section>
 
-  <Disclosure panel="preview" label="First-use guide and technical information" summary="Backup, browser support and preview notes">
-    <Notice tone="info" title="Experimental v3: a test preview" role="none">
-      <p data-preview-notice>This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.</p>
+  <Disclosure panel="preview" label="First-use guide and technical information" summary="Backup, browser support and privacy">
+    <Notice tone="info" title="Speech practice in v3" role="none">
+      <p data-version-notice>Your progress stays in v3. To keep learning with your v2 progress, open archived v2.</p>
       <p>{shadowing ? 'Shadowing is for listening only.' : 'Your speech is recognized on this device.'} Only the latest recording is held in this page for replay. It is not saved or uploaded.</p>
       <p data-result-limits>The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.</p>
     </Notice>
@@ -1018,7 +1018,7 @@
     <section aria-labelledby="first-use" data-first-use>
       <h2 id="first-use" class="panel__title">Before you start</h2>
       <ul class="guide">
-        <li data-guide="profile"><strong>Browser profile.</strong> For the first tests, use a separate browser profile. This version shares the browser's storage for this site with the stable version and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
+        <li data-guide="profile"><strong>Browser profile.</strong> For a first try, use a separate browser profile. This version shares the browser's storage for this site with archived v2 and with the previous version (v1). If the profile holds learning data that you value, save a backup file first and keep it outside the browser. <a href="#backup" data-guide-link="backup">Open the Backup screen</a></li>
         <li data-guide="model"><strong>Speech model for Echo.</strong> Recording needs one download of {megabytes(TOTAL_BYTES)} MB from this site. It starts only after you confirm it, every file is checked, and you can delete the model on this screen at any time. Shadowing works without it.</li>
         <li data-guide="microphone"><strong>Microphone.</strong> The browser asks for permission at the first recording. After that, this screen names the microphone that is recorded and lets you choose another one. While you record, the input level shows whether sound arrives.</li>
         <li data-guide="browsers"><strong>Tested browsers.</strong> {TESTED_BROWSERS}. Safari and phones have not been tested.</li>
@@ -1029,10 +1029,10 @@
 
     <section aria-labelledby="experimental-build">
       <h2 id="experimental-build" class="card-label">About this build</h2>
-      <p>This is the experimental version of the trainer, published as a test preview. It keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
+      <p>V3 keeps its learning data in its own browser database. It reads the data of the other versions only on the Backup screen, and it writes that data only when you recover it there from a backup file and confirm.</p>
       <dl class="facts">
         <dt>Product</dt>
-        <dd data-build-fact="product">{__ENG_PRODUCT__}</dd>
+        <dd data-build-fact="product">Eng Trainer v3</dd>
         <dt>Browser database</dt>
         <dd data-build-fact="database">{__ENG_DATABASE__}</dd>
       </dl>

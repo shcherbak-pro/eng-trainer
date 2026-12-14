@@ -34,20 +34,20 @@
   import { readBackup } from './validate';
 
   const PRODUCT_LABELS: Record<ProductId, string> = {
-    [EXPERIMENTAL_PRODUCT]: 'This version (experimental v3)',
-    [STABLE_PRODUCT]: 'Stable version (v2)',
+    [EXPERIMENTAL_PRODUCT]: 'This version (v3)',
+    [STABLE_PRODUCT]: 'Archived version (v2)',
     [LEGACY_PRODUCT]: 'Previous version (v1)'
   };
   /** How a product is named inside a sentence. */
   const PRODUCT_NAMES: Record<ProductId, string> = {
     [EXPERIMENTAL_PRODUCT]: 'this version',
-    [STABLE_PRODUCT]: 'the stable version',
+    [STABLE_PRODUCT]: 'archived v2',
     [LEGACY_PRODUCT]: 'the previous version (v1)'
   };
   /** How a product is named at the start of a sentence. */
   const PRODUCT_SUBJECTS: Record<ProductId, string> = {
     [EXPERIMENTAL_PRODUCT]: 'This version',
-    [STABLE_PRODUCT]: 'The stable version',
+    [STABLE_PRODUCT]: 'Archived v2',
     [LEGACY_PRODUCT]: 'The previous version (v1)'
   };
 
@@ -354,7 +354,7 @@
 
   /**
    * Looks at the destination of one part again. The learner asks for it, for example after
-   * opening the stable version once or after making room in another tab. It only reads.
+   * opening archived v2 once or after making room in another tab. It only reads.
    */
   async function checkAgain(product: ProductId): Promise<void> {
     if (!loaded || restoring) return;
@@ -443,7 +443,8 @@
 
   <section class="panel" aria-labelledby="backup-make">
     <h2 id="backup-make" class="panel__title">Make a backup file</h2>
-    <p>The file holds the learning data that this browser has for this version, for the stable version and for the previous version (v1): progress, Focus list, Learn passes, flashcard places, preferences and imported collections.</p>
+    <p>Before changing versions, preserve any unsaved work and wait for saves to finish. Export a complete backup, check the file here and keep it outside the browser. Close outdated tabs and reload. Keep browser storage intact.</p>
+    <p>The file holds the learning data that this browser has for this version, for archived v2 and for the previous version (v1): progress, Focus list, Learn passes, flashcard places, preferences and imported collections.</p>
     <p>Making it reads that data and changes nothing. The file holds no speech model and no recording.</p>
     <div class="backup-actions">
       <Button variant="primary" icon="download" busy={exportPhase === 'reading'} disabled={exportPhase === 'reading'} onClick={makeBackup} data-backup-action="make">
@@ -587,23 +588,23 @@
         <ul>
           <li>This version holds no learning data here, so nothing is overwritten.</li>
           <li>Your preferences in this version, such as the theme and the list sizes, are replaced by those of the backup.</li>
-          <li>The stable version and the previous version (v1) are not changed.</li>
+          <li>Archived v2 and the previous version (v1) are not changed.</li>
         </ul>
         <p>Close other tabs of this application first. A tab that stays open could later save its older state over the recovered data.</p>
         {#if restoring}<p role="status" data-backup-holding>Recovering… Until this has finished, this tab accepts no changes and keeps this screen open.</p>{/if}
       {:else if asked.product === STABLE_PRODUCT}
-        <p>This writes the data of the stable version from “{loaded.fileName}” into the storage of the stable version in this browser: {describe(asked.summary)}</p>
+        <p>This writes the data of archived v2 from “{loaded.fileName}” into the storage of archived v2 in this browser: {describe(asked.summary)}</p>
         <ul>
-          <li>The stable version holds no learning data here, so nothing is overwritten.</li>
-          <li>Your preferences in the stable version, such as the theme and the list sizes, are replaced by those of the backup.</li>
+          <li>Archived v2 holds no learning data here, so nothing is overwritten.</li>
+          <li>Your preferences in archived v2, such as the theme and the list sizes, are replaced by those of the backup.</li>
           <li>This version and the previous version (v1) are not changed.</li>
         </ul>
-        <p>Close every tab of the stable version first. A tab that stays open could later save its older state over the recovered data.</p>
+        <p>Close every tab of archived v2 first. A tab that stays open could later save its older state over the recovered data.</p>
       {:else if completing}
         <p>The learning data of the previous version (v1) from “{loaded.fileName}” is already in this browser, and it is unchanged. This writes only what is still missing: the theme{asked.theme ? ` (${asked.theme})` : ''}.</p>
         <ul>
           <li>The learning data is not written again.</li>
-          <li>This version and the stable version are not changed.</li>
+          <li>This version and archived v2 are not changed.</li>
         </ul>
         <p>Close every tab of the previous version first. A tab that stays open could later save its older state over the recovered data.</p>
       {:else}
@@ -612,7 +613,7 @@
           <li>The previous version holds no learning data here, so nothing is overwritten.</li>
           <li>Its preferences, such as the theme, the last screen and the list sizes, are replaced by those of the backup.</li>
           <li>The previous version keeps two records, and a browser cannot write them in one step. If the second one cannot be written, this screen says so, and the recovery can be completed later.</li>
-          <li>This version and the stable version are not changed.</li>
+          <li>This version and archived v2 are not changed.</li>
         </ul>
         <p>Close every tab of the previous version first. A tab that stays open could later save its older state over the recovered data.</p>
       {/if}

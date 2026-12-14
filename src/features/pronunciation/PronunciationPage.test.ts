@@ -147,15 +147,15 @@ describeExperimental('Pronunciation screen', () => {
     vi.useRealTimers();
   });
 
-  it('opens as the experimental test preview, reads the model state, and says what the result is not', () => {
+  it('opens as v3, reads the model state, and says what the result is not', () => {
     open();
     const page = root.querySelector('[data-experimental-feature]')!;
     expect(page.getAttribute('data-experimental-feature')).toBe('pronunciation-prototype');
     expect(page.getAttribute('data-phase')).toBe('checking');
     expect(fake.calls).toEqual(['init']);
-    expect(text()).toContain('Experimental v3: a test preview');
+    expect(text()).toContain('Speech practice in v3');
     // The address is public, and the screen says so. It never calls the page private.
-    expect(text(root.querySelector('[data-preview-notice]'))).toBe('This is an experimental version for testing. It can change, stop working or be taken down at any time. Its address is public: anyone who has it can open this page.');
+    expect(text(root.querySelector('[data-version-notice]'))).toBe('Your progress stays in v3. To keep learning with your v2 progress, open archived v2.');
     expect(text()).not.toMatch(/\bprivate\b|\bunlisted\b|\bhidden\b|\bsecret\b/i);
     expect(text()).toContain('Your speech is recognized on this device. Only the latest recording is held in this page for replay. It is not saved or uploaded.');
     expect(text(root.querySelector('[data-result-limits]'))).toBe('The result shows what the recognizer heard. It can be empty or wrong, also when you spoke clearly. It is not a score of your pronunciation.');
@@ -166,7 +166,7 @@ describeExperimental('Pronunciation screen', () => {
     open();
     const guide = (id: string): string => text(root.querySelector(`[data-first-use] [data-guide="${id}"]`));
     expect([...root.querySelectorAll('[data-first-use] [data-guide]')].map((item) => item.getAttribute('data-guide'))).toEqual(['profile', 'model', 'microphone', 'browsers', 'limits', 'report']);
-    expect(guide('profile')).toContain('For the first tests, use a separate browser profile.');
+    expect(guide('profile')).toContain('For a first try, use a separate browser profile.');
     expect(guide('profile')).toContain('If the profile holds learning data that you value, save a backup file first and keep it outside the browser.');
     expect(root.querySelector('[data-guide-link="backup"]')!.getAttribute('href')).toBe('#backup');
     // The size is the pinned total: the model files and the runtime.
@@ -197,7 +197,7 @@ describeExperimental('Pronunciation screen', () => {
     }
     const contentLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-model-fact="licences"] a[data-content-licences]')];
     expect(contentLinks.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Learning content sources and licences: CMUdict and Wiktionary', '/eng-trainer/v3/licenses/content/']
+      ['Learning content sources and licences: CMUdict and Wiktionary', '/eng-trainer/licenses/content/']
     ]);
     expect([...root.querySelectorAll('[data-model-fact="licences"] a')]).toEqual([...links, ...contentLinks]);
   });
@@ -206,10 +206,10 @@ describeExperimental('Pronunciation screen', () => {
     open();
     expect(text(root.querySelector('[data-model-fact="model"]'))).toBe('Moonshine tiny, 8-bit quantized (onnx-community/moonshine-tiny-ONNX, revision a6da1241cd30, MIT)');
     expect(text(root.querySelector('[data-model-fact="runtime"]'))).toBe('onnxruntime-web 1.31.1, WebAssembly, one thread (MIT)');
-    expect(text(root.querySelector('[data-build-fact="product"]'))).toBe('experimental-v3');
+    expect(text(root.querySelector('[data-build-fact="product"]'))).toBe('Eng Trainer v3');
     expect(text(root.querySelector('[data-build-fact="database"]'))).toBe('eng-trainer-v3');
     expect([...root.querySelectorAll<HTMLAnchorElement>('a[data-version-link]')].map((link) => [link.dataset.versionLink, link.getAttribute('href')])).toEqual([
-      ['stable-v2', '/eng-trainer/'],
+      ['stable-v2', '/eng-trainer/v2/'],
       ['legacy-v1', '/eng-trainer/v1/']
     ]);
   });
@@ -334,7 +334,7 @@ describeExperimental('Pronunciation screen', () => {
     expect(panel.getAttribute('data-capacity')).toBe('sufficient');
     expect(panel.getAttribute('data-persistence')).toBe('best-effort');
     expect(panel.getAttribute('data-installation')).toBe('absent');
-    expect(text(panel)).toContain('Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of the stable version and of the previous version (v1), and the speech model.');
+    expect(text(panel)).toContain('Every version of the trainer keeps its data in the storage that this browser gives to this site: the learning data of this version, of archived v2 and of the previous version (v1), and the speech model.');
     expect(text(panel.querySelector('[data-storage-fact="usage"]'))).toBe('1.2 MB of 2.0 GB, by the browser\'s estimate, all versions together');
     expect(text(panel.querySelector('[data-storage-fact="free"]'))).toBe('2.0 GB');
     expect(text(panel.querySelector('[data-storage-fact="need"]'))).toBe('131.0 MB of free storage, by the browser\'s estimate: 46.8 MB for the files, 20.2 MB while a file is being stored, and 64.0 MB of headroom for learning data');

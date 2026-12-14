@@ -49,8 +49,8 @@ export function readHistoricalLocks(root = repoRoot) {
   return historical(fromRoot(root));
 }
 
-function validateFiles(files) {
-  if (!Array.isArray(files) || files.length !== 33) throw new Error('Expected exactly 33 release files');
+export function validateFiles(files, count = 33) {
+  if (!Array.isArray(files) || files.length !== count) throw new Error('Expected exactly ' + count + ' release files');
   const paths = new Set();
   for (const file of files) {
     if (!file || Object.keys(file).join() !== 'path,bytes,sha256' ||

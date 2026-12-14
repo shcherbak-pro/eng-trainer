@@ -3,7 +3,8 @@ import { browserStorageManager, readEstimate, type Estimate } from '../models/ca
 import { browserLocks, exclusively, type LockManagerLike } from '../models/exclusive';
 import { InstallError, installModel } from '../models/install';
 import { createModelStorage, type ModelStorage } from '../models/management';
-import { MODEL, RUNTIME, TOTAL_BYTES, type PinnedFile } from '../models/pinned';
+import { mayOfferDownload, isApprovedDeployment } from '../downloadLocation';
+import { MODEL, PINNED_FILES, RUNTIME, TOTAL_BYTES, type PinnedFile } from '../models/pinned';
 import { createModelStore, hasCacheStorage, type ModelStore } from '../models/store';
 import { canStartWorker, startRecognizerWorker, type RecognizerWorker } from './bootstrap';
 import type { FromWorker, ToWorker } from './protocol';
@@ -275,17 +276,30 @@ export function createBrowserModelStorage(): ModelStorage {
   return createModelStorage({ store: browserStore().store, manager: browserStorageManager, locks: browserLocks });
 }
 
+// Check again at request time. A route or a caller-supplied asset URL must never
+// turn the installation into a general same-origin downloader.
+export function downloadSource(page: URL, file: PinnedFile, wasm: string): string {
+  if (!mayOfferDownload(page) || !PINNED_FILES.includes(file)) throw new DownloadNotOffered();
+  const base = new URL('/eng-trainer/', page);
+  if (file.kind === 'model') return new URL('models/' + MODEL.id + '/' + file.path, base).href;
+  const runtime = new URL(wasm, page);
+  if (runtime.origin !== page.origin || runtime.username || runtime.password ||
+      (isApprovedDeployment(page) && runtime.href !== base.href + 'assets/ort-wasm-simd-threaded-qh98TCA_.wasm')) {
+    throw new DownloadNotOffered();
+  }
+  return runtime.href;
+}
+
 /** The recognizer of the running application, with the real Worker, cache and addresses. */
 export function createBrowserRecognizer(options: { runtimeWasmUrl: string; workerModuleUrl: string; mayDownload: () => boolean }): SpeechRecognizer {
-  const base = new URL(import.meta.env.BASE_URL, globalThis.location.href).href;
   const { store, keyBase } = browserStore();
   return createLocalMlRecognizer({
     store,
     keyBase,
     readEstimate: () => readEstimate(),
-    sourceUrl: (file) => (file.kind === 'runtime' ? new URL(options.runtimeWasmUrl, globalThis.location.href).href : `${base}models/${MODEL.id}/${file.path}`),
+    sourceUrl: (file) => downloadSource(new URL(globalThis.location.href), file, options.runtimeWasmUrl),
     startWorker: () => startRecognizerWorker(options.workerModuleUrl),
-    mayDownload: options.mayDownload,
+    mayDownload: () => options.mayDownload() && mayOfferDownload(globalThis.location),
     unsupported: () => {
       if (!globalThis.isSecureContext) return 'This page is not a secure context, so the browser gives it no microphone.';
       if (typeof WebAssembly === 'undefined') return 'This browser has no WebAssembly.';
