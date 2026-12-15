@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import type { StoredRecords, WriteOp } from '../storage/database';
-import { changesHeld, persist } from './persistence';
+import { CHALLENGE_KEY, changesHeld, hydrateChallenges, persist } from './persistence';
 import { viewState } from './viewState';
 
 /**
@@ -309,6 +309,7 @@ function createProgressStore() {
     hydrate(records: StoredRecords): void {
       newGeneration();
       if (__ENG_BACKUP__) rawSelection = records.progress.get('selectedLearnPassId');
+      if (__ENG_BACKUP__) hydrateChallenges(records.progress.get(CHALLENGE_KEY));
       state = readProgress(records);
       store.set(state);
     },

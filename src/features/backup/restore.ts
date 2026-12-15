@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { holdState, initState, initStateWithoutStorage, releaseState, stateHeld } from '../../state';
-import { persistenceSettled, retrySave, saveStatus } from '../../state/persistence';
+import { challengeSession, CHALLENGE_RELOAD, persistenceSettled, retrySave, saveStatus } from '../../state/persistence';
 import { DATABASE_NAME, DATABASE_VERSION, STORE_NAMES } from '../../storage/database';
 import { BackupError, DATABASE_SCHEMAS, EXPERIMENTAL_PRODUCT, GUARD_KEY, GUARD_STORE, hasDigest, sectionDigest, type BackupFile, type DatabaseSection, type StorePairs } from './format';
 import { openExistingDatabase, readDatabaseSnapshot } from './snapshot';
@@ -250,6 +250,7 @@ export async function restoreOwnSection(file: BackupFile, options: { screenOpen?
         await persistenceSettled();
         // From here to the hold nothing is awaited, so nothing can change between a question and the hold.
         if (options.screenOpen && !options.screenOpen()) throw new BackupError('unavailable', LEFT);
+        if (get(challengeSession).conflict) throw new BackupError('unavailable', CHALLENGE_RELOAD);
         const status = get(saveStatus);
         if (status.state === 'error') throw new BackupError('unavailable', status.conflict
           ? 'Nothing was recovered because a recovery must not replace changes that exist only here. ' + status.message

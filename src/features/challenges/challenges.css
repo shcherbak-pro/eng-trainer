@@ -1,0 +1,61 @@
+.challenges {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.challenges .challenge-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(16px, 4vw, 28px);
+  min-width: 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  border-radius: var(--radius-lg);
+}
+.challenges .challenge-panel > *, .challenges .actions > * { min-width: 0; max-width: 100%; }
+.challenges .actions, .challenges .saved-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.challenges .saved-row { border-top: 1px solid var(--color-divider); padding-top: var(--space-3); justify-content: space-between; }
+.challenges .sources { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: var(--space-3); }
+.challenges .source { text-align: left; display: grid; gap: 6px; padding: 20px; background: var(--color-info-soft); border-radius: var(--radius-md); border: 1px solid transparent; }
+.challenges .source:last-child { background: var(--color-known-soft); }
+.challenges .source:hover { border-color: var(--color-focus-ring); }
+.challenges .source strong { font: var(--text-title); }
+.challenges .eyebrow { font: var(--text-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.challenges label { display: grid; gap: 6px; font-weight: 600; }
+.challenges select, .challenges input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--color-border-control); background: var(--color-surface); border-radius: var(--radius-sm); min-height: var(--target); font-weight: 400; }
+.challenges .warning, .challenges .success { padding: var(--space-3); background: var(--color-warning-soft); color: var(--color-warning-text); border-radius: var(--radius-sm); }
+.challenges .success { background: var(--color-known-soft); color: var(--color-known); }
+.challenges .choices { max-height: 16rem; overflow-y: auto; border-block: 1px solid var(--color-divider); }
+.challenges .choice { min-height: 48px; padding: 10px; display: flex; align-items: center; font-weight: 400; cursor: pointer; }
+.challenges .choice:hover, .challenges .choice:focus-within { background: var(--color-info-soft); }
+.challenges .choice input { width: 20px; height: 20px; flex: none; }
+.challenges .steps { margin: 0; padding-inline-start: 1.5rem; }
+.challenges .steps li { padding: 12px 4px; border-bottom: 1px solid var(--color-divider); }
+.challenges .steps li::marker { color: var(--color-text-muted); font-weight: bold; }
+.challenges .line { font: var(--line-list); margin-block: var(--space-2); }
+.challenges .stage { padding: var(--space-5); background: var(--color-info-soft); border-radius: var(--radius-md); display: grid; gap: var(--space-4); text-align: center; justify-items: center; }
+.challenges .prompt { font: var(--text-title); }
+.challenges .stage .line { font: var(--line-stage); }
+.challenges progress { width: 100%; accent-color: var(--color-known); }
+.challenges .fields, .challenges .sharing { display: grid; gap: var(--space-4); grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); align-items: start; }
+.challenges .share-tools, .challenges .picker { display: grid; min-width: 0; gap: var(--space-3); }
+.challenges .sharing { grid-template-columns: repeat(auto-fit,minmax(min(100%,305px),1fr)); align-items: center; }
+.challenges .draft-heading { display: grid; gap: 4px; }
+.challenges .draft-heading p, .challenges figcaption { color: var(--color-text-muted); font: var(--text-small); }
+.challenges figure { min-width: 0; margin: 0; text-align: center; }
+.challenges figcaption { padding-inline: 12px; }
+@media (max-width: 370px) {
+  /* Use the panel gutters for the quiet zone on small screens. */
+  .challenges figure { margin-inline: -24px; }
+}
+.challenges canvas { width: 392px; max-width: 100%; height: auto; image-rendering: pixelated; }
+.challenges .edit-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: var(--space-2); align-items: center; }
+.challenges .edit-row select { flex: 1 1 180px; }
+.challenges summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.challenges .steps li:focus { outline: 2px solid var(--color-focus-ring); border-radius: var(--radius-sm); }
+.challenges .challenge-panel h2 { font: var(--text-display); }
+@media (max-width: 560px) {
+  .challenges .fields { grid-template-columns: minmax(0,1fr); }
+  .challenges .edit-row .actions { gap: 3px; }
+}

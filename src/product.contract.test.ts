@@ -63,7 +63,7 @@ describeExperimental('experimental-v3: its own contract, as literals', () => {
     expect(__ENG_PRONUNCIATION__).toBe(true);
     expect(__ENG_BACKUP__).toBe(true);
     expect(EXPERIMENTAL_MORE_PAGES).toEqual(['backup']);
-    expect(EXPERIMENTAL_PAGES).toEqual(['pronunciation']);
+    expect(EXPERIMENTAL_PAGES).toEqual(['pronunciation', 'challenges']);
   });
 
   it('uses the root with separate catalog paths, and links to v1 at the site base', () => {

@@ -57,19 +57,21 @@ describe('route mapping to the five destinations', () => {
     expect(pageTitle('backup')).toBe('English Trainer');
   });
 
-  itExperimental('experimental-v3 adds two screens: Pronunciation as the last screen of Practice, and Backup as the last screen of More', () => {
+  itExperimental('v3 appends Pronunciation and Challenges to Practice and Backup to More', () => {
     expect(PAGE_LABELS.pronunciation).toBe('Pronunciation');
-    expect(DESTINATIONS[2].pages).toEqual(['flashcards', 'reverse', 'practice', 'pronunciation']);
+    expect(pageTitle('challenges')).toBe('Challenges');
+    expect(destinationOf('challenges').id).toBe('practice');
+    expect(DESTINATIONS[2].pages).toEqual(['flashcards', 'reverse', 'practice', 'pronunciation', 'challenges']);
     expect(destinationOf('pronunciation').id).toBe('practice');
     expect(pageTitle('pronunciation')).toBe('Pronunciation');
     // It does not depend on the Learn Pass, and every released screen keeps its place.
-    expect(availablePagesFor([])).toEqual(['index', 'pronunciation', 'favorites', 'collections', 'settings', 'backup']);
+    expect(availablePagesFor([])).toEqual(['index', 'pronunciation', 'challenges', 'favorites', 'collections', 'settings', 'backup']);
     // Backup (ENG-V3-R1A) is always offered: a recovery must be reachable from a profile that holds nothing.
     expect(PAGE_LABELS.backup).toBe('Backup');
     expect(DESTINATIONS[4].pages).toEqual(['collections', 'settings', 'backup']);
     expect(destinationOf('backup').id).toBe('more');
     expect(pageTitle('backup')).toBe('Backup');
-    expect(Object.keys(PAGE_LABELS).filter((page) => page !== 'pronunciation' && page !== 'backup')).toEqual(['index', 'phrases', 'wordIndex', 'irregularVerbs', 'patterns', 'answers', 'flashcards', 'reverse', 'practice', 'favorites', 'collections', 'settings']);
+    expect(Object.keys(PAGE_LABELS).filter((page) => page !== 'pronunciation' && page !== 'challenges' && page !== 'backup')).toEqual(['index', 'phrases', 'wordIndex', 'irregularVerbs', 'patterns', 'answers', 'flashcards', 'reverse', 'practice', 'favorites', 'collections', 'settings']);
   });
 });
 

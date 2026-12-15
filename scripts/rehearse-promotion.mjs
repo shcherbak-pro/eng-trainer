@@ -1,5 +1,5 @@
 // Local only. Rebuild the promoted release independently and compare with the
-// production assembly, then restore PR #28 and check the historical control.
+// production assembly, then restore PR #29, PR #28 and check the historical control.
 import { assemblePromotion, restorePriorSite } from './transition-assets.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -12,6 +12,8 @@ import { PRODUCTION_SITE_DIR } from './site-assembly.mjs';
 import { checkAssembledSite, entryAssetUrls } from './site-checks.mjs';
 import { BACKUP_SCREEN, EXPERIMENTAL_TOKENS, FEATURE_TOKENS, SPEECH_SCREEN, compareInventory, gateExperimentalBackup, inventory, reportGates, runProductGates } from './product-gates.mjs';
 import { readPromotionLocks } from './promotion-locks.mjs';
+import { sha256 } from './content-build.mjs';
+import { readChallengeLocks } from './challenge-locks.mjs';
 import { declaredPolicy, inlineScriptHashes, pagePolicy } from './pronunciation-policy.mjs';
 import { checkV3RehearsalAttribution, checkV3RehearsalCatalog, prepareV3RehearsalContent } from './rehearsal-content.mjs';
 import {
@@ -25,7 +27,7 @@ process.chdir(realpathSync.native(repoRoot));
 
 const committed = loadSiteConfig();
 assertPromotion(committed);
-const locks = readPromotionLocks();
+const locks = readChallengeLocks();
 // Source validation and expected bytes are independent of both generated arrangements.
 const expectedV3 = await prepareV3RehearsalContent();
 const problems = [];
@@ -182,6 +184,35 @@ const releasedCatalog = [
   report.promoted[LEGACY_PRODUCT] = { path: 'v1/', files: found.length };
 }
 report.promoted.siteFiles = promotedFiles.length;
+
+// Restore the immediate predecessor from its verified asset graph. The
+// displaced root HTML is a test fixture only, never an extra public entry.
+{
+  const prior = readPromotionLocks();
+  const siteDir = WORK + '/pr29/site';
+  const experimentalDir = WORK + '/pr29/build/experimental-v3';
+  for (const row of prior.promotion.files) {
+    const bytes = row.path === 'index.html'
+      ? gunzipSync(readFileSync(join(repoRoot, 'scripts/fixtures/pr29/index.html.gz')), { maxOutputLength: row.bytes })
+      : readFileSync(join(repoRoot, promotedSite, row.path));
+    if (bytes.length !== row.bytes || sha256(bytes) !== row.sha256) throw new Error('Invalid PR #29 input: ' + row.path);
+    const active = !/^(v[123]|models|data)\//.test(row.path) && row.path !== 'assets/index-rlszSye5.js';
+    for (const dir of active ? [siteDir, experimentalDir] : [siteDir]) {
+      const target = join(repoRoot, dir, row.path);
+      await mkdir(dirname(target), { recursive: true });
+      writeFileSync(target, bytes, { flag: 'wx' });
+    }
+  }
+  const files = await inventory(join(repoRoot, siteDir));
+  const delta = compareInventory(files, prior.promotion.files);
+  check(!delta.length, 'immediate rollback: all 150 PR #29 files match by path, size and SHA-256 ' + delta.join('; '));
+  const structure = await checkAssembledSite({ site: committed, routes: committed.routes, siteDir });
+  check(!structure.problems.length, 'PR #29 routes, entries and assets ' + structure.problems.join('; '));
+  const gates = await runProductGates({ site: committed, siteDir, experimentalDir, locks: prior });
+  check(reportGates(gates), 'immediate rollback passes all PR #29 gates');
+  report.pr29 = { files, gates: gates.map(gate => ({ id: gate.id, ok: !gate.problems.length })) };
+}
+
 
 // Rollback uses the verified repaired release itself. Recompiling with the
 // newly promoted sources would silently change its UI, paths and model policy.

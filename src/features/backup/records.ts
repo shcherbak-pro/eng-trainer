@@ -1,3 +1,5 @@
+import { CHALLENGE_KEY } from '../../state/persistence';
+import { readLibrary } from '../challenges/format';
 import { collectionInfo, validateEntry } from '../../collections/format';
 import { readCollections } from '../../collections/service';
 import { PROGRESS_KEYS, readProgress } from '../../state/progress';
@@ -59,9 +61,12 @@ function hasExactly(value: unknown, members: string[]): boolean {
   return isPlainObject(value) && Object.keys(value).sort().join('\n') === members.join('\n');
 }
 
-function checkProgress(pairs: StorePairs, fail: (message: string) => never): void {
+function checkProgress(product: DatabaseProduct, pairs: StorePairs, fail: (message: string) => never): void {
   for (const [key, value] of pairs) {
-    if (key === SELECTED_PASS_KEY) {
+    if (product === EXPERIMENTAL_PRODUCT && key === CHALLENGE_KEY) {
+      try { readLibrary(value); }
+      catch { fail('progress: invalid challenge plans or runs.'); }
+    } else if (key === SELECTED_PASS_KEY) {
       // The reader falls back to the default pass when the selected one no longer exists. That
       // is a fact about another record, so it is not checked here: the text is kept as it is.
       if (typeof value !== 'string' || !value) fail('progress: the selected Learn pass is not a name.');
@@ -130,7 +135,7 @@ export function checkDatabaseRecords(product: DatabaseProduct, section: Database
   const fail = (message: string): never => {
     throw new BackupError('invalid-record', message, { product });
   };
-  checkProgress(section.stores.progress, fail);
+  checkProgress(product, section.stores.progress, fail);
   checkLearnPasses(section.stores.learnPasses, fail);
   checkFlashcardSessions(section.stores.flashcardSessions, fail);
   checkSettings(product, section.stores.settings, fail);

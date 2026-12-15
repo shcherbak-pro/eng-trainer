@@ -214,7 +214,7 @@ test('the token lists cover the feature and the product, and the experimental ma
   for (const token of ['getUserMedia', 'mediaDevices', 'AudioWorklet', 'MediaRecorder', 'SpeechRecognition', 'onnx', 'transformers', 'wasm', 'WebAssembly', 'new Worker', 'serviceWorker', 'huggingface', 'jsdelivr']) {
     assert.ok(FEATURE_TOKENS.includes(token), token);
   }
-  for (const token of ['eng-trainer-v3', '/v3/', 'experimental-v3', EXPERIMENTAL_MARKER, 'PronunciationPage', 'BackupPage', 'recoveryWriter', 'eng-trainer-backup']) assert.ok(EXPERIMENTAL_TOKENS.includes(token), token);
+  for (const token of ['eng-trainer-v3', '/v3/', 'experimental-v3', EXPERIMENTAL_MARKER, 'PronunciationPage', 'ChallengesPage', 'challengeLibrary', 'BackupPage', 'recoveryWriter', 'eng-trainer-backup']) assert.ok(EXPERIMENTAL_TOKENS.includes(token), token);
   const screen = await readFile(join(repoRoot, 'src', 'features', 'pronunciation', 'PronunciationPage.svelte'), 'utf8');
   assert.ok(screen.includes(SPEECH_SCREEN));
   // The Backup screen (ENG-V3-R1A) has its own value of the marker, so the gates can tell the two screens apart.
@@ -243,14 +243,15 @@ test('the token lists cover the feature and the product, and the experimental ma
 /** Folders that belong to the experimental product only: the speech feature, and backup and recovery (ENG-V3-R1A). */
 const SPEECH_DIR = 'src/features/pronunciation/';
 const BACKUP_DIR = 'src/features/backup/';
-const EXPERIMENTAL_ONLY = [SPEECH_DIR, BACKUP_DIR];
+const CHALLENGES_DIR = 'src/features/challenges/';
+const EXPERIMENTAL_ONLY = [SPEECH_DIR, BACKUP_DIR, CHALLENGES_DIR];
 const sources = (await listFiles(join(repoRoot, 'src'))).filter((path) => /\.(?:ts|js|svelte)$/.test(path)).map((path) => `src/${path}`);
 const sourceText = (path) => readFile(join(repoRoot, path), 'utf8');
 
 test('the build keeps exactly these folders out of the stable product', async () => {
   const config = await readFile(join(repoRoot, 'vite.config.ts'), 'utf8');
-  assert.match(config, /const EXPERIMENTAL_ONLY_SOURCES = \['src\/features\/pronunciation', 'src\/features\/backup'\];/);
-  assert.deepEqual(EXPERIMENTAL_ONLY.map((dir) => dir.slice(0, -1)), ['src/features/pronunciation', 'src/features/backup']);
+  assert.match(config, /const EXPERIMENTAL_ONLY_SOURCES = \['src\/features\/pronunciation', 'src\/features\/backup', 'src\/features\/challenges'\];/);
+  assert.deepEqual(EXPERIMENTAL_ONLY.map((dir) => dir.slice(0, -1)), ['src/features/pronunciation', 'src/features/backup', 'src/features/challenges']);
 });
 
 test('shared code reaches each experimental-only folder through one guarded dynamic import, and nothing else', async () => {
@@ -258,10 +259,15 @@ test('shared code reaches each experimental-only folder through one guarded dyna
   for (const path of sources.filter((file) => !EXPERIMENTAL_ONLY.some((dir) => file.startsWith(dir)))) {
     const lines = (await sourceText(path)).split('\n');
     lines.forEach((line, index) => {
-      if (/features\/pronunciation|PronunciationPage|features\/backup|BackupPage/.test(line) && !/^\s*(?:\/\/|\*|\/\*)/.test(line)) references.push({ path, line: line.trim(), before: lines[index - 1]?.trim() });
+      if (/features\/pronunciation|PronunciationPage|features\/backup|BackupPage|features\/challenges|ChallengesPage/.test(line) && !/^\s*(?:\/\/|\*|\/\*)/.test(line)) references.push({ path, line: line.trim(), before: lines[index - 1]?.trim() });
     });
   }
   assert.deepEqual(references, [
+    {
+      path: 'src/app/App.svelte',
+      line: "{#await import('../features/challenges/ChallengesPage.svelte') then feature}",
+      before: "{:else if __ENG_BACKUP__ && activePage === 'challenges'}"
+    },
     {
       path: 'src/app/App.svelte',
       line: "{#await import('../features/pronunciation/PronunciationPage.svelte') then feature}",
@@ -275,7 +281,18 @@ test('shared code reaches each experimental-only folder through one guarded dyna
   ]);
 });
 
-test('the two experimental-only folders do not reach into each other', async () => {
+test('challenges have no collection writer, browser storage, model, capture or network client', async () => {
+  const paths = sources.filter(file => file.startsWith(CHALLENGES_DIR) && !file.endsWith('.test.ts'));
+  paths.push('src/state/challengeRecords.ts');
+  const all = (await Promise.all(paths.map(sourceText))).join('\n');
+  assert.match(all, /createSelfListening\(createReferenceSpeech\(\)/);
+  assert.match(all, /import qrcode from 'qrcode-generator'/);
+  assert.doesNotMatch(all, /\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|indexedDB|localStorage|sessionStorage|caches|getUserMedia|AudioContext|Worker|acceptImport|removeCollection|toggleFavorite|setLearned)\b|\{@html/);
+  assert.deepEqual(paths.filter(path => path.endsWith('library.ts')), [CHALLENGES_DIR + 'library.ts']);
+  assert.equal((all.match(/\bcommitChallenges\(/g) ?? []).length, 1);
+});
+
+test('the speech and backup folders do not reach into each other', async () => {
   for (const path of sources.filter((file) => file.startsWith(BACKUP_DIR))) assert.doesNotMatch(await sourceText(path), /features\/pronunciation|\.\.\/pronunciation/, path);
   for (const path of sources.filter((file) => file.startsWith(SPEECH_DIR))) assert.doesNotMatch(await sourceText(path), /features\/backup|\.\.\/backup/, path);
 });
@@ -286,8 +303,9 @@ test('the guarded branches are the last branches of the screen list', async () =
   const branches = [...chain.slice(0, chain.indexOf('{/if}')).matchAll(/\{:else if ([^}]+)\}/g)].map((match) => match[1]);
   assert.equal(branches.at(-1), "__ENG_BACKUP__ && activePage === 'backup'");
   assert.equal(branches.at(-2), "__ENG_PRONUNCIATION__ && activePage === 'pronunciation'");
-  assert.equal(branches.at(-3), 'activeTopic');
-  assert.equal(branches.filter((branch) => branch.includes('__ENG_')).length, 2);
+  assert.equal(branches.at(-3), "__ENG_BACKUP__ && activePage === 'challenges'");
+  assert.equal(branches.at(-4), 'activeTopic');
+  assert.equal(branches.filter((branch) => branch.includes('__ENG_')).length, 3);
 });
 
 test('every use of a product constant in shared code is a bare name, and none sits inside a try block', async () => {
@@ -324,7 +342,9 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/features/pronunciation/PronunciationPage.svelte __ENG_DATABASE__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_VERSION_LINKS__',
     'src/features/pronunciation/recognition/localMl.ts __SITE_BASE__',
+    'src/features/settings/SettingsPage.svelte __ENG_BACKUP__',
     'src/features/settings/SettingsPage.svelte __SITE_BASE__',
+    'src/state/index.ts __ENG_BACKUP__',
     'src/state/index.ts __ENG_PRONUNCIATION__',
     'src/state/persistence.ts __ENG_BACKUP__',
     'src/state/progress.ts __ENG_BACKUP__',
@@ -381,8 +401,13 @@ test('ENG-V3-R1A-RC3: both products hold state during reset and only the preview
   assert.match(state, /export function releaseState\(\): void \{\s*holdCollections\(false\);\s*releaseChanges\(\);\s*\}/);
   assert.deepEqual(filesWith(/\bholdCollections\(/), ['src/collections/service.ts', 'src/state/index.ts']);
   assert.deepEqual(filesWith(/\b(?:holdChanges|releaseChanges)\(/), ['src/state/index.ts', 'src/state/persistence.ts']);
-  // Shared code takes no hold by itself: only the recovery does.
-  assert.deepEqual(filesWith(/\b(?:holdState|releaseState)\(/), ['src/state/index.ts']);
+  // Besides backup, only the challenge transaction may hold both persistence channels.
+  assert.deepEqual(filesWith(/\b(?:holdState|releaseState)\(/), ['src/features/challenges/library.ts', 'src/state/index.ts']);
+  const challenges = code.get('src/features/challenges/library.ts');
+  assert.match(challenges, /if \(holdState\(\) !== 'held'\) throw [^;]+;\s*try \{\s*await commitChallenges\([\s\S]*?finally \{\s*releaseState\(\);/);
+  assert.match(state, /connectStorage\(storage\);\s*if \(__ENG_BACKUP__\) challengesLoaded\(\);/);
+  assert.match(challenges, /const session = requireChallengeSession\(\);[\s\S]*?await persistenceSettled\(\);\s*requireChallengeSession\(session\);\s*if \(!stillOpen\(\)\)/);
+  assert.match(persistence, /const current = requireChallengeSession\(\);\s*if \(!storage \|\| !held \|\| conflicted \|\| resetting \|\| before !== challengeData\) [\s\S]*?readLibrary\(candidate\);[\s\S]*?await storage\.write\([\s\S]*?expected: before[\s\S]*?=== 'conflict'\) session\.set\(\{ conflict: true \}\);\s*throw error;\s*\}\s*requireChallengeSession\(current\);\s*challengeData = next/);
 
   // The shell keeps the open screen while changes are held: both ways of changing it ask first.
   const app = code.get('src/app/App.svelte');
@@ -403,7 +428,13 @@ test('ENG-V3-R1A-RC3: both products hold state during reset and only the preview
   }
   assert.doesNotMatch(collections, /from '\.\.\/state/);
   assert.doesNotMatch(app, /from '\.\.\/state\/persistence'/);
-  assert.doesNotMatch(persistence, /^import (?!\{ writable \} from 'svelte\/store'|type \{ AppStorage \} from '\.\.\/storage\/database'|type \{ StateOperation \} from '\.\.\/storage\/stateConditions').*$/m);
+  assert.deepEqual(persistence.match(/^import .*$/gm), [
+    "import { get, readonly, writable } from 'svelte/store';",
+    "import { readLibrary } from './challengeRecords';",
+    "import type { AppStorage } from '../storage/database';",
+    "import type { StateOperation } from '../storage/stateConditions';"
+  ]);
+  assert.doesNotMatch(code.get('src/state/challengeRecords.ts'), /\bimport\b/);
 });
 
 /** The experimental-only sources of the application, without their tests and test helpers. */
@@ -1131,12 +1162,17 @@ test('ENG-V3-02 stage A: the Worker locks its network down before the runtime li
   assert.equal(worker.match(/InferenceSession\.create\(new Uint8Array\(await bytes\(/g).length, 2);
 });
 
-test('one dependency was added, at an exact version: the WebAssembly runtime of the recognizer', async () => {
+test('the recognition runtime and offline QR encoder are exact pins with an unchanged dev toolchain', async () => {
   const pkg = JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8'));
-  assert.deepEqual(pkg.dependencies, { idb: '^8.0.4', 'onnxruntime-web': '1.31.1' });
+  assert.deepEqual(pkg.dependencies, { idb: '^8.0.4', 'onnxruntime-web': '1.31.1', 'qrcode-generator': '2.0.4' });
   assert.deepEqual(Object.keys(pkg.devDependencies).sort(), ['@sveltejs/vite-plugin-svelte', 'fake-indexeddb', 'jsdom', 'svelte', 'svelte-check', 'typescript', 'vite', 'vitest']);
 
   const lock = JSON.parse(await readFile(join(repoRoot, 'package-lock.json'), 'utf8'));
+  assert.deepEqual(lock.packages['node_modules/qrcode-generator'], {
+    version: '2.0.4', license: 'MIT',
+    resolved: 'https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-2.0.4.tgz',
+    integrity: 'sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g=='
+  });
   const locked = lock.packages['node_modules/onnxruntime-web'];
   assert.equal(locked.version, '1.31.1');
   assert.match(locked.integrity, /^sha512-/);
@@ -1301,7 +1337,7 @@ test('ENG-V3-R1A-RC2: after the writing transaction has completed, a failure is 
   // its questions, and takes the hold, with nothing awaited between a question and the hold. The
   // transaction is started in the step that took the hold.
   const restore = code.get('restore.ts');
-  assert.match(restore, /while \(!held\) \{\s*await persistenceSettled\(\);\s*if \(options\.screenOpen && !options\.screenOpen\(\)\) throw new BackupError\('unavailable', LEFT\);\s*const status = get\(saveStatus\);\s*if \(status\.state === 'error'\) throw new BackupError\('unavailable', status\.conflict\s*\? '[^']+' \+ status\.message\s*: UNSAVED\);\s*const hold = holdState\(\);\s*if \(hold === 'unavailable'\) throw new BackupError\('unavailable', stateHeld\(\) \? ALREADY_RUNNING : NOT_CONNECTED\);\s*held = hold === 'held';\s*if \(!held\) await retrySave\(\);\s*\}\s*await writeSection\(database, section\);\s*\} finally \{\s*database\.close\(\);\s*\}/);
+  assert.match(restore, /while \(!held\) \{\s*await persistenceSettled\(\);\s*if \(options\.screenOpen && !options\.screenOpen\(\)\) throw new BackupError\('unavailable', LEFT\);\s*if \(get\(challengeSession\)\.conflict\) throw new BackupError\('unavailable', CHALLENGE_RELOAD\);\s*const status = get\(saveStatus\);\s*if \(status\.state === 'error'\) throw new BackupError\('unavailable', status\.conflict\s*\? '[^']+' \+ status\.message\s*: UNSAVED\);\s*const hold = holdState\(\);\s*if \(hold === 'unavailable'\) throw new BackupError\('unavailable', stateHeld\(\) \? ALREADY_RUNNING : NOT_CONNECTED\);\s*held = hold === 'held';\s*if \(!held\) await retrySave\(\);\s*\}\s*await writeSection\(database, section\);\s*\} finally \{\s*database\.close\(\);\s*\}/);
   assert.equal(restore.match(/holdState\(\)/g).length, 1);
   // Before the transaction nothing of the running application is switched off, replaced or loaded.
   const body = restore.slice(restore.indexOf('export async function restoreOwnSection'));

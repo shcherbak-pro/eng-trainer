@@ -18,7 +18,7 @@ import { MODEL_LICENCE_NAME, modelAssetsDir } from './model-assets.mjs';
 import { readPinned } from './prototype/model-files.mjs';
 import { PRODUCTION_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { REPORT_ADDRESS, PHONETIC_ATTRIBUTION_ADDRESSES, runProductGates } from './product-gates.mjs';
-import { readPromotionLocks } from './promotion-locks.mjs';
+import { readChallengeLocks } from './challenge-locks.mjs';
 import { assemblePromotion, restorePriorSite } from './transition-assets.mjs';
 import { rollbackSite } from './site-config.mjs';
 import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, routeOf, validateSiteConfig } from './site-config.mjs';
@@ -28,7 +28,7 @@ process.chdir(realpathSync.native(repoRoot));
 
 const WORK = NEGATIVE_WORK_DIR;
 const site = loadSiteConfig();
-const locks = readPromotionLocks();
+const locks = readChallengeLocks();
 const priorSite = rollbackSite(site);
 const priorLocks = { ...locks, promotion: undefined };
 const priorDir = WORK + '/pr28/site';

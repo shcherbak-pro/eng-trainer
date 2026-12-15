@@ -1,5 +1,7 @@
 <script lang="ts">
   import { RESET_PROGRESS_SUMMARY, resetAllState } from '../../state';
+  import { get } from 'svelte/store';
+  import { challengeSession, CHALLENGE_RELOAD } from '../../state/persistence';
   import { settings, type SpeechRepeatCount, type ThemePreference } from '../../state/settings';
   import Button from '../../shared/ui/Button.svelte';
   import ConfirmDialog from '../../shared/ui/ConfirmDialog.svelte';
@@ -27,6 +29,10 @@
 
   function reset(): void {
     confirmReset = false;
+    if (__ENG_BACKUP__ && get(challengeSession).conflict) {
+      showToast(CHALLENGE_RELOAD);
+      return;
+    }
     // Preserve the reviewed preview's compiled reset handler.
     {
       dismissToast();

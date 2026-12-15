@@ -1,0 +1,795 @@
+{
+  "release": "ENG-V3-CHALLENGES-01",
+  "sourceTree": "fee637c36ca716cd35eaca6af038d274513ecb61",
+  "previousCommit": "a5c642fa1dc4e0756d0f3ac2ef154cc9ae871b6a",
+  "previousRecordSha256": "745f860853f6fc52b77f6e14d162763131a37d27d17e327a889cd2e5e84f279b",
+  "previousFilesSha256": "2ee28d507a02a0ce04fd72f1cd239f03503d029cef0ff0c3fb5078a088b21dfa",
+  "filesSha256": "b045228ab9e051052701f4b2c00beb21f2755289967cb0d169192f3bc0b7011f",
+  "files": [
+    {
+      "path": "assets/BackupPage-7i1LGGlH.css",
+      "bytes": 677,
+      "sha256": "da5647718036e990bde48915b2c9fed48cf2285143014c747e369ee3e6d0ae9a"
+    },
+    {
+      "path": "assets/BackupPage-Bxmt4nT1.js",
+      "bytes": 50533,
+      "sha256": "0d1796e8affb9853b2ba61c6ad4bb17e40a71b4cca8e8ec75e70265940067fe7"
+    },
+    {
+      "path": "assets/BackupPage-LoP9OZiH.js",
+      "bytes": 49321,
+      "sha256": "c78630151de62bd409dbcedbe3d806aad8433733c93b751da1aafb755733e0bb"
+    },
+    {
+      "path": "assets/ChallengesPage-CQI0d4KD.css",
+      "bytes": 3925,
+      "sha256": "f9f40ec26a50b9231234559e33c014c13a81104bb74146851592e46ebc621da9"
+    },
+    {
+      "path": "assets/ChallengesPage-DpC98z5O.js",
+      "bytes": 63603,
+      "sha256": "e1dc31727c1375c48e8428d78217d06eb4d95705703446c87a38b60839bea5f0"
+    },
+    {
+      "path": "assets/PronunciationPage-BM-9I_Vz.js",
+      "bytes": 197327,
+      "sha256": "851407c4315c54e6bd9c814ef60e473f81abdcbbe1f6e859f604a88f9a1af145"
+    },
+    {
+      "path": "assets/PronunciationPage-Dktypxq_.js",
+      "bytes": 209565,
+      "sha256": "c05e7ecc4241898171a8c71e310a0d728e2a41d0bdd428edfbdb417e9ddef5d4"
+    },
+    {
+      "path": "assets/PronunciationPage-Dvdut7m0.css",
+      "bytes": 10959,
+      "sha256": "6ac280593c4a045a60ad70e3d267025ba75e78445ec3edd1f6de1a170a5253a3"
+    },
+    {
+      "path": "assets/eng-trainer-sans-cyrillic-CuD29lmH.woff2",
+      "bytes": 18412,
+      "sha256": "1bba4b98f5f89a7226cc9e18b0502d09d80150f3ea80d1a3a16f44e024b52682"
+    },
+    {
+      "path": "assets/eng-trainer-sans-greek-FkV9qZ7r.woff2",
+      "bytes": 14504,
+      "sha256": "0f6a78c1908a95f8b1f0faa7498e54249ada201d3b14c093a68e8170ec8f8670"
+    },
+    {
+      "path": "assets/eng-trainer-sans-latin-WBnKszXN.woff2",
+      "bytes": 28832,
+      "sha256": "1bf77ef0b5446cfb6f13e91e9443ae7e2aff3e5a51133191ed88442aed3124e4"
+    },
+    {
+      "path": "assets/eng-trainer-sans-latin-ext-BaGxOnaP.woff2",
+      "bytes": 60136,
+      "sha256": "c9c893dfe10a4b324486c3ab4c506cfb65b468b879e233b7ac33e2fab092c86d"
+    },
+    {
+      "path": "assets/index-Cwoh-vU5.js",
+      "bytes": 279667,
+      "sha256": "f88d4c6d3bed4ba6f5f0ff77e80aa5a4bfba2bc55af60a464fa347e9517ce10b"
+    },
+    {
+      "path": "assets/index-DAMV10Xm.js",
+      "bytes": 285256,
+      "sha256": "0d3805277f56576c98e4d52a9059f09f937f8db8cdcb7de23ee8c98389558a5c"
+    },
+    {
+      "path": "assets/index-DFaGuSQ9.css",
+      "bytes": 48247,
+      "sha256": "0bcf9d7e2ce5ced1df5ba74dc2287219661b8286e449c8eb33e97bce6462d3fe"
+    },
+    {
+      "path": "assets/index-rlszSye5.js",
+      "bytes": 273616,
+      "sha256": "ed248b48bc8bf40fd31436bcf8364f3c2d5bfd73920eb38dcdaf2717e49312cf"
+    },
+    {
+      "path": "assets/literata-latin-Cedbco83.woff2",
+      "bytes": 85672,
+      "sha256": "7478e1920209e51dcc235d151d2056a0a6e3c54b4436f7030d256f231fe09b58"
+    },
+    {
+      "path": "assets/literata-latin-italic-Ckc1vdjp.woff2",
+      "bytes": 88756,
+      "sha256": "88716d1d508846fb4152ee7f7e05b034b334c84206322efd828402e9a18d9265"
+    },
+    {
+      "path": "assets/moonshine-LICENSE-CwU7hVZn.txt",
+      "bytes": 1812,
+      "sha256": "81afede682d4b9735ea113d014df87b693b055e5b4ebe37c2582e92f413ee0d4"
+    },
+    {
+      "path": "assets/onnxruntime-LICENSE-DLn_B7ke.txt",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "path": "assets/onnxruntime-ThirdPartyNotices-BavxueP9.txt",
+      "bytes": 338088,
+      "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3"
+    },
+    {
+      "path": "assets/ort-wasm-simd-threaded-qh98TCA_.wasm",
+      "bytes": 14848852,
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+    },
+    {
+      "path": "assets/pcm-collector.worklet-CDGTrxPw.js",
+      "bytes": 649,
+      "sha256": "c1a8a6211a300c532fb7355603cd42a7b07c00f57947142fa931d2191e14858b"
+    },
+    {
+      "path": "assets/recognizer.worker-7lDhSK6T.js",
+      "bytes": 87014,
+      "sha256": "a206cd13ec81b8f23a09237a754b86e67d4ab0a4f8ea411df46aa7dae81ae5c6"
+    },
+    {
+      "path": "assets/recoveryWriter-CIZqxZG5.js",
+      "bytes": 5040,
+      "sha256": "4e940a85cc77c27e2f430ccbb349ca13173fc98a928fffc70c8b24f5e9e278e5"
+    },
+    {
+      "path": "assets/recoveryWriter-KAW8_HGD.js",
+      "bytes": 5040,
+      "sha256": "329377142c00c63f7f64eed576a0ab815b950857c17f02d360dbd1d6b37897d4"
+    },
+    {
+      "path": "assets/selfListening-DlHW6D9b.js",
+      "bytes": 12525,
+      "sha256": "47a3a0b9e82c04a59a99e9a2bcf6e20f2028e275822434f05cfebc990e8889c6"
+    },
+    {
+      "path": "data-v3/manifest.json",
+      "bytes": 21096,
+      "sha256": "00697fcd9495590578f88c951536140232176186670496d2474487a06a1609f7"
+    },
+    {
+      "path": "data-v3/packs/agent-framework.fc3ac77120bdf99d.json",
+      "bytes": 172838,
+      "sha256": "fc3ac77120bdf99d670874500917dfb2b58d4b0fa5fa528987a8b006ec577a5f"
+    },
+    {
+      "path": "data-v3/packs/ai-certification-verbs-contextual.737e67397261a027.json",
+      "bytes": 41284,
+      "sha256": "737e67397261a027f08f9bf4e325d2665851cacc59ece53a83dcb73e35cd3869"
+    },
+    {
+      "path": "data-v3/packs/ai-certification.a743e81dde1bc943.json",
+      "bytes": 294755,
+      "sha256": "a743e81dde1bc94329d2262a5e3f850e15e8d99ae2808a3f678148549ff95b75"
+    },
+    {
+      "path": "data-v3/packs/conditionals.1c6e8e33d50795c2.json",
+      "bytes": 10626,
+      "sha256": "1c6e8e33d50795c2119dfea8880ecd9c8403b388d6630c0d3cb59d41fd8b7aba"
+    },
+    {
+      "path": "data-v3/packs/essential-100.f39898d2f1051e75.json",
+      "bytes": 85048,
+      "sha256": "f39898d2f1051e75edbaf95e38fe6279c7ab42224f23a67752e31d25afab3b39"
+    },
+    {
+      "path": "data-v3/packs/hedging-and-linking.e0066091a074e9fd.json",
+      "bytes": 33635,
+      "sha256": "e0066091a074e9fd8a01c4acd5f2ea16b83715ab8bdd082b4d8392bdecabb218"
+    },
+    {
+      "path": "data-v3/packs/interview-english.b1b80134e0f24ef7.json",
+      "bytes": 19624,
+      "sha256": "b1b80134e0f24ef7af11d67166a8c085f14fe9e1ebc9a18ada214b3f69fa7fae"
+    },
+    {
+      "path": "data-v3/packs/logical-200.007d5098b7c1e959.json",
+      "bytes": 174513,
+      "sha256": "007d5098b7c1e9597798097e7aac02017cf1990651b955dedcddacfbd155e093"
+    },
+    {
+      "path": "data-v3/packs/personal-topics.4af23db80a510445.json",
+      "bytes": 151158,
+      "sha256": "4af23db80a5104455e13268b15c26017c7b41c9afab613c9b2a53bbaf1cd7fe3"
+    },
+    {
+      "path": "data-v3/packs/presentations.fad8ca9d627832eb.json",
+      "bytes": 235976,
+      "sha256": "fad8ca9d627832eb20b75a4e064512b605af61334f74f81b9b6521a7c166e91e"
+    },
+    {
+      "path": "data-v3/packs/small-talk.9223c920eb6387cd.json",
+      "bytes": 14153,
+      "sha256": "9223c920eb6387cd0de76b09f144f4e62543b42327abbf776e1720dc4dc19bbf"
+    },
+    {
+      "path": "data-v3/packs/speaking-foundations.bb2a5daf9c7bad7c.json",
+      "bytes": 131619,
+      "sha256": "bb2a5daf9c7bad7ce0eefd40979d83e3c3292d58b699eb6d52d1db92f9f02805"
+    },
+    {
+      "path": "data-v3/packs/speaking-practice.742bc49a73a6bbaf.json",
+      "bytes": 16430,
+      "sha256": "742bc49a73a6bbafc6bb4e791affb4f5e211d54e53650d1e36e084ae853fb62e"
+    },
+    {
+      "path": "data-v3/packs/workplace-topics.c70c5809deb75859.json",
+      "bytes": 383501,
+      "sha256": "c70c5809deb75859b158f2e34c452537c75dd596e248c9f0d3ba7299aa48ce1b"
+    },
+    {
+      "path": "data/manifest.json",
+      "bytes": 21096,
+      "sha256": "db99f2172b7c30c9ada8299ab2c3f463c4fe600b39878b150e321b3e5e57776b"
+    },
+    {
+      "path": "data/packs/agent-framework.30b26432f0ecf993.json",
+      "bytes": 133718,
+      "sha256": "30b26432f0ecf9931c00d21d645ad6982416b1362eda8d10f18751eb138f90b6"
+    },
+    {
+      "path": "data/packs/ai-certification-verbs-contextual.c200753be907b6fe.json",
+      "bytes": 36070,
+      "sha256": "c200753be907b6fe3c7192e235ade6d4b8b4ab8888fe6f20fc102acf8178e355"
+    },
+    {
+      "path": "data/packs/ai-certification.a743e81dde1bc943.json",
+      "bytes": 294755,
+      "sha256": "a743e81dde1bc94329d2262a5e3f850e15e8d99ae2808a3f678148549ff95b75"
+    },
+    {
+      "path": "data/packs/conditionals.1c6e8e33d50795c2.json",
+      "bytes": 10626,
+      "sha256": "1c6e8e33d50795c2119dfea8880ecd9c8403b388d6630c0d3cb59d41fd8b7aba"
+    },
+    {
+      "path": "data/packs/essential-100.3a71b8e1e38939e1.json",
+      "bytes": 93477,
+      "sha256": "3a71b8e1e38939e1e26c3f82c6ffe84e9194becff9445970727acbec4846708b"
+    },
+    {
+      "path": "data/packs/hedging-and-linking.06c92cc29e38d601.json",
+      "bytes": 32554,
+      "sha256": "06c92cc29e38d6019e72d83966919b9685e3a5fe4d111bed802ac42128528be3"
+    },
+    {
+      "path": "data/packs/interview-english.b1b80134e0f24ef7.json",
+      "bytes": 19624,
+      "sha256": "b1b80134e0f24ef7af11d67166a8c085f14fe9e1ebc9a18ada214b3f69fa7fae"
+    },
+    {
+      "path": "data/packs/logical-200.7dea9a714b2c308b.json",
+      "bytes": 181013,
+      "sha256": "7dea9a714b2c308b482ddd838e2eb41360516b2ab02ca96b9282c15ad1b36837"
+    },
+    {
+      "path": "data/packs/personal-topics.03c1443a2cc176cf.json",
+      "bytes": 145090,
+      "sha256": "03c1443a2cc176cfce5e592545794a329978d18e19de0dffbfe65f667d46f500"
+    },
+    {
+      "path": "data/packs/presentations.2cd234cc3c91ce8d.json",
+      "bytes": 179620,
+      "sha256": "2cd234cc3c91ce8d4e22197b2d794a5b1e4002a4e64f46c1eb39dc07defa83a7"
+    },
+    {
+      "path": "data/packs/small-talk.9223c920eb6387cd.json",
+      "bytes": 14153,
+      "sha256": "9223c920eb6387cd0de76b09f144f4e62543b42327abbf776e1720dc4dc19bbf"
+    },
+    {
+      "path": "data/packs/speaking-foundations.378bea01a015d76e.json",
+      "bytes": 111770,
+      "sha256": "378bea01a015d76e04dc2f667d433d18b22e085e51fc7486ca46a1b0faf2241e"
+    },
+    {
+      "path": "data/packs/speaking-practice.30d81bc404256cb8.json",
+      "bytes": 16057,
+      "sha256": "30d81bc404256cb8cde74d234c09c592154a1ee3ed09d00066d7e25236cf3448"
+    },
+    {
+      "path": "data/packs/workplace-topics.dad3daa8ab78823e.json",
+      "bytes": 367402,
+      "sha256": "dad3daa8ab78823e504d439e5fcd28f80204f057a6fb3f85c1db856eec0522b4"
+    },
+    {
+      "path": "favicon.svg",
+      "bytes": 254,
+      "sha256": "b59f25bf77cd3295629d70534ee58550fdc3d0c61c6dd30931bed44dbc0a7eb1"
+    },
+    {
+      "path": "fonts/FONTLOG-EngTrainerSans.txt",
+      "bytes": 5078,
+      "sha256": "8a4ce41294b1909a2c69258475386b73ce740f6fc7481a9b8500afb5b3f7d327"
+    },
+    {
+      "path": "fonts/OFL-EngTrainerSans.txt",
+      "bytes": 4486,
+      "sha256": "ed86f375d70bd39238d13b2ba5bd3bed20b3fe4847fa1356a63f380d2b26a8a5"
+    },
+    {
+      "path": "fonts/OFL-Literata.txt",
+      "bytes": 4389,
+      "sha256": "8742963604cd89dc81437811a850018fc03b2bfad686d7422c8235967c87614e"
+    },
+    {
+      "path": "index.html",
+      "bytes": 2403,
+      "sha256": "a2a597db3711b50f0f17a3753d8fb2aa753e9c5d02499a4d667f1e24cb618b07"
+    },
+    {
+      "path": "licenses/content/ATTRIBUTION.md",
+      "bytes": 6543,
+      "sha256": "fe84eb806ce27388d5235de5f96a5b377bb6ca9e736f45adddf6e87129647f28"
+    },
+    {
+      "path": "licenses/content/CC-BY-SA-4.0.txt",
+      "bytes": 20138,
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    {
+      "path": "licenses/content/CMUDICT-LICENSE.txt",
+      "bytes": 1754,
+      "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a"
+    },
+    {
+      "path": "licenses/content/index.html",
+      "bytes": 1448,
+      "sha256": "aebffce5f2ec4a9af86d00ea5ec93441f4a46181538e7794c64504b22382ed18"
+    },
+    {
+      "path": "licenses/content/pronunciation-review.json",
+      "bytes": 481790,
+      "sha256": "a745d97123353f465bd84e000210c6c98d2437c81cba827515873683c056e0f3"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/LICENSE.txt",
+      "bytes": 1812,
+      "sha256": "81afede682d4b9735ea113d014df87b693b055e5b4ebe37c2582e92f413ee0d4"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/config.json",
+      "bytes": 921,
+      "sha256": "558e1e02069137c796ace1e50c48d8fe451f04a295929138e6bea885517f0edb"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 20243286,
+      "sha256": "eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/onnx/encoder_model_quantized.onnx",
+      "bytes": 7937661,
+      "sha256": "c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/preprocessor_config.json",
+      "bytes": 128,
+      "sha256": "fa43a7017ef85cd1d0fba0d9aae77c8adb16990ae6f11115631f41ec5d8aa679"
+    },
+    {
+      "path": "models/moonshine-tiny-q8-a6da1241cd30/tokenizer.json",
+      "bytes": 3761754,
+      "sha256": "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"
+    },
+    {
+      "path": "v1/assets/index-Bod3ovET.css",
+      "bytes": 27847,
+      "sha256": "03014dda854a4cde18084029cb3a26cc388984d8111b0b08b1d40098b1dbce83"
+    },
+    {
+      "path": "v1/assets/index-C0A337ei.js",
+      "bytes": 138547,
+      "sha256": "011212c203e296a42442fde59bf3a6d03f5c8beb3e743019c249d67ece955913"
+    },
+    {
+      "path": "v1/data/materials.json",
+      "bytes": 1533856,
+      "sha256": "d206ce3294f3ce5ff7fcd60f74e4bbf27998dd9e2b5be5428b2c418b881f6a4d"
+    },
+    {
+      "path": "v1/favicon.svg",
+      "bytes": 254,
+      "sha256": "b59f25bf77cd3295629d70534ee58550fdc3d0c61c6dd30931bed44dbc0a7eb1"
+    },
+    {
+      "path": "v1/index.html",
+      "bytes": 1886,
+      "sha256": "67cfc3c634287a878058caed731c481c4b4ce6805eb29b2c8b7f3dcd55496704"
+    },
+    {
+      "path": "v2/assets/eng-trainer-sans-cyrillic-CuD29lmH.woff2",
+      "bytes": 18412,
+      "sha256": "1bba4b98f5f89a7226cc9e18b0502d09d80150f3ea80d1a3a16f44e024b52682"
+    },
+    {
+      "path": "v2/assets/eng-trainer-sans-greek-FkV9qZ7r.woff2",
+      "bytes": 14504,
+      "sha256": "0f6a78c1908a95f8b1f0faa7498e54249ada201d3b14c093a68e8170ec8f8670"
+    },
+    {
+      "path": "v2/assets/eng-trainer-sans-latin-WBnKszXN.woff2",
+      "bytes": 28832,
+      "sha256": "1bf77ef0b5446cfb6f13e91e9443ae7e2aff3e5a51133191ed88442aed3124e4"
+    },
+    {
+      "path": "v2/assets/eng-trainer-sans-latin-ext-BaGxOnaP.woff2",
+      "bytes": 60136,
+      "sha256": "c9c893dfe10a4b324486c3ab4c506cfb65b468b879e233b7ac33e2fab092c86d"
+    },
+    {
+      "path": "v2/assets/index-CwaExo4R.js",
+      "bytes": 273816,
+      "sha256": "840cc28404d48861803eb27fec40606414be9672dc177c47430c7af0767a691d"
+    },
+    {
+      "path": "v2/assets/index-D1FTR6Pn.css",
+      "bytes": 48265,
+      "sha256": "6055ccdd9c6c6a02f4f654dcee352961892a09ea6c285e08b298682225de2d02"
+    },
+    {
+      "path": "v2/assets/literata-latin-Cedbco83.woff2",
+      "bytes": 85672,
+      "sha256": "7478e1920209e51dcc235d151d2056a0a6e3c54b4436f7030d256f231fe09b58"
+    },
+    {
+      "path": "v2/assets/literata-latin-italic-Ckc1vdjp.woff2",
+      "bytes": 88756,
+      "sha256": "88716d1d508846fb4152ee7f7e05b034b334c84206322efd828402e9a18d9265"
+    },
+    {
+      "path": "v2/data/manifest.json",
+      "bytes": 21096,
+      "sha256": "db99f2172b7c30c9ada8299ab2c3f463c4fe600b39878b150e321b3e5e57776b"
+    },
+    {
+      "path": "v2/data/packs/agent-framework.30b26432f0ecf993.json",
+      "bytes": 133718,
+      "sha256": "30b26432f0ecf9931c00d21d645ad6982416b1362eda8d10f18751eb138f90b6"
+    },
+    {
+      "path": "v2/data/packs/ai-certification-verbs-contextual.c200753be907b6fe.json",
+      "bytes": 36070,
+      "sha256": "c200753be907b6fe3c7192e235ade6d4b8b4ab8888fe6f20fc102acf8178e355"
+    },
+    {
+      "path": "v2/data/packs/ai-certification.a743e81dde1bc943.json",
+      "bytes": 294755,
+      "sha256": "a743e81dde1bc94329d2262a5e3f850e15e8d99ae2808a3f678148549ff95b75"
+    },
+    {
+      "path": "v2/data/packs/conditionals.1c6e8e33d50795c2.json",
+      "bytes": 10626,
+      "sha256": "1c6e8e33d50795c2119dfea8880ecd9c8403b388d6630c0d3cb59d41fd8b7aba"
+    },
+    {
+      "path": "v2/data/packs/essential-100.3a71b8e1e38939e1.json",
+      "bytes": 93477,
+      "sha256": "3a71b8e1e38939e1e26c3f82c6ffe84e9194becff9445970727acbec4846708b"
+    },
+    {
+      "path": "v2/data/packs/hedging-and-linking.06c92cc29e38d601.json",
+      "bytes": 32554,
+      "sha256": "06c92cc29e38d6019e72d83966919b9685e3a5fe4d111bed802ac42128528be3"
+    },
+    {
+      "path": "v2/data/packs/interview-english.b1b80134e0f24ef7.json",
+      "bytes": 19624,
+      "sha256": "b1b80134e0f24ef7af11d67166a8c085f14fe9e1ebc9a18ada214b3f69fa7fae"
+    },
+    {
+      "path": "v2/data/packs/logical-200.7dea9a714b2c308b.json",
+      "bytes": 181013,
+      "sha256": "7dea9a714b2c308b482ddd838e2eb41360516b2ab02ca96b9282c15ad1b36837"
+    },
+    {
+      "path": "v2/data/packs/personal-topics.03c1443a2cc176cf.json",
+      "bytes": 145090,
+      "sha256": "03c1443a2cc176cfce5e592545794a329978d18e19de0dffbfe65f667d46f500"
+    },
+    {
+      "path": "v2/data/packs/presentations.2cd234cc3c91ce8d.json",
+      "bytes": 179620,
+      "sha256": "2cd234cc3c91ce8d4e22197b2d794a5b1e4002a4e64f46c1eb39dc07defa83a7"
+    },
+    {
+      "path": "v2/data/packs/small-talk.9223c920eb6387cd.json",
+      "bytes": 14153,
+      "sha256": "9223c920eb6387cd0de76b09f144f4e62543b42327abbf776e1720dc4dc19bbf"
+    },
+    {
+      "path": "v2/data/packs/speaking-foundations.378bea01a015d76e.json",
+      "bytes": 111770,
+      "sha256": "378bea01a015d76e04dc2f667d433d18b22e085e51fc7486ca46a1b0faf2241e"
+    },
+    {
+      "path": "v2/data/packs/speaking-practice.30d81bc404256cb8.json",
+      "bytes": 16057,
+      "sha256": "30d81bc404256cb8cde74d234c09c592154a1ee3ed09d00066d7e25236cf3448"
+    },
+    {
+      "path": "v2/data/packs/workplace-topics.dad3daa8ab78823e.json",
+      "bytes": 367402,
+      "sha256": "dad3daa8ab78823e504d439e5fcd28f80204f057a6fb3f85c1db856eec0522b4"
+    },
+    {
+      "path": "v2/favicon.svg",
+      "bytes": 254,
+      "sha256": "b59f25bf77cd3295629d70534ee58550fdc3d0c61c6dd30931bed44dbc0a7eb1"
+    },
+    {
+      "path": "v2/fonts/FONTLOG-EngTrainerSans.txt",
+      "bytes": 5078,
+      "sha256": "8a4ce41294b1909a2c69258475386b73ce740f6fc7481a9b8500afb5b3f7d327"
+    },
+    {
+      "path": "v2/fonts/OFL-EngTrainerSans.txt",
+      "bytes": 4486,
+      "sha256": "ed86f375d70bd39238d13b2ba5bd3bed20b3fe4847fa1356a63f380d2b26a8a5"
+    },
+    {
+      "path": "v2/fonts/OFL-Literata.txt",
+      "bytes": 4389,
+      "sha256": "8742963604cd89dc81437811a850018fc03b2bfad686d7422c8235967c87614e"
+    },
+    {
+      "path": "v2/index.html",
+      "bytes": 1862,
+      "sha256": "3941fbc64160e54941126e2733d8a9fb910b8a13d5dd9fd429724714a7368701"
+    },
+    {
+      "path": "v3/assets/BackupPage-0Tj2DLCh.js",
+      "bytes": 49184,
+      "sha256": "e878b52013fe59352487d556ac3fda4ab63549819415660116ffecc6dfdaa4fb"
+    },
+    {
+      "path": "v3/assets/BackupPage-7i1LGGlH.css",
+      "bytes": 677,
+      "sha256": "da5647718036e990bde48915b2c9fed48cf2285143014c747e369ee3e6d0ae9a"
+    },
+    {
+      "path": "v3/assets/PronunciationPage-Dvdut7m0.css",
+      "bytes": 10959,
+      "sha256": "6ac280593c4a045a60ad70e3d267025ba75e78445ec3edd1f6de1a170a5253a3"
+    },
+    {
+      "path": "v3/assets/PronunciationPage-Pg5L3voS.js",
+      "bytes": 209518,
+      "sha256": "6dc5c74ca7442ffcca0b8de47211902573127ccb60f8ad3f7727db4278dc540c"
+    },
+    {
+      "path": "v3/assets/eng-trainer-sans-cyrillic-CuD29lmH.woff2",
+      "bytes": 18412,
+      "sha256": "1bba4b98f5f89a7226cc9e18b0502d09d80150f3ea80d1a3a16f44e024b52682"
+    },
+    {
+      "path": "v3/assets/eng-trainer-sans-greek-FkV9qZ7r.woff2",
+      "bytes": 14504,
+      "sha256": "0f6a78c1908a95f8b1f0faa7498e54249ada201d3b14c093a68e8170ec8f8670"
+    },
+    {
+      "path": "v3/assets/eng-trainer-sans-latin-WBnKszXN.woff2",
+      "bytes": 28832,
+      "sha256": "1bf77ef0b5446cfb6f13e91e9443ae7e2aff3e5a51133191ed88442aed3124e4"
+    },
+    {
+      "path": "v3/assets/eng-trainer-sans-latin-ext-BaGxOnaP.woff2",
+      "bytes": 60136,
+      "sha256": "c9c893dfe10a4b324486c3ab4c506cfb65b468b879e233b7ac33e2fab092c86d"
+    },
+    {
+      "path": "v3/assets/index-DK3xFbMm.js",
+      "bytes": 279479,
+      "sha256": "b8e621c3e423886e1a2702bf5c8a5f318ce15412f570f9abadf97336d3507c43"
+    },
+    {
+      "path": "v3/assets/index-pTid4Cqy.css",
+      "bytes": 48265,
+      "sha256": "88ad10030406a73910e362a5c93124bc327b637c075aedd1e892e508d7cd2182"
+    },
+    {
+      "path": "v3/assets/literata-latin-Cedbco83.woff2",
+      "bytes": 85672,
+      "sha256": "7478e1920209e51dcc235d151d2056a0a6e3c54b4436f7030d256f231fe09b58"
+    },
+    {
+      "path": "v3/assets/literata-latin-italic-Ckc1vdjp.woff2",
+      "bytes": 88756,
+      "sha256": "88716d1d508846fb4152ee7f7e05b034b334c84206322efd828402e9a18d9265"
+    },
+    {
+      "path": "v3/assets/moonshine-LICENSE-CwU7hVZn.txt",
+      "bytes": 1812,
+      "sha256": "81afede682d4b9735ea113d014df87b693b055e5b4ebe37c2582e92f413ee0d4"
+    },
+    {
+      "path": "v3/assets/onnxruntime-LICENSE-DLn_B7ke.txt",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "path": "v3/assets/onnxruntime-ThirdPartyNotices-BavxueP9.txt",
+      "bytes": 338088,
+      "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3"
+    },
+    {
+      "path": "v3/assets/ort-wasm-simd-threaded-qh98TCA_.wasm",
+      "bytes": 14848852,
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+    },
+    {
+      "path": "v3/assets/pcm-collector.worklet-CDGTrxPw.js",
+      "bytes": 649,
+      "sha256": "c1a8a6211a300c532fb7355603cd42a7b07c00f57947142fa931d2191e14858b"
+    },
+    {
+      "path": "v3/assets/recognizer.worker-DMCfdJHu.js",
+      "bytes": 87020,
+      "sha256": "9e52a4cb3792b5d5c9638067c6d896e601ef25ab1e9a759e0aa5fa89f51fc1a7"
+    },
+    {
+      "path": "v3/assets/recoveryWriter-3CSxG7Fb.js",
+      "bytes": 5115,
+      "sha256": "72bf1fcb93ee1ae78554220af59b05175cb5d4e6e32527d77b6cff32b3285027"
+    },
+    {
+      "path": "v3/continue.js",
+      "bytes": 255,
+      "sha256": "d8531bd34d4fad08694a84f3f9ed5b3bd19a2fe5facb2d694315df32244358bb"
+    },
+    {
+      "path": "v3/data/manifest.json",
+      "bytes": 21096,
+      "sha256": "00697fcd9495590578f88c951536140232176186670496d2474487a06a1609f7"
+    },
+    {
+      "path": "v3/data/packs/agent-framework.fc3ac77120bdf99d.json",
+      "bytes": 172838,
+      "sha256": "fc3ac77120bdf99d670874500917dfb2b58d4b0fa5fa528987a8b006ec577a5f"
+    },
+    {
+      "path": "v3/data/packs/ai-certification-verbs-contextual.737e67397261a027.json",
+      "bytes": 41284,
+      "sha256": "737e67397261a027f08f9bf4e325d2665851cacc59ece53a83dcb73e35cd3869"
+    },
+    {
+      "path": "v3/data/packs/ai-certification.a743e81dde1bc943.json",
+      "bytes": 294755,
+      "sha256": "a743e81dde1bc94329d2262a5e3f850e15e8d99ae2808a3f678148549ff95b75"
+    },
+    {
+      "path": "v3/data/packs/conditionals.1c6e8e33d50795c2.json",
+      "bytes": 10626,
+      "sha256": "1c6e8e33d50795c2119dfea8880ecd9c8403b388d6630c0d3cb59d41fd8b7aba"
+    },
+    {
+      "path": "v3/data/packs/essential-100.f39898d2f1051e75.json",
+      "bytes": 85048,
+      "sha256": "f39898d2f1051e75edbaf95e38fe6279c7ab42224f23a67752e31d25afab3b39"
+    },
+    {
+      "path": "v3/data/packs/hedging-and-linking.e0066091a074e9fd.json",
+      "bytes": 33635,
+      "sha256": "e0066091a074e9fd8a01c4acd5f2ea16b83715ab8bdd082b4d8392bdecabb218"
+    },
+    {
+      "path": "v3/data/packs/interview-english.b1b80134e0f24ef7.json",
+      "bytes": 19624,
+      "sha256": "b1b80134e0f24ef7af11d67166a8c085f14fe9e1ebc9a18ada214b3f69fa7fae"
+    },
+    {
+      "path": "v3/data/packs/logical-200.007d5098b7c1e959.json",
+      "bytes": 174513,
+      "sha256": "007d5098b7c1e9597798097e7aac02017cf1990651b955dedcddacfbd155e093"
+    },
+    {
+      "path": "v3/data/packs/personal-topics.4af23db80a510445.json",
+      "bytes": 151158,
+      "sha256": "4af23db80a5104455e13268b15c26017c7b41c9afab613c9b2a53bbaf1cd7fe3"
+    },
+    {
+      "path": "v3/data/packs/presentations.fad8ca9d627832eb.json",
+      "bytes": 235976,
+      "sha256": "fad8ca9d627832eb20b75a4e064512b605af61334f74f81b9b6521a7c166e91e"
+    },
+    {
+      "path": "v3/data/packs/small-talk.9223c920eb6387cd.json",
+      "bytes": 14153,
+      "sha256": "9223c920eb6387cd0de76b09f144f4e62543b42327abbf776e1720dc4dc19bbf"
+    },
+    {
+      "path": "v3/data/packs/speaking-foundations.bb2a5daf9c7bad7c.json",
+      "bytes": 131619,
+      "sha256": "bb2a5daf9c7bad7ce0eefd40979d83e3c3292d58b699eb6d52d1db92f9f02805"
+    },
+    {
+      "path": "v3/data/packs/speaking-practice.742bc49a73a6bbaf.json",
+      "bytes": 16430,
+      "sha256": "742bc49a73a6bbafc6bb4e791affb4f5e211d54e53650d1e36e084ae853fb62e"
+    },
+    {
+      "path": "v3/data/packs/workplace-topics.c70c5809deb75859.json",
+      "bytes": 383501,
+      "sha256": "c70c5809deb75859b158f2e34c452537c75dd596e248c9f0d3ba7299aa48ce1b"
+    },
+    {
+      "path": "v3/favicon.svg",
+      "bytes": 254,
+      "sha256": "b59f25bf77cd3295629d70534ee58550fdc3d0c61c6dd30931bed44dbc0a7eb1"
+    },
+    {
+      "path": "v3/fonts/FONTLOG-EngTrainerSans.txt",
+      "bytes": 5078,
+      "sha256": "8a4ce41294b1909a2c69258475386b73ce740f6fc7481a9b8500afb5b3f7d327"
+    },
+    {
+      "path": "v3/fonts/OFL-EngTrainerSans.txt",
+      "bytes": 4486,
+      "sha256": "ed86f375d70bd39238d13b2ba5bd3bed20b3fe4847fa1356a63f380d2b26a8a5"
+    },
+    {
+      "path": "v3/fonts/OFL-Literata.txt",
+      "bytes": 4389,
+      "sha256": "8742963604cd89dc81437811a850018fc03b2bfad686d7422c8235967c87614e"
+    },
+    {
+      "path": "v3/index.html",
+      "bytes": 817,
+      "sha256": "4b9201756e88bea4bbde83e8139349f737e86eff90a4c9f5a231fd49e481ab1d"
+    },
+    {
+      "path": "v3/licenses/content/ATTRIBUTION.md",
+      "bytes": 6543,
+      "sha256": "fe84eb806ce27388d5235de5f96a5b377bb6ca9e736f45adddf6e87129647f28"
+    },
+    {
+      "path": "v3/licenses/content/CC-BY-SA-4.0.txt",
+      "bytes": 20138,
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    {
+      "path": "v3/licenses/content/CMUDICT-LICENSE.txt",
+      "bytes": 1754,
+      "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a"
+    },
+    {
+      "path": "v3/licenses/content/index.html",
+      "bytes": 1448,
+      "sha256": "aebffce5f2ec4a9af86d00ea5ec93441f4a46181538e7794c64504b22382ed18"
+    },
+    {
+      "path": "v3/licenses/content/pronunciation-review.json",
+      "bytes": 481790,
+      "sha256": "a745d97123353f465bd84e000210c6c98d2437c81cba827515873683c056e0f3"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/LICENSE.txt",
+      "bytes": 1812,
+      "sha256": "81afede682d4b9735ea113d014df87b693b055e5b4ebe37c2582e92f413ee0d4"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/config.json",
+      "bytes": 921,
+      "sha256": "558e1e02069137c796ace1e50c48d8fe451f04a295929138e6bea885517f0edb"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 20243286,
+      "sha256": "eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/onnx/encoder_model_quantized.onnx",
+      "bytes": 7937661,
+      "sha256": "c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/preprocessor_config.json",
+      "bytes": 128,
+      "sha256": "fa43a7017ef85cd1d0fba0d9aae77c8adb16990ae6f11115631f41ec5d8aa679"
+    },
+    {
+      "path": "v3/models/moonshine-tiny-q8-a6da1241cd30/tokenizer.json",
+      "bytes": 3761754,
+      "sha256": "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"
+    }
+  ]
+}
