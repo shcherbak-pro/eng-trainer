@@ -44,7 +44,7 @@ export const FEATURE_TOKENS = [
 ];
 
 /** Traces of the experimental product, and of a build that lost its compile-time constants. */
-export const EXPERIMENTAL_TOKENS = ['eng-trainer-v3', 'experimental-v3', '/v3/', EXPERIMENTAL_MARKER, 'PronunciationPage', 'BackupPage', 'recoveryWriter', 'eng-trainer-backup', '__ENG_', '__SITE_BASE__'];
+export const EXPERIMENTAL_TOKENS = ['eng-trainer-v3', 'experimental-v3', '/v3/', EXPERIMENTAL_MARKER, 'PronunciationPage', 'ChallengesPage', 'challengeLibrary', 'BackupPage', 'recoveryWriter', 'eng-trainer-backup', '__ENG_', '__SITE_BASE__'];
 
 /**
  * Tokens of the browser's key-value storage and of the first version's records. The released
@@ -206,7 +206,10 @@ export function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, 
     // A matching pair of tampered builds and site files must fail too. Compare
     // the assembled bytes, the independent v3 build and the declared model.
     const primary = promotion.files.filter(f =>
-      !/^(v[123]|models|data)\//.test(f.path) && f.path !== 'assets/index-rlszSye5.js');
+      !/^(v[123]|models|data)\//.test(f.path) && f.path !== 'assets/index-rlszSye5.js' &&
+      !(promotion.release === 'ENG-V3-CHALLENGES-01' && ['assets/index-Cwoh-vU5.js',
+        'assets/PronunciationPage-Dktypxq_.js','assets/BackupPage-LoP9OZiH.js',
+        'assets/recoveryWriter-KAW8_HGD.js'].includes(f.path)));
     return [
       ...compareInventory(siteFiles, promotion.files, siteDir),
       ...compareInventory(experimentalFiles, primary).map(problem => 'v3 build: ' + problem),

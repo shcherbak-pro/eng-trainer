@@ -21,7 +21,7 @@
   import { userVocabulary } from '../../collections/service';
   import { progress } from '../../state';
   import { missingSelectedPass } from '../../state/progress';
-  import { saveStatus } from '../../state/persistence';
+  import { challengeData, saveStatus } from '../../state/persistence';
   import { downloadFile } from '../../shared/download';
   import Button from '../../shared/ui/Button.svelte';
   import Icon from '../../shared/ui/Icon.svelte';
@@ -57,6 +57,7 @@
   /** A summary in words. A section without learning data says so. */
   function describe(summary: SectionSummary): string {
     const parts: string[] = [];
+    if (summary.challenges) parts.push(count(summary.challenges, 'challenge', 'challenges'));
     if (summary.learned) parts.push(count(summary.learned, 'learned item', 'learned items'));
     if (summary.hidden) parts.push(count(summary.hidden, 'hidden item', 'hidden items'));
     if (summary.focus) parts.push(count(summary.focus, 'Focus item', 'Focus items'));
@@ -182,7 +183,7 @@
   // What the running application holds, for the hint below. The recovery itself asks the database.
   $: holdsNothing =
     ($saveStatus.state === 'idle' || $saveStatus.state === 'saved') &&
-    !missingSelectedPass($progress) &&
+    challengeData === undefined && !missingSelectedPass($progress) &&
     (!found[EXPERIMENTAL_PRODUCT] || found[EXPERIMENTAL_PRODUCT]?.destination.state === 'empty') &&
     !$userVocabulary.collections.length &&
     !$progress.learnPasses.length &&
@@ -190,7 +191,7 @@
     ![$progress.learnedPhrases, $progress.hiddenPhrases, $progress.hiddenWords, $progress.hiddenIrregular, $progress.favoriteBlocks, $progress.favoritePhrases, $progress.favoriteWords, $progress.favoriteIrregular].some((list) => list.length);
 
   const PROBLEM_TITLES: Partial<Record<BackupError['code'], string>> = {
-    'too-large': 'This file is too large to be a backup',
+    'too-large': 'This file exceeds the backup size limit',
     'empty': 'This file is empty',
     'not-utf8': 'This file is not a backup',
     'not-json': 'This file is cut short or damaged',
@@ -301,7 +302,7 @@
     outcome = null;
     reading = file.name;
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('too-large', `The file is larger than ${MAX_BACKUP_BYTES / 1024 / 1024} MiB. A backup of this application is much smaller.`);
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('too-large', `This reader accepts files up to ${MAX_BACKUP_BYTES / 1024 / 1024} MiB. Keep the original file, browser storage and compatible reader.`);
       const backup = await readBackup(await file.arrayBuffer());
       if (token !== selection) return;
       const sections = summarize(backup);
@@ -443,8 +444,10 @@
 
   <section class="panel" aria-labelledby="backup-make">
     <h2 id="backup-make" class="panel__title">Make a backup file</h2>
-    <p>Before changing versions, preserve any unsaved work and wait for saves to finish. Export a complete backup, check the file here and keep it outside the browser. Close outdated tabs and reload. Keep browser storage intact.</p>
-    <p>The file holds the learning data that this browser has for this version, for archived v2 and for the previous version (v1): progress, Focus list, Learn passes, flashcard places, preferences and imported collections.</p>
+    <p>Before changing versions, finish pending saves and close older tabs. Keep the original profile and storage intact. Save a complete backup outside the browser and verify it with a compatible version.</p>
+    <p><strong>Going back to the previous version (PR #29)?</strong> Ordinary saves preserve challenges, but that version cannot open them, back them up or restore a backup containing them. A progress reset there can erase them. Do not reset or clear storage. Return to a compatible version to continue.</p>
+    <p>A challenge JSON file contains only the plan. A complete backup also keeps positions, completions and links to your imported items. The limit is {MAX_BACKUP_BYTES / 1024 / 1024} MiB.</p>
+    <p>The file holds the learning data that this browser has for this version, for archived v2 and for the previous version (v1): progress, Focus list, Learn passes, flashcard places, preferences and imported collections. This version also includes saved challenges and local runs.</p>
     <p>Making it reads that data and changes nothing. The file holds no speech model and no recording.</p>
     <div class="backup-actions">
       <Button variant="primary" icon="download" busy={exportPhase === 'reading'} disabled={exportPhase === 'reading'} onClick={makeBackup} data-backup-action="make">

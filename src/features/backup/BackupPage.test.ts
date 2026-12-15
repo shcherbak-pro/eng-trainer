@@ -509,7 +509,9 @@ describeExperimental('Backup screen: recovering this version from a backup file'
     Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'huge.json', size: 33 * 1024 * 1024, arrayBuffer }] });
     input.dispatchEvent(new Event('change', { bubbles: true }));
     await waitFor(() => { screen.flush(); return screen.root.querySelector('[data-backup-problem]') !== null; }, 'the refusal');
-    expect(text(screen.root)).toContain('This file is too large to be a backup');
+    expect(text(screen.root)).toContain('This file exceeds the backup size limit');
+    expect(text(screen.root)).toContain('This reader accepts files up to 32 MiB');
+    expect(text(screen.root)).toContain('A progress reset there can erase them');
     expect(arrayBuffer).not.toHaveBeenCalled();
   });
 

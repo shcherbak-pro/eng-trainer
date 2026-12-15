@@ -165,7 +165,7 @@ export async function validateBackup(value: unknown): Promise<BackupFile> {
 /** Reads the bytes of a file that the learner selected. Nothing is stored and nothing is sent. */
 export async function readBackup(bytes: ArrayBuffer | Uint8Array): Promise<BackupFile> {
   if (bytes.byteLength > MAX_BACKUP_BYTES) {
-    throw new BackupError('too-large', `The file is larger than ${MAX_BACKUP_BYTES / 1024 / 1024} MiB. A backup of this application is much smaller.`);
+    throw new BackupError('too-large', `This reader accepts files up to ${MAX_BACKUP_BYTES / 1024 / 1024} MiB. Keep the original file, browser storage and compatible reader.`);
   }
   if (bytes.byteLength === 0) throw new BackupError('empty', 'The file is empty.');
   let text: string;

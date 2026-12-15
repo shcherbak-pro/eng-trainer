@@ -50,6 +50,8 @@ export const DESTINATIONS: Destination[] = [
 if (__ENG_PRONUNCIATION__) {
   PAGE_LABELS.pronunciation = 'Pronunciation';
   DESTINATIONS[2].pages.push('pronunciation');
+  PAGE_LABELS.challenges = 'Challenges';
+  DESTINATIONS[2].pages.push('challenges');
 }
 
 /**
@@ -140,7 +142,7 @@ export function availablePagesFor(blocks: TrainingBlock[], topics: LearningTopic
   const blockIds = new Set(blocks.map((block) => block.id));
   for (const topic of topics) if (blockIds.has(topic.blockId)) pages.push(topicRoute(topic.id));
 
-  if (__ENG_PRONUNCIATION__) pages.push('pronunciation');
+  if (__ENG_PRONUNCIATION__) pages.push('pronunciation', 'challenges');
   pages.push('favorites', 'collections', 'settings');
   if (__ENG_BACKUP__) pages.push('backup');
   return pages;
@@ -154,5 +156,6 @@ export function pageForBlock(block: TrainingBlock, topics: LearningTopic[] = [])
 }
 
 export function pageFromHash(): string {
+  if (__ENG_BACKUP__ && window.location.hash.startsWith('#challenges/')) return 'challenges';
   return window.location.hash.replace('#', '');
 }

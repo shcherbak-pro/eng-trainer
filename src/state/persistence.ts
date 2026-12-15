@@ -1,4 +1,5 @@
-import { writable } from 'svelte/store';
+import { get, readonly, writable } from 'svelte/store';
+import { readLibrary } from './challengeRecords';
 import type { AppStorage } from '../storage/database';
 import type { StateOperation } from '../storage/stateConditions';
 
@@ -25,6 +26,55 @@ export type SaveStatus =
 
 export const saveStatus = writable<SaveStatus>({ state: 'idle' });
 
+// Keep the raw record for optimistic comparison. An observed conflict also
+// invalidates the in-memory session, even if another tab restores the bytes.
+export const CHALLENGE_KEY = 'challengeLibrary';
+export const CHALLENGE_RELOAD = 'Saved challenges changed. Finish other saves, close duplicate tabs and reload before continuing.';
+const session = /* @__PURE__ */ writable({ conflict: false });
+export const challengeSession = /* @__PURE__ */ readonly(session);
+
+/** Only initState calls this, after the entire storage read and connection succeeded. */
+export function challengesLoaded(): void {
+  session.set({ conflict: false });
+}
+
+export function requireChallengeSession(expected = get(session)) {
+  if (expected.conflict || expected !== get(session)) {
+    throw Object.assign(new Error(CHALLENGE_RELOAD), { kind: 'conflict' });
+  }
+  return expected;
+}
+
+export let challengeData: unknown;
+export function hydrateChallenges(value: unknown): void {
+  challengeData = value;
+}
+
+/** Called under the exclusive state hold. No optimistic UI and no queued
+ * replay after failure. The feature can explicitly retry the same step. */
+export async function commitChallenges(
+  before: unknown, candidate: unknown, conditions: import('../storage/database').WriteCondition[]
+): Promise<void> {
+  const current = requireChallengeSession();
+  if (!storage || !held || conflicted || resetting || before !== challengeData) {
+    throw new Error('The saved library changed. Reload and check your challenges.');
+  }
+  const next = candidate === undefined ? undefined : readLibrary(candidate);
+  const op: StateOperation = next === undefined
+    ? { type: 'delete', store: 'progress', key: CHALLENGE_KEY }
+    : { type: 'put', store: 'progress', key: CHALLENGE_KEY, value: next };
+  try {
+    await storage.write([op], [
+      { store: 'progress', key: CHALLENGE_KEY, expected: before }, ...conditions
+    ]);
+  } catch (error) {
+    if ((error as { kind?: unknown } | null)?.kind === 'conflict') session.set({ conflict: true });
+    throw error;
+  }
+  requireChallengeSession(current);
+  challengeData = next;
+}
+
 let storage: AppStorage<StateOperation> | null = null;
 let queue: StateOperation[] = [];
 let scheduled = false;
@@ -42,6 +92,7 @@ export function connectStorage(next: AppStorage): void {
 
 /** The app keeps working in memory, and the shell says so. */
 export function disablePersistence(): void {
+  if (__ENG_BACKUP__) hydrateChallenges(undefined);
   storage = null;
   queue = [];
   conflicted = resetting = false;
@@ -91,6 +142,7 @@ export function releaseChanges(): void {
 /** A reset is last in this tab until its transaction settles. Keep the
  * pre-reset screen (including any unsaved work) until the commit callback. */
 export function persistReset(intent: Extract<StateOperation, { type: 'reset' }>): void {
+  if (__ENG_BACKUP__ && get(session).conflict) return;
   if (!storage || held || resetting || conflicted) return;
   persist([intent]);
 }

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { sha256 } from './content-build.mjs';
 import { assertGeneratedDir } from './generated-dirs.mjs';
-import { readPriorLocks } from './promotion-locks.mjs';
+import { readPriorLocks, readPromotionLocks } from './promotion-locks.mjs';
 import { assemblePublishedSite } from './site-assembly.mjs';
 import { assertPromotion, repoRoot } from './site-config.mjs';
 
@@ -42,6 +42,16 @@ export async function assemblePromotion({ site, target, buildDirs }) {
     } else {
       await put(dir, path, priorBytes(dir, file));
     }
+  }
+  // The approved root v3 entry can still be open. Keep its entire asset
+  // graph addressable, including the two lazy screens and recovery writer.
+  const { promotion } = readPromotionLocks();
+  for (const file of promotion.files.filter(row => row.path.startsWith('assets/'))) {
+    const existing = join(dir, file.path);
+    const data = existsSync(existing) ? readFileSync(existing)
+      : gunzipSync(readFileSync(join(repoRoot, 'scripts/fixtures/pr29', file.path + '.gz')), { maxOutputLength: file.bytes });
+    if (data.length !== file.bytes || sha256(data) !== file.sha256) throw new Error('Changed PR #29 asset: ' + file.path);
+    if (!existsSync(existing)) await put(dir, file.path, data);
   }
   for (const name of ['index.html', 'continue.js']) {
     await put(dir, 'v3/' + name, readFileSync(join(repoRoot, 'scripts/compatibility', name)));

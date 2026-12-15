@@ -111,7 +111,7 @@
 
     builtIn = loaded;
     activePage = pages.includes(requested) ? requested : 'index';
-    settings.setActivePage(activePage);
+    if (!__ENG_BACKUP__ || !window.location.hash.startsWith('#challenges/')) settings.setActivePage(activePage);
     phase = 'ready';
   }
 
@@ -137,7 +137,7 @@
     }
     const next = pageFromHash() || $settings.activePage;
     activePage = availablePages.includes(next) ? next : 'index';
-    settings.setActivePage(activePage);
+    if (!__ENG_BACKUP__ || !window.location.hash.startsWith('#challenges/')) settings.setActivePage(activePage);
   }
 
   function navigate(page: string): void {
@@ -282,6 +282,10 @@
       <SettingsPage />
     {:else if activeTopic}
       <TopicPage {catalog} topic={activeTopic} onNavigate={navigate} />
+    {:else if __ENG_BACKUP__ && activePage === 'challenges'}
+      {#await import('../features/challenges/ChallengesPage.svelte') then feature}
+        <svelte:component this={feature.default} {catalog} {blocks} />
+      {/await}
     {:else if __ENG_PRONUNCIATION__ && activePage === 'pronunciation'}
       {#await import('../features/pronunciation/PronunciationPage.svelte') then feature}
         <svelte:component this={feature.default} {catalog} />

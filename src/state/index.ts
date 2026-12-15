@@ -1,5 +1,5 @@
 import { openStorage, guardState, StorageAbortError, type OpenStorageOptions, type StoredRecords } from '../storage/database';
-import { changesHeld, connectStorage, disablePersistence, holdChanges, persistReset, queueCardVisibility, releaseChanges, saveStatus, type ChangeHold } from './persistence';
+import { challengesLoaded, changesHeld, connectStorage, disablePersistence, holdChanges, persistReset, queueCardVisibility, releaseChanges, saveStatus, type ChangeHold } from './persistence';
 import { progress, progressDefaults, PROGRESS_KEYS, type ProgressState } from './progress';
 import { settings, resettableDefaults, SETTING_KEYS, type SettingKey } from './settings';
 import { get } from 'svelte/store';
@@ -36,6 +36,7 @@ export async function initState(options: OpenStorageOptions = {}): Promise<void>
   }
 
   connectStorage(storage);
+  if (__ENG_BACKUP__) challengesLoaded();
 }
 
 /** Lets the app run with default state when storage is unavailable. Nothing is saved. */
@@ -115,7 +116,7 @@ export const RESET_PROGRESS_SUMMARY: { clears: ResetItem[]; keeps: string[] } = 
   clears: [
     { label: 'Phrases you marked as learned', progressKeys: ['learnedPhrases'] },
     { label: 'Hidden phrases, words and verbs', progressKeys: ['hiddenPhrases', 'hiddenWords', 'hiddenIrregular'] },
-    { label: 'Your Focus list', progressKeys: ['favoriteBlocks', 'favoritePhrases', 'favoriteWords', 'favoriteIrregular'] },
+    { label: __ENG_PRONUNCIATION__ ? 'Your Focus list, saved challenges and challenge progress' : 'Your Focus list', progressKeys: ['favoriteBlocks', 'favoritePhrases', 'favoriteWords', 'favoriteIrregular'] },
     { label: 'Your Learn passes and the selected pass', progressKeys: ['learnPasses', 'selectedLearnPassId'] },
     { label: 'Your place in every flashcard deck', progressKeys: ['flashcardSessions'] },
     {

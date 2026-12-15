@@ -1,4 +1,6 @@
 import { readCollections } from '../../collections/service';
+import { CHALLENGE_KEY } from '../../state/persistence';
+import { readLibrary } from '../challenges/format';
 import { readProgress } from '../../state/progress';
 import { STORE_NAMES } from '../../storage/database';
 import { LEGACY_STATE_KEY, LEGACY_THEME_KEY, isPlainObject, type DatabaseSection, type LegacySection, type StorePairs } from './format';
@@ -11,6 +13,7 @@ import { toStoredRecords } from './records';
 export type SectionSummary = {
   /** Phrases and cards marked as learned. */
   learned: number;
+  challenges?: number;
   /** Hidden phrases, words and verbs. */
   hidden: number;
   /** Items in the Focus list. */
@@ -40,6 +43,7 @@ export function summarizeDatabaseSection(section: DatabaseSection): SectionSumma
     learned: count(LIST_GROUPS.learned),
     hidden: count(LIST_GROUPS.hidden),
     focus: count(LIST_GROUPS.focus),
+    ...(records.progress.has(CHALLENGE_KEY) ? { challenges: readLibrary(records.progress.get(CHALLENGE_KEY)).items.length } : {}),
     learnPasses: progress.learnPasses.length,
     ...(missingPass(section.stores) ? { missingPass: true } : {}),
     flashcardDecks: Object.keys(progress.flashcardSessions).length,
@@ -100,7 +104,9 @@ export function learningDataIn(stores: Record<string, StorePairs>): string[] {
   let listed = 0;
   let other = 0;
   for (const [key, value] of stores.progress ?? []) {
-    if (key === 'selectedLearnPassId') {
+    if (key === CHALLENGE_KEY) {
+      found.push('a saved challenge library');
+    } else if (key === 'selectedLearnPassId') {
       if (missingPass(stores)) found.push('1 saved selection for a missing Learn Pass');
       else if (value !== 'default') other += 1;
     } else if (Array.isArray(value)) {

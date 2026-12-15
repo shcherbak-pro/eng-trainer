@@ -9,7 +9,7 @@
 // The script takes no argument and reads no environment variable.
 import { PRODUCTION_SITE_DIR } from './site-assembly.mjs';
 import { reportGates, runProductGates } from './product-gates.mjs';
-import { readPromotionLocks } from './promotion-locks.mjs';
+import { readChallengeLocks } from './challenge-locks.mjs';
 import { EXPERIMENTAL_PRODUCT, loadSiteConfig } from './site-config.mjs';
 
 const site = loadSiteConfig();
@@ -22,7 +22,7 @@ const results = await runProductGates({
   site,
   siteDir: PRODUCTION_SITE_DIR,
   experimentalDir: site.products[EXPERIMENTAL_PRODUCT].outDir,
-  locks: readPromotionLocks()
+  locks: readChallengeLocks()
 });
 
 if (!reportGates(results)) {

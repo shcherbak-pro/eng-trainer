@@ -9,6 +9,7 @@ import {
   DIGEST_ALGORITHM,
   EXPERIMENTAL_PRODUCT,
   LEGACY_PRODUCT,
+  MAX_BACKUP_BYTES,
   PRODUCTS,
   RESERVED_PRONUNCIATION_STORES,
   STABLE_PRODUCT,
@@ -147,7 +148,11 @@ export async function composeBackup(sections: BackupSections, now: Date = new Da
 
   const text = `${JSON.stringify(backup, null, 2)}\n`;
   // The file is judged by the reader that a recovery uses, from its bytes, before anyone gets it.
-  const readBack = await readBackup(new TextEncoder().encode(text));
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length > MAX_BACKUP_BYTES) {
+    throw new BackupError('too-large', `This backup exceeds the ${MAX_BACKUP_BYTES / 1024 / 1024} MiB limit. No complete backup was produced. Keep the compatible reader and original browser storage intact. Do not reset or clear storage.`);
+  }
+  const readBack = await readBackup(bytes);
   if (canonicalJson(readBack) !== canonicalJson(backup)) {
     throw new BackupError('verification', 'The backup file did not read back as it was written. No file was made.');
   }
