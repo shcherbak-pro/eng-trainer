@@ -18,7 +18,7 @@ import { MODEL_LICENCE_NAME, modelAssetsDir } from './model-assets.mjs';
 import { readPinned } from './prototype/model-files.mjs';
 import { PRODUCTION_SITE_DIR, assembleRoutes, listFiles } from './site-assembly.mjs';
 import { REPORT_ADDRESS, PHONETIC_ATTRIBUTION_ADDRESSES, runProductGates } from './product-gates.mjs';
-import { readChallengeLocks } from './challenge-locks.mjs';
+import { readMaintenanceLocks } from './maintenance-locks.mjs';
 import { assemblePromotion, restorePriorSite } from './transition-assets.mjs';
 import { rollbackSite } from './site-config.mjs';
 import { EXPERIMENTAL_PRODUCT, STABLE_PRODUCT, loadSiteConfig, publishedRoutes, repoRoot, routeOf, validateSiteConfig } from './site-config.mjs';
@@ -28,7 +28,7 @@ process.chdir(realpathSync.native(repoRoot));
 
 const WORK = NEGATIVE_WORK_DIR;
 const site = loadSiteConfig();
-const locks = readChallengeLocks();
+const locks = readMaintenanceLocks();
 const priorSite = rollbackSite(site);
 const priorLocks = { ...locks, promotion: undefined };
 const priorDir = WORK + '/pr28/site';
@@ -703,7 +703,7 @@ const backupUnguarded = (source) => replaceOnce(source, BACKUP_GUARD, "{:else if
 {
   const control = await failingGates(PRODUCTION_SITE_DIR);
   record('promoted site passes every gate', control.size === 0, JSON.stringify([...control.keys()]));
-  for (const path of ['index.html', 'v1/index.html', 'v2/index.html', 'v3/index.html', 'v3/continue.js',
+  for (const path of ['index.html', 'assets/index-0YpATfCf.js', 'assets/index-DAMV10Xm.js', 'v1/index.html', 'v2/index.html', 'v3/index.html', 'v3/continue.js',
     locks.promotion.files.find(f => /^v2\/assets\/index-.*\.js$/.test(f.path)).path,
     locks.promotion.files.find(f => /^assets\/PronunciationPage-.*\.js$/.test(f.path)).path,
     locks.promotion.files.find(f => /^v3\/assets\/PronunciationPage-.*\.js$/.test(f.path)).path,

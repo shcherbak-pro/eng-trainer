@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { activeV3Files } from './maintenance-locks.mjs';
 import { assembleMaterials } from '../src/content/packFormat.js';
 import { jsonText } from './content-build.mjs';
 import { buildProductContent } from './product-content.mjs';
@@ -205,11 +206,7 @@ export function gateReleasedSite({ site, siteFiles, siteDir, experimentalFiles, 
     assertPromotion(site);
     // A matching pair of tampered builds and site files must fail too. Compare
     // the assembled bytes, the independent v3 build and the declared model.
-    const primary = promotion.files.filter(f =>
-      !/^(v[123]|models|data)\//.test(f.path) && f.path !== 'assets/index-rlszSye5.js' &&
-      !(promotion.release === 'ENG-V3-CHALLENGES-01' && ['assets/index-Cwoh-vU5.js',
-        'assets/PronunciationPage-Dktypxq_.js','assets/BackupPage-LoP9OZiH.js',
-        'assets/recoveryWriter-KAW8_HGD.js'].includes(f.path)));
+    const primary = activeV3Files(promotion);
     return [
       ...compareInventory(siteFiles, promotion.files, siteDir),
       ...compareInventory(experimentalFiles, primary).map(problem => 'v3 build: ' + problem),
