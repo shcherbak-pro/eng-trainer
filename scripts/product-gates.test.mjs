@@ -337,6 +337,7 @@ test('every use of a product constant in shared code is a bare name, and none si
     'src/collections/service.ts __ENG_BACKUP__',
     'src/content/builtIn.ts __ENG_PRODUCT__',
     'src/features/backup/BackupPage.svelte __ENG_VERSION_LINKS__',
+    'src/features/exercises/ReversePracticePage.svelte __ENG_PRODUCT__',
     'src/features/flashcards/FlashcardsPage.svelte __ENG_PRODUCT__',
     'src/features/flashcards/flashcards.ts __ENG_PRODUCT__',
     'src/features/pronunciation/PronunciationPage.svelte __ENG_DATABASE__',

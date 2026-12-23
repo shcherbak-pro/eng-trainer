@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { ContentCatalog } from '../../content/catalog';
   import { progress } from '../../state/progress';
   import { translationLang } from '../../shared/text';
   import SpeakButton from '../../shared/speech/SpeakButton.svelte';
   import Button from '../../shared/ui/Button.svelte';
+  import { acceptedForms } from './acceptedAlternatives';
+  import { checkAnswer, type AnswerResult } from './answerCheck';
 
   export let catalog: ContentCatalog;
 
@@ -39,8 +42,34 @@
     revealed = false;
   }
 
+  const MESSAGES: Record<AnswerResult, string> = {
+    EMPTY: 'Type the English answer first, or show it.',
+    CORRECT: 'Correct. Good job.',
+    PARTIAL: 'That is part of the answer. Try the whole text.',
+    INCORRECT: 'Not exact yet. Show the answer and repeat it aloud.'
+  };
+
+  /** The phrase whose reviewed answers count for an item, or null for an imported entry. */
+  function reviewedPhrase(item: ReverseItem): string | null {
+    if (item.type === 'phrase') return catalog.phrases.find((phrase) => phrase.id === item.id)?.collectionId ? null : item.id;
+    const word = catalog.wordIndex.find((entry) => entry.id === item.id);
+    return word?.collectionId ? null : word?.sourcePhraseId ?? item.id;
+  }
+
+  /** The line is emptied first, so that the same result as before is a change that can be announced again. */
+  async function judge(item: ReverseItem): Promise<void> {
+    const message = MESSAGES[checkAnswer(acceptedForms(item.answer, reviewedPhrase(item)), answer)];
+    result = '';
+    await tick();
+    if (current === item) result = message;
+  }
+
   function check(): void {
     if (!current) return;
+    if (__ENG_PRODUCT__ === 'experimental-v3') {
+      void judge(current);
+      return;
+    }
     const expected = current.answer.toLowerCase().replace(/[.…]/g, '').trim();
     const actual = answer.toLowerCase().replace(/[.…]/g, '').trim();
     result = actual && expected.includes(actual) || actual === expected ? 'Looks close. Good job.' : 'Not exact yet. Show the answer and repeat it aloud.';
